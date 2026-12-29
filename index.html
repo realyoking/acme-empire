@@ -227,12 +227,12 @@
   }
 
   /* ---------- tycoon: 經營課室 ---------- */
-  #tycoon{position:fixed;inset:0;z-index:33;overflow:hidden;background:#0a1a3a;
+  #tycoon{position:fixed;inset:0;z-index:33;overflow:hidden;background:linear-gradient(180deg,#7fb6dd,#a8dcf5 55%,#d9ecf7);
     opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s}
   #tycoon.show{opacity:1;visibility:visible}
   #tyBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.9)}
-  #tycoon::after{content:"";position:absolute;inset:0;pointer-events:none;
-    background:linear-gradient(180deg,rgba(4,10,26,.45),transparent 30%,transparent 62%,rgba(4,10,26,.55))}
+  #tycoon::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:linear-gradient(180deg,rgba(4,10,26,.28),transparent 26%,transparent 70%,rgba(4,10,26,.35))}
   .ty-hud{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;
     display:flex;gap:8px;align-items:center}
   .ty-pill{display:flex;align-items:center;gap:7px;background:rgba(6,16,38,.88);
@@ -330,7 +330,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.2.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.3.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -355,7 +355,6 @@
 
 
 <section id="tycoon" aria-label="經營課室" aria-hidden="true">
-  <img id="tyBg" src="assets/bg-starter.webp" alt="" aria-hidden="true">
   <div id="tyFloor"></div>
   <div class="ty-hud">
     <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyCoins">0</span></span>
@@ -376,6 +375,7 @@
 
 <div id="toast" role="status"></div>
 
+<script type="module" src="tycoon3d.js"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -564,7 +564,7 @@
     }
     if(line.end){
       waitingChoice=true;
-      [['開始經營！',function(){closeDialogue();startTycoon();}],['再睇一次',startDialogue]].forEach(function(pair,idx){
+      [['開始經營！',function(){closeDialogue();startTycoon();}]].forEach(function(pair,idx){
         var b=document.createElement('button');
         b.className='dlg-choice'; b.textContent=pair[0];
         b.style.animationDelay=(idx*0.08)+'s';
@@ -594,19 +594,18 @@
   });
 
 
-  /* ---------- tycoon prototype ---------- */
+  /* ---------- tycoon: 2.5D 經營課室 ---------- */
   var ty={coins:30,earned:0,desks:2,board:1,flyer:0,served:0};
   try{var saved=JSON.parse(localStorage.getItem('acme-tycoon')||'null');if(saved)ty=saved;}catch(e){}
-  var tyEl=document.getElementById('tycoon'), tyFloor=document.getElementById('tyFloor'),
+  var tyEl=document.getElementById('tycoon'),
       tyCoins=document.getElementById('tyCoins'), tyStudents=document.getElementById('tyStudents'),
       tyLevel=document.getElementById('tyLevel'), tyGoalFill=document.getElementById('tyGoalFill'),
       tyGoalText=document.getElementById('tyGoalText');
-  var DESK_POS=[[24,58],[52,58],[80,58],[24,80],[52,80],[80,80],[38,45],[66,45]];
-  var deskEls=[], tyTimer=null, goalDone=ty.earned>=500;
+  var tyTimer=null, goalDone=ty.earned>=500;
   function deskCost(){return 50*Math.pow(2,ty.desks-2);}
   function boardCost(){return 120*ty.board;}
   function flyerCost(){return 80*(ty.flyer+1);}
-  function fee(){return 10+ (ty.board-1)*8;}
+  function fee(){return 10+(ty.board-1)*8;}
   function saveTy(){try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}}
   function renderTy(){
     tyCoins.textContent=ty.coins; tyStudents.textContent=ty.served;
@@ -622,76 +621,65 @@
     document.getElementById('tyBuyFlyer').classList.toggle('cant',ty.coins<flyerCost());
     saveTy();
   }
-  function buildDesks(){
-    tyFloor.innerHTML=''; deskEls=[];
-    for(var i=0;i<ty.desks;i++){
-      var d=document.createElement('div'); d.className='ty-desk';
-      d.style.left=DESK_POS[i][0]+'%'; d.style.top=DESK_POS[i][1]+'%';
-      d.style.zIndex=10+DESK_POS[i][1];
-      if(DESK_POS[i][1]<50) d.style.width='min(21vw,150px)';
-      d.innerHTML='<img class="desk" src="assets/desk.webp" alt="">';
-      tyFloor.appendChild(d); deskEls.push({el:d,busy:false});
-    }
-  }
   function popText(x,y,text){
     var p=document.createElement('div'); p.className='ty-pop'; p.textContent=text;
     p.style.left=x+'%'; p.style.top=y+'%'; tyEl.appendChild(p);
     setTimeout(function(){p.remove();},1150);
   }
   function spawnStudent(){
-    var free=deskEls.filter(function(d){return !d.busy;});
-    if(!free.length) return;
-    var desk=free[Math.floor(Math.random()*free.length)]; desk.busy=true;
-    var img=document.createElement('img');
-    img.className='ty-student study'; img.src='assets/char-student.webp'; img.alt='學生';
-    var bar=document.createElement('div'); bar.className='ty-study'; bar.innerHTML='<i></i>';
-    desk.el.appendChild(img); desk.el.appendChild(bar);
-    var progress=0, speed=100/(70-ty.flyer*6);
-    var iv=setInterval(function(){
-      progress+=speed;
-      bar.firstChild.style.width=Math.min(100,progress)+'%';
-      if(progress>=100){
-        clearInterval(iv);
-        var pay=fee(); ty.coins+=pay; ty.earned+=pay; ty.served++;
-        var r=desk.el.getBoundingClientRect(), tr=tyEl.getBoundingClientRect();
-        popText((r.left+r.width/2)/tr.width*100,(r.top)/tr.height*100,'+$'+pay);
-        img.remove(); bar.remove(); desk.busy=false;
-        if(!goalDone&&ty.earned>=500){goalDone=true;showToast('目標達成！可以挑戰 Billy Au 喇！');}
-        renderTy();
-      }
-    },100);
-    img.addEventListener('click',function(){
-      progress=Math.min(99,progress+14);
-      var r=desk.el.getBoundingClientRect(), tr=tyEl.getBoundingClientRect();
-      popText((r.left+r.width/2)/tr.width*100,(r.top)/tr.height*100,'加油！');
-    });
+    if(window.AcmeTycoon) window.AcmeTycoon.spawnStudent(Math.max(4.5,8-ty.flyer*0.7));
+  }
+  function armSpawner(){
+    clearInterval(tyTimer);
+    tyTimer=setInterval(spawnStudent,Math.max(1500,3600-ty.flyer*500));
   }
   function startTycoon(){
     tyEl.classList.add('show'); tyEl.setAttribute('aria-hidden','false');
-    buildDesks(); renderTy();
-    clearInterval(tyTimer);
-    spawnStudent();
-    tyTimer=setInterval(spawnStudent,Math.max(1400,3400-ty.flyer*450));
+    renderTy();
+    var tries=0;
+    (function wait3d(){
+      if(window.AcmeTycoon){
+        window.AcmeTycoon.start({
+          onPay:function(pos){
+            var pay=fee(); ty.coins+=pay; ty.earned+=pay; ty.served++;
+            popText(pos.x,pos.y,'+$'+pay);
+            if(!goalDone&&ty.earned>=500){goalDone=true;showToast('目標達成！可以挑戰 Billy Au 喇！');}
+            renderTy();
+          },
+          onTapStudent:function(pos){popText(pos.x,pos.y,'加油！');}
+        });
+        window.AcmeTycoon.setDeskCount(ty.desks);
+        window.AcmeTycoon.setBoardLevel(ty.board);
+        window.AcmeTycoon.setFlyer(ty.flyer);
+        spawnStudent(); setTimeout(spawnStudent,900);
+        armSpawner();
+      }else if(++tries<40){ setTimeout(wait3d,150); }
+      else{ showToast('3D 課室載入唔到，check 下網絡再試'); }
+    })();
   }
   function stopTycoon(){
     tyEl.classList.remove('show'); tyEl.setAttribute('aria-hidden','true');
     clearInterval(tyTimer);
+    if(window.AcmeTycoon) window.AcmeTycoon.stop();
   }
   document.getElementById('tyBack').addEventListener('click',stopTycoon);
   document.getElementById('tyBuyDesk').addEventListener('click',function(){
     if(ty.desks>=8||ty.coins<deskCost()){showToast('金幣唔夠，或者枱已經滿晒');return;}
-    ty.coins-=deskCost(); ty.desks++; buildDesks(); renderTy(); showToast('加咗一張枱櫈！');
+    ty.coins-=deskCost(); ty.desks++;
+    if(window.AcmeTycoon) window.AcmeTycoon.setDeskCount(ty.desks);
+    renderTy(); showToast('加咗一張枱櫈！'); spawnStudent();
   });
   document.getElementById('tyBuyBoard').addEventListener('click',function(){
     if(ty.coins<boardCost()){showToast('金幣唔夠升級黑板');return;}
-    ty.coins-=boardCost(); ty.board++; renderTy(); showToast('黑板升級！學費變 $'+fee());
+    ty.coins-=boardCost(); ty.board++;
+    if(window.AcmeTycoon) window.AcmeTycoon.setBoardLevel(ty.board);
+    renderTy(); showToast('黑板升級！學費變 $'+fee());
   });
   document.getElementById('tyBuyFlyer').addEventListener('click',function(){
     if(ty.coins<flyerCost()){showToast('金幣唔夠派傳單');return;}
-    ty.coins-=flyerCost(); ty.flyer++; renderTy();
-    clearInterval(tyTimer);
-    tyTimer=setInterval(spawnStudent,Math.max(1400,3400-ty.flyer*450));
-    showToast('傳單派咗，學生嚟快啲！');
+    ty.coins-=flyerCost(); ty.flyer++;
+    if(window.AcmeTycoon) window.AcmeTycoon.setFlyer(ty.flyer);
+    renderTy(); armSpawner(); showToast('傳單派咗，學生嚟快啲！');
   });
 
   var toast=document.getElementById('toast'), toastTimer;
