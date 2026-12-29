@@ -278,12 +278,6 @@
   .ty-btn small{display:block;font-size:12px;font-weight:800;color:#ffe9a8;margin-top:2px}
   .ty-btn.cant{filter:saturate(.35) brightness(.75)}
   @media (orientation:landscape){.ty-desk{width:min(19vw,190px)}}
-  .ty-shop{position:absolute;z-index:3;left:0;right:0;
-    bottom:calc(92px + env(safe-area-inset-bottom));
-    display:flex;gap:9px;overflow-x:auto;padding:6px 14px;
-    scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .ty-shop::-webkit-scrollbar{display:none}
-  .ty-shop .ty-btn{flex:0 0 auto;min-width:104px}
   .ty-btn.owned{filter:saturate(.4) brightness(.8)}
   .ty-btn .fx{display:block;font-size:11px;color:#bcd2ff;font-weight:700;margin-top:1px}
   #tyEvent{position:absolute;z-index:4;left:50%;transform:translate(-50%,-16px);
@@ -297,6 +291,26 @@
     background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;
     font-weight:900;font-size:15px;padding:9px 22px;cursor:pointer;box-shadow:0 4px 0 #8a5a00}
   #tyEvent .ghost{background:#fff;color:#33415c;box-shadow:0 4px 0 #b9c6dd;margin-left:8px}
+  #tyMarket{position:absolute;inset:0;z-index:6;background:rgba(4,10,26,.62);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;visibility:hidden;transition:.3s;display:flex;align-items:flex-end;justify-content:center}
+  #tyMarket.show{opacity:1;visibility:visible}
+  .ty-market-card{width:min(96vw,680px);max-height:82dvh;overflow-y:auto;
+    background:linear-gradient(180deg,#122a5c,#0a1c40);border:3px solid rgba(255,196,0,.6);
+    border-radius:26px 26px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));
+    box-shadow:0 -20px 60px rgba(0,0,0,.5);transform:translateY(30px);transition:.3s}
+  #tyMarket.show .ty-market-card{transform:none}
+  .ty-market-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .ty-market-head h2{font-size:24px;font-weight:900;letter-spacing:.06em}
+  .ty-market-head .ty-pill{margin-left:auto}
+  #tyMarketClose{width:40px;height:40px;border-radius:50%;border:3px solid #10234d;
+    background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;font-size:17px;font-weight:900;cursor:pointer}
+  .ty-market-sub{color:#bcd2ff;font-size:13px;font-weight:700;margin-bottom:14px}
+  #tyShop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:11px;
+    position:static;overflow:visible;padding:0}
+  #tyShop .ty-btn{min-width:0;padding:16px 8px 13px;border-radius:20px}
+  #tyShop .ty-btn b{font-size:17px}
+  #tyShop .ty-btn small{font-size:15px;margin-top:5px}
   .ty-quiz-opts{display:flex;gap:9px;justify-content:center;margin-top:12px;flex-wrap:wrap}
   .ty-quiz-opts button{margin-top:0;min-width:76px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -351,7 +365,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.4.1</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.4.2</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -389,8 +403,19 @@
     <div class="ty-goal-bar"><div id="tyGoalFill"></div></div>
   </div>
   <div id="tyEvent" role="alertdialog"></div>
-  <div class="ty-shop" id="tyShop"></div>
+  <div id="tyMarket" aria-hidden="true">
+    <div class="ty-market-card">
+      <div class="ty-market-head">
+        <h2>🛒 商店</h2>
+        <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyMarketCoins">0</span></span>
+        <button id="tyMarketClose" aria-label="關閉商店">✕</button>
+      </div>
+      <p class="ty-market-sub">買嘢升級課室，學生溫得快啲、學費收多啲、聲譽升得高啲。</p>
+      <div id="tyShop"></div>
+    </div>
+  </div>
   <div class="ty-actions">
+    <button class="ty-btn" id="tyMarketBtn"><b>🛒 商店</b><small>買嘢升級</small></button>
     <button class="ty-btn" id="tyHomework"><b>📚 派功課</b><small>全班加速</small></button>
     <button class="ty-btn" id="tyQuiz"><b>✏️ 開小測</b><small>答啱有獎金</small></button>
     <button class="ty-btn" id="tyFix"><b>🔧 維修</b><small id="tyFixInfo">一切正常</small></button>
@@ -637,7 +662,8 @@
       tyLevel=document.getElementById('tyLevel'), tyRep=document.getElementById('tyRep'),
       tyGoalFill=document.getElementById('tyGoalFill'), tyGoalText=document.getElementById('tyGoalText'),
       tyShop=document.getElementById('tyShop'), tyEvent=document.getElementById('tyEvent');
-  var tyTimer=null, eventTimer=null, brokenDesk=-1, homeworkCd=0, quizCd=0;
+  var tyTimer=null, eventTimer=null, brokenDesk=-1, homeworkCd=0, quizCd=0,
+      sessionEarnedStart=null, storyCooldownUntil=0;
   function deskCost(){return 50*Math.pow(2,ty.desks-2);}
   function boardCost(){return 120*ty.board;}
   function flyerCost(){return 80*(ty.flyer+1);}
@@ -692,6 +718,7 @@
   }
   function renderTy(){
     tyCoins.textContent=ty.coins; tyStudents.textContent=ty.served;
+    var mc=document.getElementById('tyMarketCoins'); if(mc)mc.textContent=ty.coins;
     tyLevel.textContent=ty.board;
     tyRep.textContent=reputation().toFixed(1);
     tyGoalFill.style.width=Math.min(100,ty.earned/500*100)+'%';
@@ -760,19 +787,25 @@
     spawnStudent();
   }
   function checkStory(){
-    if(!ty.billyVisit&&ty.earned>=250){
-      ty.billyVisit=true; saveTy();
-      stopTycoonTimers();
-      startDialogue(BILLY_VISIT,'返去經營',function(){startTycoon(true);});
-    }else if(!ty.mrsCall&&ty.earned>=400){
-      ty.mrsCall=true; saveTy();
-      stopTycoonTimers();
-      startDialogue(MRS_CALL,'返去經營',function(){startTycoon(true);});
-    }else if(!ty.goalDone&&ty.earned>=500){
-      ty.goalDone=true; saveTy();
-      stopTycoonTimers();
-      startDialogue(GOAL_SCRIPT,'繼續經營',function(){startTycoon(true);});
-    }
+    // Slow pacing: story beats need real play first — earn $180 this session,
+    // serve enough students, and only one beat per few minutes.
+    if(sessionEarnedStart===null)sessionEarnedStart=ty.earned;
+    if(ty.earned-sessionEarnedStart<180)return;
+    if(Date.now()<storyCooldownUntil)return;
+    var beat=null;
+    if(!ty.goalDone&&ty.earned>=500&&ty.served>=12)beat='goal';
+    else if(!ty.billyVisit&&ty.earned>=1200&&ty.served>=35)beat='billy';
+    else if(!ty.mrsCall&&ty.earned>=2200&&ty.served>=60)beat='mrs';
+    if(!beat)return;
+    storyCooldownUntil=Date.now()+240000;
+    sessionEarnedStart=ty.earned;
+    stopTycoonTimers();
+    if(beat==='goal'){ty.goalDone=true;saveTy();
+      startDialogue(GOAL_SCRIPT,'繼續經營',function(){startTycoon(true);});}
+    else if(beat==='billy'){ty.billyVisit=true;saveTy();
+      startDialogue(BILLY_VISIT,'返去經營',function(){startTycoon(true);});}
+    else{ty.mrsCall=true;saveTy();
+      startDialogue(MRS_CALL,'返去經營',function(){startTycoon(true);});}
   }
   var CHAPTER1=[
     {who:'narrator',bg:'assets/bg-starter.webp',bgAnim:'kenburns',fade:true,text:'第一章：自己開課室。冇招牌，冇學生，得一間細房同兩張枱。'},
@@ -793,7 +826,7 @@
       {label:'我唔怕你！',reply:[{who:'billy',text:'掙扎啦。我嚟睇下你教成點啫。'}]},
       {label:'入嚟坐下啦',reply:[{who:'billy',text:'唔使喇。如是者，幾有心機。'}]}
     ]},
-    {who:'billy',img:'assets/char-billy-write.webp',text:'賺夠 $500，就嚟挑戰我。證明俾我睇，你唔係得個講字。'},
+    {who:'billy',img:'assets/char-billy-write.webp',text:'你間課室都幾有規模。遲啲嚟挑戰我，證明俾我睇，你唔係得個講字。'},
     {who:'student',text:'等住啦，Billy Au！',end:true}
   ];
   var MRS_CALL=[
@@ -803,7 +836,7 @@
       {label:'我會證明俾你睇',reply:[{who:'mrslee',text:'好。我等你返嚟，攞返你應得嘅分數。'}]},
       {label:'你唔嬲我咩？',reply:[{who:'mrslee',text:'嬲？……你肯努力，我點會嬲。'}]}
     ]},
-    {who:'student',img:'assets/char-student-idea.webp',text:'就快賺夠 $500 喇。Mrs Lee，Billy，等我返嚟！',end:true}
+    {who:'student',img:'assets/char-student-idea.webp',text:'我間帝國越嚟越大喇。Mrs Lee，Billy，等我返嚟！',end:true}
   ];
   var GOAL_SCRIPT=[
     {who:'narrator',bg:'assets/bg-starter.webp',bgAnim:'kenburns',fade:true,text:'目標達成：累積賺夠 $500！'},
@@ -825,6 +858,7 @@
       return;
     }
     tyEl.classList.add('show'); tyEl.setAttribute('aria-hidden','false');
+    sessionEarnedStart=ty.earned;
     renderTy();
     var tries=0;
     (function wait3d(){
@@ -857,6 +891,18 @@
     stopTycoonTimers();
   }
   document.getElementById('tyBack').addEventListener('click',stopTycoon);
+  var tyMarket=document.getElementById('tyMarket');
+  document.getElementById('tyMarketBtn').addEventListener('click',function(){
+    document.getElementById('tyMarketCoins').textContent=ty.coins;
+    renderShop();
+    tyMarket.classList.add('show'); tyMarket.setAttribute('aria-hidden','false');
+  });
+  document.getElementById('tyMarketClose').addEventListener('click',function(){
+    tyMarket.classList.remove('show'); tyMarket.setAttribute('aria-hidden','true');
+  });
+  tyMarket.addEventListener('click',function(e){
+    if(e.target===tyMarket){tyMarket.classList.remove('show');tyMarket.setAttribute('aria-hidden','true');}
+  });
   document.getElementById('tyFix').addEventListener('click',fixBroken);
   document.getElementById('tyHomework').addEventListener('click',function(){
     var now=Date.now();
