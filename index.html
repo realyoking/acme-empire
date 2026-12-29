@@ -60,6 +60,11 @@
   @media (max-aspect-ratio:3/2){.poster{background-image:url("assets/poster-ipad.webp")}}
   @media (max-aspect-ratio:1/1){.poster{background-image:url("assets/poster-square.webp")}}
   @media (max-aspect-ratio:3/5){.poster{background-image:url("assets/poster-phone.webp")}}
+  /* Home has its OWN poster (inside the classroom), different from loading (street chase). */
+  .poster-home{background-image:url("assets/home-pc.webp")}
+  @media (max-aspect-ratio:3/2){.poster-home{background-image:url("assets/home-ipad.webp")}}
+  @media (max-aspect-ratio:1/1){.poster-home{background-image:url("assets/home-square.webp")}}
+  @media (max-aspect-ratio:3/5){.poster-home{background-image:url("assets/home-phone.webp")}}
   .poster::after{content:"";position:absolute;inset:0;
     background:linear-gradient(180deg,rgba(4,18,48,.22),transparent 26%,transparent 58%,rgba(2,8,24,.52) 100%)}
   #loading .logo,#loading .logo-fallback{position:relative;z-index:1;width:min(80vw,520px)}
@@ -85,7 +90,7 @@
     #loading .logo{width:min(42vw,430px)}
     .load-box{width:min(64vw,560px)}
   }
-  /* ---------- home (same poster as loading, seamless) ---------- */
+  /* ---------- home (own classroom poster, different from loading) ---------- */
   #home{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;
     padding:calc(14px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
     opacity:0;pointer-events:none;transition:opacity .6s ease}
@@ -170,10 +175,10 @@
 </section>
 
 <main id="home" aria-label="主畫面">
-  <div class="poster" aria-hidden="true"></div>
+  <div class="poster poster-home" aria-hidden="true"></div>
   <div class="topbar">
     <div class="chip"><img src="assets/byykstudio.webp" alt="">ByYKStudio</div>
-    <div class="ver">v0.1.5</div>
+    <div class="ver">v0.1.6</div>
   </div>
   <div class="hero">
     <img class="logo" src="assets/logo.webp" alt="補習社帝國 Acme Empire">
@@ -206,7 +211,9 @@
   var ratio=window.innerWidth/Math.max(1,window.innerHeight);
   var posterSrc=ratio<=0.6?'assets/poster-phone.webp':ratio<=1?'assets/poster-square.webp':
     ratio<=1.5?'assets/poster-ipad.webp':'assets/poster-pc.webp';
-  var assets=[{src:posterSrc,name:'海報'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'}];
+  var homeSrc=ratio<=0.6?'assets/home-phone.webp':ratio<=1?'assets/home-square.webp':
+    ratio<=1.5?'assets/home-ipad.webp':'assets/home-pc.webp';
+  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'}];
   var loaded=0, failed=[], ready=false, shown=0, start=0, splashDone=false;
   var fill=document.getElementById('barFill'), pct=document.getElementById('loadPct'),
       status=document.getElementById('loadStatus'), bar=document.getElementById('bar');
