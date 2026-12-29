@@ -7,6 +7,7 @@
 <meta name="description" content="《補習社帝國 Acme Empire》— indie game by ByYKStudio">
 <meta name="theme-color" content="#07142e">
 <link rel="icon" href="assets/byykstudio.webp">
+<link rel="preload" as="image" href="assets/yk-icon.webp" fetchpriority="high">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -54,18 +55,32 @@
   @keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   .logo-fallback{display:none;text-align:center;font-size:clamp(38px,9vw,72px);font-weight:900;letter-spacing:.02em;line-height:1.05}
   .logo-fallback small{display:block;font-size:.34em;letter-spacing:.42em;color:#ffc400;margin-top:8px}
-  /* ---------- studio splash (Supercell-style) ---------- */
+  /* ---------- studio splash (Supercell-style) ----------
+     Smoothness rule: animate ONLY opacity + transform (GPU-composited).
+     No animated filter/drop-shadow — that repaints every frame and janks on iPhone.
+     The glow is its own soft radial-gradient layer fading in behind the icon. */
+  body.splashing .scene *,body.splashing .logo{animation-play-state:paused!important}
   #splash{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;
-    transition:opacity .7s ease,visibility .7s}
+    transition:opacity .8s cubic-bezier(.4,0,.2,1),visibility .8s}
   #splash.done{opacity:0;visibility:hidden;pointer-events:none}
-  #splash img{width:min(62vw,420px);height:auto;opacity:0;transform:scale(.92);
-    animation:splashIn 3s ease forwards}
-  @keyframes splashIn{
-    0%{opacity:0;transform:scale(.92);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
-    28%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 14px rgba(255,255,255,.55))}
-    55%{opacity:1;transform:scale(1.015);filter:drop-shadow(0 0 34px rgba(255,255,255,.95)) drop-shadow(0 0 90px rgba(255,255,255,.45))}
-    78%{opacity:1;transform:scale(1.02);filter:drop-shadow(0 0 22px rgba(255,255,255,.7))}
-    100%{opacity:0;transform:scale(1.04);filter:drop-shadow(0 0 10px rgba(255,255,255,.25))}}
+  .splash-glow{position:absolute;left:50%;top:50%;width:min(115vw,680px);aspect-ratio:1.35;
+    transform:translate(-50%,-50%) scale(.86);opacity:0;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(255,255,255,.42),rgba(255,255,255,.13) 52%,rgba(255,255,255,0) 78%);
+    will-change:opacity,transform}
+  #splash img{position:relative;width:min(62vw,420px);height:auto;opacity:0;
+    transform:translateZ(0) scale(.965);will-change:opacity,transform}
+  #splash.playing img{animation:splashIcon 3.4s forwards}
+  #splash.playing .splash-glow{animation:splashGlow 3.4s forwards}
+  @keyframes splashIcon{
+    0%{opacity:0;transform:translateZ(0) scale(.965);animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    42%{opacity:1;transform:translateZ(0) scale(1);animation-timing-function:linear}
+    76%{opacity:1;transform:translateZ(0) scale(1.008);animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    100%{opacity:0;transform:translateZ(0) scale(1.018)}}
+  @keyframes splashGlow{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.86);animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    50%{opacity:.85;transform:translate(-50%,-50%) scale(1);animation-timing-function:linear}
+    70%{opacity:1;transform:translate(-50%,-50%) scale(1.05);animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.1)}}
   /* ---------- loading ---------- */
   #loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding:calc(20px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom));
@@ -132,7 +147,7 @@
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="splashing">
 <div class="scene" aria-hidden="true">
   <div class="glow"></div>
   <div class="coin c1"></div><div class="coin c2"></div><div class="coin c3"></div><div class="coin c4"></div>
@@ -145,7 +160,8 @@
 </div>
 
 <div id="splash" aria-label="ByYKStudio">
-  <img src="assets/yk-icon.webp" alt="ByYKStudio">
+  <div class="splash-glow" aria-hidden="true"></div>
+  <img id="splashIcon" src="assets/yk-icon.webp" alt="ByYKStudio" fetchpriority="high">
 </div>
 
 <section id="loading" aria-label="載入中">
@@ -163,7 +179,7 @@
 <main id="home" aria-label="主畫面">
   <div class="topbar">
     <div class="chip"><img src="assets/byykstudio.webp" alt="">ByYKStudio</div>
-    <div class="ver">v0.1.1</div>
+    <div class="ver">v0.1.2</div>
   </div>
   <div class="hero">
     <div style="display:flex;flex-direction:column;align-items:center">
@@ -215,6 +231,7 @@
     if(splashDone) return;
     splashDone=true;
     splash.classList.add('done');
+    document.body.classList.remove('splashing');
     start=performance.now();
     // Never hang: after 5s of loading, enter home even if an asset is slow/blocked.
     setTimeout(function(){ready=true;},5000);
@@ -239,7 +256,22 @@
     },40);
   }
   splash.addEventListener('click',beginLoading);
-  setTimeout(beginLoading,reduced?500:3000);
+  // Start the fade only once the icon is decoded, so it never pops in mid-fade.
+  var splashIcon=document.getElementById('splashIcon'), splashStarted=false;
+  function playSplash(){
+    if(splashStarted||splashDone) return;
+    splashStarted=true;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      splash.classList.add('playing');
+      setTimeout(beginLoading,reduced?500:3400);
+    });});
+  }
+  if(splashIcon.decode){
+    Promise.race([splashIcon.decode(),new Promise(function(r){setTimeout(r,700);})])
+      .then(playSplash).catch(playSplash);
+  }else{
+    playSplash();
+  }
 
   var toast=document.getElementById('toast'), toastTimer;
   function showToast(msg){
