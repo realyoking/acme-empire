@@ -12,7 +12,7 @@
 
 ## Status
 
-v0.1.3 — Loading screen (responsive poster + pencil loading bar) + Home screen.
+v0.1.4 — Loading screen (responsive poster + 3D pencil image loading bar) + Home screen.
 
 ## Studio
 
