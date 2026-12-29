@@ -503,7 +503,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.7.1</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.7.2</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -877,8 +877,8 @@
   function boardCost(){return 400*ty.board;}
   function flyerCost(){return 250*(ty.flyer+1);}
   function itemCount(){return Object.keys(ty.items).filter(function(k){return ty.items[k];}).length;}
-  function fee(){return 25+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.billyHired?35:0);}
-  function studySecs(){return Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-(ty.billyHired?1.6:0));}
+  function fee(){return 25+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.billyHired?20+ty.billyLv*15+Math.round(ty.billyMorale/5):0);}
+  function studySecs(){return Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-(ty.billyHired?0.8+ty.billyLv*0.35:0));}
   function spawnMs(){return Math.max(1100,3600-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120);}
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15);}
   function saveTy(){try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}}
@@ -937,7 +937,7 @@
     tyLevel.textContent=ty.board;
     tyRep.textContent=reputation().toFixed(1);
     tyGoalFill.style.width=Math.min(100,ty.earned/500*100)+'%';
-    tyGoalText.textContent=ty.goalDone?'目標達成！Billy Au 挑戰即將開放…':
+    tyGoalText.textContent=ty.billyHired?'Billy 已加盟！下一個目標：挑戰 Mrs Lee（即將開放）':ty.goalDone?'目標達成！去挑戰 Billy Au 啦！':
       '目標：累積賺 $500，挑戰 Billy Au！（$'+ty.earned+' / $500）';
     var readyMissions=MISSIONS.filter(function(m){
       return !ty.missionsDone[m.id]&&m.target()>=m.goal;}).length;
@@ -1464,6 +1464,10 @@
 
 
   var BILLY_HIRE_PRICE=12000;
+  if(ty.billyLv===undefined)ty.billyLv=1;
+  if(ty.billyMorale===undefined)ty.billyMorale=70;
+  var billyTaskReadyAt=0;
+  function billyTrainCost(){return Math.round(3000*Math.pow(1.8,ty.billyLv-1)/100)*100;}
   var HIRE_SCRIPT=[
     {who:'narrator',bg:'assets/bg-starter.webp',bgAnim:'kenburns',fade:true,text:'你將一張支票推到 Billy 面前。'},
     {who:'billy',enter:'left',img:'assets/char-billy-glasses.webp',text:'如是者……你想請我？喺你間補習社教書？'},
@@ -1483,11 +1487,11 @@
     card.className='weapon-card rar-legend'+(state==='hired'?' sel':'');
     if(state==='locked')card.style.filter='saturate(.25) brightness(.75)';
     card.innerHTML='<div class="ico">👨‍🏫</div><b>請 Billy Au</b><small>'+
-      (state==='hired'?'已加盟 ✓<br>學費 +$35 · 教得快啲':
-       state==='available'?'打贏咗佢，先請得到<br>🪙 $'+BILLY_HIRE_PRICE+' · 學費 +$35':
+      (state==='hired'?'已加盟 ✓ Lv'+ty.billyLv+'<br>心情 '+Math.round(ty.billyMorale)+'/100':
+       state==='available'?'打贏咗佢，先請得到<br>🪙 $'+BILLY_HIRE_PRICE:
        '🔒 打贏 Billy 先解鎖<br>🪙 $'+BILLY_HIRE_PRICE)+'</small>';
     card.addEventListener('click',function(){
-      if(ty.billyHired){showToast('Billy 已經係你員工喇');return;}
+      if(ty.billyHired){showToast('Billy 係你員工，你係老闆 😎');return;}
       if(!ty.bossWon){showToast('要打贏 Billy Au，先可以請佢');return;}
       if(ty.coins<BILLY_HIRE_PRICE){
         showToast('請 Billy 要 $'+BILLY_HIRE_PRICE+'，仲差 $'+(BILLY_HIRE_PRICE-ty.coins));return;}
@@ -1497,9 +1501,48 @@
       startDialogue(HIRE_SCRIPT,'開工！',function(){startTycoon(true);});
     });
     grid.appendChild(card);
+    if(!ty.billyHired)return;
+    var actions=[
+      {icon:'📈',name:'培訓 Billy',desc:'Lv'+ty.billyLv+' → Lv'+(ty.billyLv+1)+'<br>🪙 $'+billyTrainCost()+' · 學費再加',
+       run:function(){
+         var c=billyTrainCost();
+         if(ty.coins<c){showToast('培訓要 $'+c+'，仲差 $'+(c-ty.coins));return;}
+         ty.coins-=c; ty.billyLv++; ty.billyMorale=Math.min(100,ty.billyMorale+15);
+         showToast('Billy 升到 Lv'+ty.billyLv+'！「如是者，我會更努力。」');
+       }},
+      {icon:'📣',name:'派 Billy 招生',desc:'即刻嚟一班學生<br>冷卻 3 分鐘',
+       run:function(){
+         var now=Date.now();
+         if(now<billyTaskReadyAt){showToast('Billy 啱啱做完嘢，休息緊');return;}
+         billyTaskReadyAt=now+180000;
+         for(var i=0;i<5;i++)setTimeout(function(){spawnStudent();},i*650);
+         ty.billyMorale=Math.max(0,ty.billyMorale-6);
+         showToast('Billy 出去派傳單招生喇 📣');
+       }},
+      {icon:'✍️',name:'叫 Billy 罰抄全班',desc:'全班溫書進度大升<br>心情 -10',
+       run:function(){
+         var now=Date.now();
+         if(now<billyTaskReadyAt){showToast('Billy 啱啱做完嘢，休息緊');return;}
+         billyTaskReadyAt=now+180000;
+         if(window.AcmeTycoon.boostAll)window.AcmeTycoon.boostAll(0.45);
+         ty.billyMorale=Math.max(0,ty.billyMorale-10);
+         showToast('「罰抄三次！」全班即刻認真晒 ✍️');
+       }},
+      {icon:'🧋',name:'請 Billy 飲珍奶',desc:'$80 · 心情 +25<br>心情高學費高啲',
+       run:function(){
+         if(ty.coins<80){showToast('珍奶都買唔起？老闆……');return;}
+         ty.coins-=80; ty.billyMorale=Math.min(100,ty.billyMorale+25);
+         showToast('Billy：「多謝老闆。」心情大好 🧋');
+       }}
+    ];
+    actions.forEach(function(a){
+      var b=document.createElement('button');
+      b.className='weapon-card rar-epic';
+      b.innerHTML='<div class="ico">'+a.icon+'</div><b>'+a.name+'</b><small>'+a.desc+'</small>';
+      b.addEventListener('click',function(){a.run();saveTy();renderTy();});
+      grid.appendChild(b);
+    });
   }
-
-
   var MISSIONS=[
     {id:'serve50',icon:'🎓',name:'教滿 50 個學生',target:function(){return ty.served;},goal:50,reward:150},
     {id:'serve150',icon:'🏫',name:'教滿 150 個學生',target:function(){return ty.served;},goal:150,reward:500},
@@ -1563,6 +1606,13 @@
     info.textContent=left>0?'冷卻 '+left+' 秒':'即刻嚟一班學生';
   }
   setInterval(updateRecruitBtn,1000);
+  setInterval(function(){
+    if(ty.billyHired&&tycoonEl.classList.contains('show')){
+      ty.billyMorale=Math.max(0,ty.billyMorale-0.35);
+      if(ty.billyMorale<25&&Math.random()<0.08)
+        showToast('Billy 心情好差……請佢飲杯珍奶啦老闆 🧋');
+    }
+  },10000);
 
   var toast=document.getElementById('toast'), toastTimer;
   function showToast(msg){
