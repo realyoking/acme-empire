@@ -105,12 +105,8 @@
     border:2px solid rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(0,0,0,.35);
     font-size:13px;font-weight:800;color:#ffe9a8;font-variant-numeric:tabular-nums}
   .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-    width:100%;padding-top:2.5vh}
-  #home .logo{width:min(80vw,520px)}
-  .tagline{margin-top:14px;padding:8px 18px;border-radius:999px;
-    font-size:clamp(13px,3.6vw,16px);font-weight:800;letter-spacing:.06em;
-    color:#ffe9a8;background:rgba(6,20,48,.85);border:2px solid #ffc400;
-    box-shadow:0 10px 26px rgba(0,0,0,.35)}
+    width:100%;padding-top:.5vh}
+  #home .logo{width:min(60vw,400px)}
   .menu{width:min(88vw,430px);display:flex;flex-direction:column;gap:12px;margin-bottom:1.5vh}
   #home.show .menu{animation:rise .6s .1s ease both}
   button{font:inherit;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
@@ -143,10 +139,9 @@
     font-size:14px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:.3s ease}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   @media (orientation:landscape){
-    #home .logo{width:min(38vw,420px)}
+    #home .logo{width:min(30vw,340px)}
     .hero{padding-top:0}
-    .tagline{margin-top:8px;padding:6px 16px}
-    .menu{width:min(54vw,430px);margin-bottom:.5vh}
+      .menu{width:min(54vw,430px);margin-bottom:.5vh}
     .play{height:60px;font-size:23px}
     .sub{height:50px}
     .foot{margin-top:8px}
@@ -178,11 +173,10 @@
   <div class="poster poster-home" aria-hidden="true"></div>
   <div class="topbar">
     <div class="chip"><img src="assets/byykstudio.webp" alt="">ByYKStudio</div>
-    <div class="ver">v0.1.6</div>
+    <div class="ver">v0.1.7</div>
   </div>
   <div class="hero">
     <img class="logo" src="assets/logo.webp" alt="補習社帝國 Acme Empire">
-    <div class="tagline">2.5D 經營 × 第一身老師 Boss 戰</div>
   </div>
   <nav class="menu">
     <button class="play" id="playBtn">
