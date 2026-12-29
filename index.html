@@ -166,15 +166,19 @@
     }
 
   /* ---------- dialogue (NPC chat style) ---------- */
-  #dialogue{position:fixed;inset:0;z-index:34;background:rgba(4,10,26,.55);
-    backdrop-filter:blur(6px) brightness(.75);-webkit-backdrop-filter:blur(6px) brightness(.75);
+  #dialogue{position:fixed;inset:0;z-index:34;background:#0a1a3a;overflow:hidden;
     opacity:0;visibility:hidden;transition:opacity .35s ease,visibility .35s;cursor:pointer}
   #dialogue.show{opacity:1;visibility:visible}
-  #dlgChar{position:absolute;left:max(2vw,env(safe-area-inset-left));bottom:0;height:min(68vh,640px);
+  #dlgBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    filter:brightness(.82);transition:opacity .45s ease}
+  #dlgBg.fade{opacity:0}
+  #dialogue::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(4,10,26,.18),transparent 35%,transparent 55%,rgba(4,10,26,.45))}
+  #dlgChar{position:absolute;z-index:1;left:max(2vw,env(safe-area-inset-left));bottom:0;height:min(68vh,640px);
     width:auto;max-width:44vw;object-fit:contain;object-position:bottom left;
     filter:drop-shadow(0 18px 30px rgba(0,0,0,.55));transition:opacity .25s ease,transform .25s ease}
   #dlgChar.swap{opacity:0;transform:translateY(14px)}
-  .dlg-box{position:absolute;left:50%;transform:translateX(-38%);bottom:calc(26px + env(safe-area-inset-bottom));
+  .dlg-box{position:absolute;z-index:2;left:50%;transform:translateX(-38%);bottom:calc(26px + env(safe-area-inset-bottom));
     width:min(86vw,760px);min-height:118px;background:#fff;color:#111;border-radius:18px;
     padding:26px 30px 34px;box-shadow:0 24px 50px rgba(0,0,0,.5)}
   .dlg-box::before{content:"";position:absolute;left:-14px;top:34px;border:8px solid transparent;
@@ -254,7 +258,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.1.10</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.1.11</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -266,6 +270,7 @@
 
 
 <div id="dialogue" role="dialog" aria-modal="true" aria-label="劇情對話" aria-hidden="true">
+  <img id="dlgBg" alt="" aria-hidden="true">
   <img id="dlgChar" alt="" aria-hidden="true">
   <div id="dlgChoices"></div>
   <div class="dlg-box">
@@ -285,7 +290,7 @@
     ratio<=1.5?'assets/poster-ipad.webp':'assets/poster-pc.webp';
   var homeSrc=ratio<=0.6?'assets/home-phone.webp':ratio<=1?'assets/home-square.webp':
     ratio<=1.5?'assets/home-ipad.webp':'assets/home-pc.webp';
-  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'}];
+  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'}];
   var loaded=0, failed=[], ready=false, shown=0, start=0, splashDone=false;
   var fill=document.getElementById('barFill'), pct=document.getElementById('loadPct'),
       status=document.getElementById('loadStatus'), bar=document.getElementById('bar');
@@ -365,7 +370,7 @@
     student:{name:'主角',img:'assets/char-student.webp'}
   };
   var SCRIPT=[
-    {who:'mrslee',img:'assets/char-mrslee-paper.webp',text:'呢張，係你嘅。'},
+    {who:'mrslee',bg:'assets/bg-classroom.webp',img:'assets/char-mrslee-paper.webp',text:'呢張，係你嘅。'},
     {who:'mrslee',text:'數學測驗，0 分。'},
     {who:'student',img:'assets/char-student-shocked.webp',text:'……Mrs Lee，我可以解釋。',choices:[
       {label:'我溫咗書㗎！',reply:[{who:'mrslee',text:'溫咗書，0 分？'}]},
@@ -375,17 +380,17 @@
     {who:'billy',img:'assets/char-billy-pen.webp',text:'罰抄數學證明 logic 三次。SSS、SAS、ASA，連理由抄晒。'},
     {who:'student',img:'assets/char-student-shocked.webp',text:'三次？！我連一次都唔識抄呀！'},
     {who:'billy',text:'掙扎啦。記住，先除後乘。'},
-    {who:'student',text:'我唔係走佬！我係去建立我嘅帝國！',choices:[
+    {who:'student',bg:'assets/bg-street.webp',text:'我唔係走佬！我係去建立我嘅帝國！',choices:[
       {label:'跑！',reply:[{who:'mrslee',text:'你俾我企住。'}]},
       {label:'我會返嚟挑戰你哋！',reply:[{who:'billy',text:'如是者，我等你。'}]}
     ]},
-    {who:'student',text:'由今日起，我自己開課室，收學生，賺學費。等我有錢有勢，再返去挑戰佢哋！'},
+    {who:'student',bg:'assets/bg-starter.webp',text:'由今日起，我自己開課室，收學生，賺學費。等我有錢有勢，再返去挑戰佢哋！'},
     {who:'student',text:'補習社帝國，正式開始！',end:true}
   ];
   var dlg=document.getElementById('dialogue'), dlgChar=document.getElementById('dlgChar'),
       dlgName=document.getElementById('dlgName'), dlgText=document.getElementById('dlgText'),
-      dlgNext=document.getElementById('dlgNext'), dlgChoices=document.getElementById('dlgChoices');
-  var queue=[], currentWho=null, currentImg=null, typing=null, fullText='', lineDone=false, waitingChoice=false;
+      dlgNext=document.getElementById('dlgNext'), dlgChoices=document.getElementById('dlgChoices'), dlgBg=document.getElementById('dlgBg');
+  var queue=[], currentWho=null, currentImg=null, currentBg=null, typing=null, fullText='', lineDone=false, waitingChoice=false;
   function typeLine(text){
     fullText=text; lineDone=false; dlgText.textContent=''; dlgNext.style.visibility='hidden';
     var i=0; clearInterval(typing);
@@ -397,6 +402,14 @@
   function showLine(line){
     var c=CHARS[line.who];
     dlgName.textContent=c.name;
+    if(line.bg&&line.bg!==currentBg){
+      currentBg=line.bg;
+      if(dlgBg.getAttribute('src')){
+        dlgBg.classList.add('fade');
+        setTimeout(function(){dlgBg.src=line.bg;dlgBg.onload=function(){dlgBg.classList.remove('fade');};
+          setTimeout(function(){dlgBg.classList.remove('fade');},250);},220);
+      }else{dlgBg.src=line.bg;}
+    }
     var wantImg=line.img||c.img;
     if(wantImg!==currentImg){
       currentWho=line.who; currentImg=wantImg;
@@ -441,7 +454,7 @@
     showLine(queue.shift());
   }
   function startDialogue(){
-    queue=SCRIPT.slice(); currentWho=null; currentImg=null; waitingChoice=false;
+    queue=SCRIPT.slice(); currentWho=null; currentImg=null; currentBg=null; dlgBg.removeAttribute('src'); waitingChoice=false;
     dlg.classList.add('show'); dlg.setAttribute('aria-hidden','false');
     advance();
   }
