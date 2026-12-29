@@ -12,7 +12,7 @@
 
 ## Status
 
-v0.1.2 — Loading screen + Home screen.
+v0.1.3 — Loading screen (responsive poster + pencil loading bar) + Home screen.
 
 ## Studio
 
