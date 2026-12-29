@@ -377,16 +377,58 @@
   #joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
     transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#fff,#9db8dd);
     box-shadow:0 8px 20px rgba(0,0,0,.45)}
-  #fireBtn{position:absolute;z-index:5;right:26px;bottom:calc(44px + env(safe-area-inset-bottom));
-    width:96px;height:96px;border-radius:50%;border:4px solid #7a0f0f;
-    background:radial-gradient(circle at 35% 30%,#ff8a7a,#e0311d);color:#fff;
-    font-size:30px;font-weight:900;box-shadow:0 8px 0 #7a0f0f,0 18px 36px rgba(0,0,0,.5);
-    touch-action:none;cursor:pointer}
-  #fireBtn:active{transform:translateY(5px);box-shadow:0 3px 0 #7a0f0f}
-  #reloadBtn{position:absolute;z-index:5;right:138px;bottom:calc(36px + env(safe-area-inset-bottom));
-    width:62px;height:62px;border-radius:50%;border:3px solid #10234d;
-    background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;font-size:24px;
-    box-shadow:0 5px 0 #0b1e47;cursor:pointer}
+  .fps-btn{position:absolute;z-index:5;border-radius:50%;border:none;cursor:pointer;
+    background:rgba(90,90,95,.72);color:#fff;display:flex;align-items:center;justify-content:center;
+    touch-action:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .fps-btn:active{background:rgba(60,60,65,.85)}
+  .fps-btn svg{width:58%;height:58%;fill:#fff;pointer-events:none}
+  #fireBtn{right:26px;bottom:calc(44px + env(safe-area-inset-bottom));width:104px;height:104px}
+  #meleeBtn{right:146px;bottom:calc(120px + env(safe-area-inset-bottom));width:76px;height:76px}
+  #jumpBtn{right:38px;bottom:calc(168px + env(safe-area-inset-bottom));width:76px;height:76px}
+  #reloadBtn{right:150px;bottom:calc(40px + env(safe-area-inset-bottom));width:66px;height:66px}
+  #layoutBtn{position:absolute;z-index:5;right:16px;top:calc(118px + env(safe-area-inset-top));
+    width:52px;height:52px}
+  #joyBase{background:rgba(90,90,95,.5);border-color:rgba(255,255,255,.35)}
+  /* loadout */
+  #loadout{position:absolute;inset:0;z-index:8;overflow-y:auto;
+    background:linear-gradient(180deg,rgba(8,14,32,.88),rgba(8,14,32,.96));
+    padding:calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    display:none}
+  #loadout.show{display:block}
+  #loadout h2{font-size:26px;font-weight:900;text-align:center;letter-spacing:.05em}
+  #loadout .sub{text-align:center;color:#bcd2ff;font-weight:700;font-size:14px;margin:6px 0 18px}
+  #loadout h3{font-size:17px;font-weight:900;margin:18px 2px 10px;color:#ffd34d}
+  .weapon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:11px}
+  .weapon-card{border:4px solid transparent;border-radius:18px;padding:14px 8px 11px;cursor:pointer;
+    text-align:center;color:#fff;transition:transform .1s}
+  .weapon-card:active{transform:scale(.96)}
+  .weapon-card.sel{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35),0 14px 30px rgba(0,0,0,.45)}
+  .weapon-card .ico{font-size:42px;line-height:1.15}
+  .weapon-card b{display:block;font-size:16px;margin-top:5px}
+  .weapon-card small{display:block;font-size:12px;color:rgba(255,255,255,.85);font-weight:700;margin-top:3px;line-height:1.45}
+  .rar-common{background:linear-gradient(180deg,#5a6b84,#3c4a61)}
+  .rar-rare{background:linear-gradient(180deg,#2b5cc4,#173a85)}
+  .rar-epic{background:linear-gradient(180deg,#9b5de5,#5e2ea6)}
+  .rar-legend{background:linear-gradient(180deg,#f5b301,#b57a00)}
+  #loadoutStart{display:block;margin:26px auto 0;border:3px solid #10234d;border-radius:999px;
+    background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;font-weight:900;
+    font-size:20px;padding:15px 52px;cursor:pointer;box-shadow:0 6px 0 #8a5a00}
+  #loadoutStart:active{transform:translateY(4px)}
+  /* layout editor */
+  #layoutBar{position:absolute;z-index:9;left:50%;transform:translateX(-50%);
+    top:calc(14px + env(safe-area-inset-top));width:min(94vw,560px);display:none;
+    background:rgba(8,16,38,.94);border:3px solid rgba(255,196,0,.65);border-radius:20px;
+    padding:14px 16px;text-align:center}
+  #layoutBar.show{display:block}
+  #layoutBar p{font-weight:800;font-size:14px;margin-bottom:10px}
+  #layoutBar input[type=range]{width:100%;accent-color:#ffc400}
+  #layoutBar .row{display:flex;gap:10px;justify-content:center;margin-top:12px}
+  #layoutBar button{border:3px solid #10234d;border-radius:999px;font-weight:900;
+    font-size:15px;padding:10px 24px;cursor:pointer}
+  #layoutSave{background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400}
+  #layoutReset{background:#fff;color:#33415c}
+  .layout-editing .fps-btn,.layout-editing #joyBase,.layout-editing #ammoBox{
+    outline:3px dashed #ffd34d;outline-offset:3px}
   #ammoBox{position:absolute;z-index:5;right:24px;bottom:calc(156px + env(safe-area-inset-bottom));
     background:rgba(6,16,38,.85);border:2px solid rgba(255,196,0,.6);border-radius:14px;
     padding:7px 14px;font-weight:900;font-size:19px}
@@ -449,7 +491,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.5.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.6.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -523,8 +565,28 @@
   </div>
   <div id="ammoBox">✏️ <span id="ammoText">12</span></div>
   <div id="joyBase"><div id="joyKnob"></div></div>
-  <button id="reloadBtn" aria-label="換彈">↻</button>
-  <button id="fireBtn" aria-label="射擊">●</button>
+  <button class="fps-btn" id="reloadBtn" aria-label="換彈"><svg viewBox="0 0 100 100"><path d="M50 14a36 36 0 1 1-25 61l8-8a25 25 0 1 0 17-42v16l24-18-6 30z" transform="scale(.92) translate(4 4)"/></svg></button>
+  <button class="fps-btn" id="meleeBtn" aria-label="近戰"><svg viewBox="0 0 100 100"><path d="M82 8c6 18 2 34-10 46L38 88c-3 3-8 3-11 0s-3-8 0-11l34-34C73 31 70 14 82 8z"/><rect x="14" y="76" width="18" height="8" rx="3" transform="rotate(-45 23 80)"/></svg></button>
+  <button class="fps-btn" id="jumpBtn" aria-label="跳"><svg viewBox="0 0 100 100"><path d="M50 8l26 30H60v34H40V38H24z"/><rect x="24" y="82" width="52" height="9" rx="4"/></svg></button>
+  <button class="fps-btn" id="fireBtn" aria-label="射擊"><svg viewBox="0 0 100 100"><path d="M78 6c4 22-2 40-16 54L30 92c-4 4-10 4-14 0s-4-10 0-14l32-32C62 32 56 12 78 6z"/><path d="M20 44c-8 8-14 20-16 34 14-2 26-8 34-16l-6-12-12-6z" opacity=".85"/></svg></button>
+  <button class="fps-btn" id="layoutBtn" aria-label="自訂按鈕位置"><svg viewBox="0 0 100 100"><path d="M50 34a16 16 0 1 0 0 32 16 16 0 0 0 0-32zm44 10l-12 4a38 38 0 0 1-4 8l8 10-9 9-10-8a38 38 0 0 1-8 4l-4 12H45l-4-12a38 38 0 0 1-8-4l-10 8-9-9 8-10a38 38 0 0 1-4-8l-12-4V34l12-4a38 38 0 0 1 4-8l-8-10 9-9 10 8a38 38 0 0 1 8-4l4-12h10l4 12a38 38 0 0 1 8 4l10-8 9 9-8 10a38 38 0 0 1 4 8l12 4z" transform="scale(.86) translate(8 8)"/></svg></button>
+  <div id="layoutBar">
+    <p>拖動按鈕去你想要嘅位置，撳住一個掣再拉下面條 bar 改大細</p>
+    <input type="range" id="layoutSize" min="55" max="170" value="100">
+    <div class="row">
+      <button id="layoutReset">重設</button>
+      <button id="layoutSave">完成</button>
+    </div>
+  </div>
+  <div id="loadout">
+    <h2>⚔️ 揀武器</h2>
+    <p class="sub">揀一把主武器 + 一把近戰，同 Billy Au 決一死戰</p>
+    <h3>主武器 PRIMARY</h3>
+    <div class="weapon-grid" id="primaryGrid"></div>
+    <h3>近戰 MELEE</h3>
+    <div class="weapon-grid" id="meleeGrid"></div>
+    <button id="loadoutStart">開戰！</button>
+  </div>
 </section>
 
 <div id="toast" role="status"></div>
@@ -1094,6 +1156,7 @@
     (function waitBoss(){
       if(window.AcmeBoss){
         window.AcmeBoss.start({
+          weapon:selPrimary.stats, melee:selMelee.stats,
           onHud:function(h){
             if(h.bossHp!==undefined)
               document.getElementById('bossHpFill').style.width=(h.bossHp/h.bossMax*100)+'%';
@@ -1150,7 +1213,147 @@
       return;
     }
     stopTycoonTimers();
-    startDialogue(BOSS_ARRIVAL,'開戰！',function(){startBossFight();});
+    startDialogue(BOSS_ARRIVAL,'揀武器',function(){showLoadout();});
+  });
+
+
+  /* ---------- loadout: 1 primary + 1 melee ---------- */
+  var PRIMARIES=[
+    {id:'pencil',icon:'✏️',name:'鉛筆槍',rar:'rar-common',desc:'均衡 · 射速中<br>傷害 14',
+     stats:{dmg:14,headshot:26,rate:0.16,spread:0.014,pellets:1,mag:12,reloadTime:1100,color:0xffc400}},
+    {id:'chalk',icon:'🖍️',name:'粉筆機關槍',rar:'rar-rare',desc:'射速超快<br>傷害 7 · 30 發',
+     stats:{dmg:7,headshot:12,rate:0.075,spread:0.03,pellets:1,mag:30,reloadTime:1400,color:0xffffff}},
+    {id:'eraser',icon:'🧽',name:'橡皮擦散彈',rar:'rar-epic',desc:'一次 6 粒<br>近距離爆發',
+     stats:{dmg:6,headshot:9,rate:0.85,spread:0.075,pellets:6,mag:6,reloadTime:1600,color:0xff8fab}},
+    {id:'rulerSniper',icon:'📏',name:'間尺狙擊',rar:'rar-legend',desc:'一槍入魂<br>傷害 55 · 慢',
+     stats:{dmg:55,headshot:95,rate:1.15,spread:0.001,pellets:1,mag:5,reloadTime:1800,color:0x9b5de5}},
+    {id:'ink',icon:'🖋️',name:'墨水炮',rar:'rar-epic',desc:'重炮慢射<br>傷害 34',
+     stats:{dmg:34,headshot:50,rate:0.55,spread:0.02,pellets:1,mag:8,reloadTime:1500,color:0x2b5cc4}}
+  ];
+  var MELEES=[
+    {id:'ruler',icon:'📐',name:'三角尺刀',rar:'rar-common',desc:'傷害 34<br>範圍中',
+     stats:{dmg:34,range:3.4,cooldown:0.55}},
+    {id:'broom',icon:'🧹',name:'掃把',rar:'rar-rare',desc:'傷害 26<br>範圍大 · 擊退',
+     stats:{dmg:26,range:4.4,cooldown:0.7}},
+    {id:'book',icon:'📕',name:'字典重擊',rar:'rar-epic',desc:'傷害 58<br>慢 · 近身',
+     stats:{dmg:58,range:2.7,cooldown:0.95}},
+    {id:'compass',icon:'✂️',name:'圓規刺',rar:'rar-legend',desc:'傷害 42<br>快 · 連刺',
+     stats:{dmg:42,range:3.1,cooldown:0.38}}
+  ];
+  var selPrimary=PRIMARIES[0], selMelee=MELEES[0];
+  try{
+    var savedLoad=JSON.parse(localStorage.getItem('acme-loadout')||'null');
+    if(savedLoad){
+      selPrimary=PRIMARIES.filter(function(w){return w.id===savedLoad.p;})[0]||selPrimary;
+      selMelee=MELEES.filter(function(w){return w.id===savedLoad.m;})[0]||selMelee;
+    }
+  }catch(e){}
+  function renderLoadout(){
+    function fill(gridId,list,sel,onPick){
+      var grid=document.getElementById(gridId);
+      grid.innerHTML='';
+      list.forEach(function(w){
+        var card=document.createElement('button');
+        card.className='weapon-card '+w.rar+(w===sel?' sel':'');
+        card.innerHTML='<div class="ico">'+w.icon+'</div><b>'+w.name+'</b><small>'+w.desc+'</small>';
+        card.addEventListener('click',function(){onPick(w);renderLoadout();});
+        grid.appendChild(card);
+      });
+    }
+    fill('primaryGrid',PRIMARIES,selPrimary,function(w){selPrimary=w;});
+    fill('meleeGrid',MELEES,selMelee,function(w){selMelee=w;});
+  }
+  function showLoadout(){
+    bossEl.classList.add('show'); bossEl.setAttribute('aria-hidden','false');
+    renderLoadout();
+    document.getElementById('loadout').classList.add('show');
+  }
+  document.getElementById('loadoutStart').addEventListener('click',function(){
+    try{localStorage.setItem('acme-loadout',JSON.stringify({p:selPrimary.id,m:selMelee.id}));}catch(e){}
+    document.getElementById('loadout').classList.remove('show');
+    startBossFight();
+  });
+
+  /* ---------- custom button layout (move + resize, saved) ---------- */
+  var LAYOUT_IDS=['joyBase','fireBtn','meleeBtn','jumpBtn','reloadBtn','ammoBox','layoutBtn'];
+  var layoutData={};
+  try{layoutData=JSON.parse(localStorage.getItem('acme-layout')||'{}');}catch(e){}
+  function applyLayout(){
+    LAYOUT_IDS.forEach(function(id){
+      var el=document.getElementById(id), d=layoutData[id];
+      if(!el||!d)return;
+      el.style.left=d.left+'px'; el.style.top=d.top+'px';
+      el.style.right='auto'; el.style.bottom='auto';
+      if(d.size){el.style.width=d.size+'px';el.style.height=d.size+'px';}
+    });
+  }
+  applyLayout();
+  var layoutEditing=false, layoutSel=null;
+  var layoutBar=document.getElementById('layoutBar');
+  var layoutSize=document.getElementById('layoutSize');
+  document.getElementById('layoutBtn').addEventListener('click',function(){
+    if(layoutEditing)return;
+    layoutEditing=true;
+    bossEl.classList.add('layout-editing');
+    layoutBar.classList.add('show');
+    showToast('拖動按鈕改位置，拉 bar 改大細');
+  });
+  LAYOUT_IDS.forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el)return;
+    var drag=null;
+    el.addEventListener('pointerdown',function(e){
+      if(!layoutEditing)return;
+      e.preventDefault(); e.stopPropagation();
+      layoutSel=el;
+      var r=el.getBoundingClientRect(), br=bossEl.getBoundingClientRect();
+      drag={dx:e.clientX-r.left,dy:e.clientY-r.top,br:br};
+      layoutSize.value=Math.round(r.width);
+      el.setPointerCapture(e.pointerId);
+    },true);
+    el.addEventListener('pointermove',function(e){
+      if(!layoutEditing||!drag||layoutSel!==el)return;
+      var x=e.clientX-drag.br.left-drag.dx, y=e.clientY-drag.br.top-drag.dy;
+      x=Math.max(0,Math.min(drag.br.width-el.offsetWidth,x));
+      y=Math.max(0,Math.min(drag.br.height-el.offsetHeight,y));
+      el.style.left=x+'px'; el.style.top=y+'px';
+      el.style.right='auto'; el.style.bottom='auto';
+      layoutData[id]={left:Math.round(x),top:Math.round(y),
+        size:layoutData[id]&&layoutData[id].size};
+    },true);
+    el.addEventListener('pointerup',function(){drag=null;},true);
+  });
+  layoutSize.addEventListener('input',function(){
+    if(!layoutSel)return;
+    var size=parseInt(layoutSize.value,10);
+    layoutSel.style.width=size+'px'; layoutSel.style.height=size+'px';
+    var id=layoutSel.id;
+    layoutData[id]=layoutData[id]||{};
+    layoutData[id].size=size;
+    if(layoutData[id].left===undefined){
+      var r=layoutSel.getBoundingClientRect(), br=bossEl.getBoundingClientRect();
+      layoutData[id].left=Math.round(r.left-br.left);
+      layoutData[id].top=Math.round(r.top-br.top);
+      layoutSel.style.left=layoutData[id].left+'px';
+      layoutSel.style.top=layoutData[id].top+'px';
+      layoutSel.style.right='auto'; layoutSel.style.bottom='auto';
+    }
+  });
+  document.getElementById('layoutSave').addEventListener('click',function(){
+    layoutEditing=false;
+    bossEl.classList.remove('layout-editing');
+    layoutBar.classList.remove('show');
+    try{localStorage.setItem('acme-layout',JSON.stringify(layoutData));}catch(e){}
+    showToast('按鈕位置 save 咗 ✓');
+  });
+  document.getElementById('layoutReset').addEventListener('click',function(){
+    layoutData={};
+    try{localStorage.removeItem('acme-layout');}catch(e){}
+    LAYOUT_IDS.forEach(function(id){
+      var el=document.getElementById(id);
+      if(el)el.removeAttribute('style');
+    });
+    showToast('重設返預設位置');
   });
 
   var toast=document.getElementById('toast'), toastTimer;
