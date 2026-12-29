@@ -451,6 +451,86 @@
   .ty-shop-h{font-size:16px;font-weight:900;margin:16px 2px 10px;color:#ffd34d}
   .ty-quiz-opts{display:flex;gap:9px;justify-content:center;margin-top:12px;flex-wrap:wrap}
   .ty-quiz-opts button{margin-top:0;min-width:76px}
+
+  /* ---------- 校簿 UI v0.8.0: real paper texture, sticker buttons, one book menu ---------- */
+  .ty-pill{background:#ffe45e;border:2.5px dashed #1c2340;color:#1c2340;border-radius:999px;
+    box-shadow:3px 3px 0 rgba(28,35,64,.85);transform:rotate(-1deg)}
+  .ty-pill small{color:#5a6a8a}
+  .ty-goal{background:rgba(255,248,231,.94);border:2.5px solid #1c2340;color:#1c2340;
+    border-radius:12px;box-shadow:4px 4px 0 rgba(28,35,64,.8)}
+  .ty-goal-bar{background:rgba(28,35,64,.15);border:2px solid #1c2340}
+  .ty-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(96vw,620px)}
+  .ty-actions .ty-btn{position:relative;border:none;border-radius:0;padding:10px 4px 12px;color:#1c2340;
+    background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;
+    box-shadow:none;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35));min-height:104px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ty-actions .ty-btn:active{transform:translateY(3px) scale(.98);box-shadow:none}
+  .ty-actions .ty-btn img{width:46px;height:34px;object-fit:contain;display:block;margin-bottom:3px}
+  .ty-actions .ty-btn b{font-size:16px;letter-spacing:.02em;line-height:1.15}
+  .ty-actions .ty-btn small{font-size:11px;color:#5a6a8a;margin-top:1px}
+  .ty-actions .ty-btn.cant{filter:grayscale(.55) brightness(.82) drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+  #tyHomework{background-image:url(assets/label-cream.webp)}
+  #tyQuiz{background-image:url(assets/label-blue.webp)}
+  #tyRecruit{background-image:url(assets/label-green.webp)}
+  #tyBook{background-image:url(assets/label-gold.webp)}
+  #tyBoss{background-image:url(assets/label-red.webp);color:#d62839}
+  #tyBoss small{color:rgba(214,40,57,.75)}
+  #tyFix{background-image:url(assets/label-pink.webp)}
+  #tyBookBadge{position:absolute;top:-4px;right:2px;background:#d62839;color:#fff;z-index:2;
+    border:2.5px solid #fff;border-radius:999px;min-width:25px;height:25px;display:none;
+    place-items:center;font-size:13px;font-weight:900;transform:rotate(8deg);padding:0 5px}
+  /* one book menu */
+  #tyBookTab{position:absolute;inset:0;z-index:7;background:rgba(4,10,26,.62);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;visibility:hidden;transition:.3s;display:flex;align-items:flex-end;justify-content:center}
+  #tyBookTab.show{opacity:1;visibility:visible}
+  .book-wrap{width:min(97vw,680px);transform:translateY(30px);transition:.3s}
+  #tyBookTab.show .book-wrap{transform:none}
+  .book-tabs{display:flex;gap:6px;padding:0 18px}
+  .book-tab{border:2.5px solid #1c2340;border-bottom:none;border-radius:12px 12px 0 0;
+    padding:8px 20px 12px;font-weight:900;font-size:16px;cursor:pointer;color:#1c2340;
+    transform:translateY(5px);transition:.15s;font-family:inherit}
+  .book-tab.on{transform:translateY(0);padding-bottom:16px}
+  .book-tab[data-tab="shop"]{background:#ffd34d}
+  .book-tab[data-tab="missions"]{background:#7ee787}
+  .book-tab[data-tab="weapons"]{background:#ff9db1}
+  .book-sheet{max-height:80dvh;overflow-y:auto;color:#1c2340;border:3px solid #1c2340;
+    border-radius:18px 18px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom)) 44px;
+    background:url(assets/paper.webp) center top/cover no-repeat #fff8e7;
+    box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+  .book-page{display:none}
+  .book-page.on{display:block}
+  .book-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .book-stamp{border:3px solid #d62839;color:#d62839;border-radius:8px;padding:1px 14px;
+    font-size:24px;font-weight:900;letter-spacing:.14em;transform:rotate(-3deg);
+    background:rgba(255,255,255,.35)}
+  .book-head .ty-pill{margin-left:auto;transform:rotate(2deg)}
+  .book-close{width:38px;height:38px;border-radius:50%;border:3px solid #d62839;color:#d62839;
+    background:transparent;font-size:16px;font-weight:900;cursor:pointer;transform:rotate(-6deg);flex:0 0 auto}
+  .book-sub{color:#42506e;font-size:13px;font-weight:700;margin:8px 0 14px}
+  .book-h{display:inline-block;font-size:15px;font-weight:900;color:#1c2340;margin:16px 0 10px;
+    padding:1px 10px;transform:rotate(-1deg);
+    background:linear-gradient(100deg,transparent 2%,rgba(255,228,94,.9) 6%,rgba(255,228,94,.9) 94%,transparent 98%)}
+  /* sticker cards inside the book */
+  .book-sheet .weapon-grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px}
+  .book-sheet .weapon-card,.book-sheet #tyShop .ty-btn{position:relative;border:none;border-radius:0;
+    background-color:transparent;background-size:100% 100%;background-repeat:no-repeat;color:#1c2340;
+    box-shadow:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.28));padding:20px 10px 16px;min-height:118px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit}
+  .book-sheet .weapon-card:active,.book-sheet #tyShop .ty-btn:active{transform:scale(.96)}
+  .book-sheet .weapon-card:nth-child(6n+1),.book-sheet #tyShop .ty-btn:nth-child(6n+1){background-image:url(assets/label-cream.webp)}
+  .book-sheet .weapon-card:nth-child(6n+2),.book-sheet #tyShop .ty-btn:nth-child(6n+2){background-image:url(assets/label-blue.webp)}
+  .book-sheet .weapon-card:nth-child(6n+3),.book-sheet #tyShop .ty-btn:nth-child(6n+3){background-image:url(assets/label-green.webp)}
+  .book-sheet .weapon-card:nth-child(6n+4),.book-sheet #tyShop .ty-btn:nth-child(6n+4){background-image:url(assets/label-gold.webp)}
+  .book-sheet .weapon-card:nth-child(6n+5),.book-sheet #tyShop .ty-btn:nth-child(6n+5){background-image:url(assets/label-red.webp)}
+  .book-sheet .weapon-card:nth-child(6n+0),.book-sheet #tyShop .ty-btn:nth-child(6n+0){background-image:url(assets/label-pink.webp)}
+  .book-sheet .weapon-card.sel{outline:3px solid #1f9d4d;outline-offset:-6px;border-radius:14px}
+  .book-sheet .weapon-card .ico{font-size:34px;line-height:1.15}
+  .book-sheet .weapon-card b,.book-sheet #tyShop .ty-btn b{font-size:16px;font-weight:900;color:#1c2340}
+  .book-sheet .weapon-card small,.book-sheet #tyShop .ty-btn .fx{font-size:12px;color:#5a6a8a;font-weight:700}
+  .book-sheet #tyShop .ty-btn small{font-size:16px;color:#d62839;font-weight:900;margin-top:5px}
+  .book-sheet .ty-btn.cant{filter:grayscale(.5) brightness(.85) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
+  .book-sheet .ty-btn.owned{filter:grayscale(.35) brightness(.92) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -503,7 +583,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.7.2</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.8.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -541,51 +621,54 @@
     <div class="ty-goal-bar"><div id="tyGoalFill"></div></div>
   </div>
   <div id="tyEvent" role="alertdialog"></div>
-  <div id="tyMissionTab" aria-hidden="true">
-    <div class="ty-market-card">
-      <div class="ty-market-head">
-        <h2>🎯 任務</h2>
-        <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyMissionCoins">0</span></span>
-        <button id="tyMissionClose" aria-label="關閉任務">✕</button>
+  <div id="tyBookTab" aria-hidden="true">
+    <div class="book-wrap">
+      <div class="book-tabs">
+        <button class="book-tab on" data-tab="shop">商店</button>
+        <button class="book-tab" data-tab="missions">任務</button>
+        <button class="book-tab" data-tab="weapons">武器</button>
       </div>
-      <p class="ty-market-sub">完成任務領獎金，幫你儲錢請 Billy。</p>
-      <div class="weapon-grid" id="tyMissions"></div>
-    </div>
-  </div>
-  <div id="tyWeaponShop" aria-hidden="true">
-    <div class="ty-market-card">
-      <div class="ty-market-head">
-        <h2>🗡️ 武器店</h2>
-        <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyWeaponCoins">0</span></span>
-        <button id="tyWeaponClose" aria-label="關閉武器店">✕</button>
+      <div class="book-sheet">
+        <div class="book-page on" id="bookPage-shop">
+          <div class="book-head">
+            <span class="book-stamp">商店</span>
+            <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyMarketCoins">0</span></span>
+            <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
+          </div>
+          <p class="book-sub">買嘢升級課室，學生溫得快啲、學費收多啲、聲譽升得高啲。</p>
+          <div id="tyShop"></div>
+          <h3 class="book-h">員工 STAFF</h3>
+          <div class="weapon-grid" id="tyStaff"></div>
+        </div>
+        <div class="book-page" id="bookPage-missions">
+          <div class="book-head">
+            <span class="book-stamp">任務</span>
+            <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyMissionCoins">0</span></span>
+            <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
+          </div>
+          <p class="book-sub">功課表嚟㗎，做完老師俾獎金，幫你儲錢請 Billy。</p>
+          <div class="weapon-grid" id="tyMissions"></div>
+        </div>
+        <div class="book-page" id="bookPage-weapons">
+          <div class="book-head">
+            <span class="book-stamp">武器店</span>
+            <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyWeaponCoins">0</span></span>
+            <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
+          </div>
+          <p class="book-sub">文具即係武器。一開始只有鉛筆槍，其他要用金幣買，愈勁愈貴，買完永久擁有。</p>
+          <h3 class="book-h">主武器 PRIMARY</h3>
+          <div class="weapon-grid" id="shopPrimaryGrid"></div>
+        </div>
       </div>
-      <p class="ty-market-sub">一開始只有鉛筆槍。其他武器要用金幣買，愈勁愈貴，買完永久擁有。</p>
-      <h3 class="ty-shop-h">主武器 PRIMARY</h3>
-      <div class="weapon-grid" id="shopPrimaryGrid"></div>
-    </div>
-  </div>
-  <div id="tyMarket" aria-hidden="true">
-    <div class="ty-market-card">
-      <div class="ty-market-head">
-        <h2>🛒 商店</h2>
-        <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyMarketCoins">0</span></span>
-        <button id="tyMarketClose" aria-label="關閉商店">✕</button>
-      </div>
-      <p class="ty-market-sub">買嘢升級課室，學生溫得快啲、學費收多啲、聲譽升得高啲。</p>
-      <div id="tyShop"></div>
-      <h3 class="ty-shop-h">員工 STAFF</h3>
-      <div class="weapon-grid" id="tyStaff"></div>
     </div>
   </div>
   <div class="ty-actions">
-    <button class="ty-btn" id="tyMarketBtn"><b>🛒 商店</b><small>買嘢升級</small></button>
-    <button class="ty-btn" id="tyHomework"><b>📚 派功課</b><small>全班加速</small></button>
-    <button class="ty-btn" id="tyQuiz"><b>✏️ 開小測</b><small>答啱有獎金</small></button>
-    <button class="ty-btn" id="tyMissionsBtn"><b>🎯 任務</b><small id="tyMissionsInfo">做任務賺獎金</small></button>
-    <button class="ty-btn" id="tyRecruit"><b>📣 招生日</b><small id="tyRecruitInfo">即刻嚟一班學生</small></button>
-    <button class="ty-btn" id="tyWeapons"><b>🗡️ 武器</b><small id="tyWeaponsInfo">賺 $250 解鎖</small></button>
-    <button class="ty-btn" id="tyBoss"><b>⚔️ 挑戰 Billy</b><small id="tyBossInfo">賺夠 $500 解鎖</small></button>
-    <button class="ty-btn" id="tyFix"><b>🔧 維修</b><small id="tyFixInfo">一切正常</small></button>
+    <button class="ty-btn" id="tyHomework"><img src="assets/icon-homework.webp" alt=""><b>派功課</b><small>全班加速</small></button>
+    <button class="ty-btn" id="tyQuiz"><img src="assets/icon-quiz.webp" alt=""><b>開小測</b><small>答啱有獎金</small></button>
+    <button class="ty-btn" id="tyRecruit"><img src="assets/icon-recruit.webp" alt=""><b>招生日</b><small id="tyRecruitInfo">即刻嚟一班學生</small></button>
+    <button class="ty-btn" id="tyBook"><span id="tyBookBadge"></span><img src="assets/icon-book.webp" alt=""><b>校簿</b><small>商店 · 任務 · 武器</small></button>
+    <button class="ty-btn" id="tyBoss"><img src="assets/icon-boss.webp" alt=""><b>挑戰 Billy</b><small id="tyBossInfo">賺夠 $500 解鎖</small></button>
+    <button class="ty-btn" id="tyFix"><img src="assets/icon-fix.webp" alt=""><b>維修</b><small id="tyFixInfo">一切正常</small></button>
   </div>
 </section>
 
@@ -639,7 +722,7 @@
     ratio<=1.5?'assets/poster-ipad.webp':'assets/poster-pc.webp';
   var homeSrc=ratio<=0.6?'assets/home-phone.webp':ratio<=1?'assets/home-square.webp':
     ratio<=1.5?'assets/home-ipad.webp':'assets/home-pc.webp';
-  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp',name:'金幣'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'}];
+  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp',name:'金幣'},{src:'assets/paper.webp',name:'校簿'},{src:'assets/icon-book.webp',name:'校簿'},{src:'assets/label-gold.webp',name:'校簿'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'}];
   var loaded=0, failed=[], ready=false, shown=0, start=0, splashDone=false;
   var fill=document.getElementById('barFill'), pct=document.getElementById('loadPct'),
       status=document.getElementById('loadStatus'), bar=document.getElementById('bar');
@@ -919,7 +1002,7 @@
       var b=document.createElement('button');
       b.className='ty-btn'+(c===null?' owned':(ty.coins<c?' cant':''));
       var l=item.lvl?item.lvl():0;
-      b.innerHTML='<b>'+item.icon+' '+item.name+(l>0?' Lv'+l:'')+'</b><small>'+
+      b.innerHTML='<b>'+item.name+(l>0?' Lv'+l:'')+'</b><small>'+
         (c===null?'MAX ✓':(l>0?'升級 $'+c:'$'+c))+'</small><span class="fx">'+item.fx+'</span>';
       b.addEventListener('click',function(){
         var cost=item.cost();
@@ -941,11 +1024,8 @@
       '目標：累積賺 $500，挑戰 Billy Au！（$'+ty.earned+' / $500）';
     var readyMissions=MISSIONS.filter(function(m){
       return !ty.missionsDone[m.id]&&m.target()>=m.goal;}).length;
-    document.getElementById('tyMissionsInfo').textContent=
-      readyMissions>0?readyMissions+' 個任務可以領獎！':'做任務賺獎金';
-    document.getElementById('tyWeaponsInfo').textContent=
-      ty.earned>=250?'買武器打 Billy':'賺 $250 解鎖（$'+ty.earned+'）';
-    document.getElementById('tyWeapons').classList.toggle('cant',ty.earned<250);
+    var badge=document.getElementById('tyBookBadge');
+    if(badge){badge.textContent=readyMissions;badge.style.display=readyMissions>0?'grid':'none';}
     document.getElementById('tyBossInfo').textContent=
       ty.bossWon?'已打贏 ✓ 再戰':(ty.earned>=500?'可以挑戰喇！':'賺夠 $500 解鎖（$'+ty.earned+'）');
     document.getElementById('tyBoss').classList.toggle('cant',ty.earned<500);
@@ -1117,18 +1197,32 @@
     stopTycoonTimers();
   }
   document.getElementById('tyBack').addEventListener('click',stopTycoon);
-  var tyMarket=document.getElementById('tyMarket');
-  document.getElementById('tyMarketBtn').addEventListener('click',function(){
+  var tyBookTab=document.getElementById('tyBookTab'), bookTab='shop';
+  function openBook(tab){
+    if(tab==='weapons'&&ty.earned<250){
+      showToast('武器店未解鎖：累積賺夠 $250 先開（而家 $'+ty.earned+'）');return;
+    }
+    bookTab=tab;
+    document.querySelectorAll('.book-tab').forEach(function(t){
+      t.classList.toggle('on',t.getAttribute('data-tab')===tab);});
+    document.querySelectorAll('.book-page').forEach(function(p){
+      p.classList.toggle('on',p.id==='bookPage-'+tab);});
     document.getElementById('tyMarketCoins').textContent=ty.coins;
-    renderShop();
-    tyMarket.classList.add('show'); tyMarket.setAttribute('aria-hidden','false');
+    document.getElementById('tyMissionCoins').textContent=ty.coins;
+    renderShop(); renderStaff(); renderMissions(); renderWeaponShop();
+    tyBookTab.classList.add('show'); tyBookTab.setAttribute('aria-hidden','false');
+  }
+  function closeBook(){
+    tyBookTab.classList.remove('show'); tyBookTab.setAttribute('aria-hidden','true');
+  }
+  document.getElementById('tyBook').addEventListener('click',function(){openBook(bookTab);});
+  document.querySelectorAll('.book-tab').forEach(function(t){
+    t.addEventListener('click',function(){openBook(t.getAttribute('data-tab'));});
   });
-  document.getElementById('tyMarketClose').addEventListener('click',function(){
-    tyMarket.classList.remove('show'); tyMarket.setAttribute('aria-hidden','true');
+  document.querySelectorAll('[data-book-close]').forEach(function(b){
+    b.addEventListener('click',closeBook);
   });
-  tyMarket.addEventListener('click',function(e){
-    if(e.target===tyMarket){tyMarket.classList.remove('show');tyMarket.setAttribute('aria-hidden','true');}
-  });
+  tyBookTab.addEventListener('click',function(e){if(e.target===tyBookTab)closeBook();});
   document.getElementById('tyFix').addEventListener('click',fixBroken);
   document.getElementById('tyHomework').addEventListener('click',function(){
     var now=Date.now();
@@ -1446,21 +1540,7 @@
     }
     fill('shopPrimaryGrid',PRIMARIES,true);
   }
-  var tyWeaponShop=document.getElementById('tyWeaponShop');
-  document.getElementById('tyWeapons').addEventListener('click',function(){
-    if(ty.earned<250){
-      showToast('武器店未解鎖：累積賺夠 $250 先開（而家 $'+ty.earned+'）');
-      return;
-    }
-    renderWeaponShop();
-    tyWeaponShop.classList.add('show'); tyWeaponShop.setAttribute('aria-hidden','false');
-  });
-  document.getElementById('tyWeaponClose').addEventListener('click',function(){
-    tyWeaponShop.classList.remove('show'); tyWeaponShop.setAttribute('aria-hidden','true');
-  });
-  tyWeaponShop.addEventListener('click',function(e){
-    if(e.target===tyWeaponShop){tyWeaponShop.classList.remove('show');tyWeaponShop.setAttribute('aria-hidden','true');}
-  });
+  /* weapon shop lives in the 校簿 weapons tab (openBook) */
 
 
   var BILLY_HIRE_PRICE=12000;
@@ -1496,7 +1576,7 @@
       if(ty.coins<BILLY_HIRE_PRICE){
         showToast('請 Billy 要 $'+BILLY_HIRE_PRICE+'，仲差 $'+(BILLY_HIRE_PRICE-ty.coins));return;}
       ty.coins-=BILLY_HIRE_PRICE; ty.billyHired=true; saveTy(); renderTy();
-      document.getElementById('tyMarket').classList.remove('show');
+      closeBook();
       stopTycoonTimers();
       startDialogue(HIRE_SCRIPT,'開工！',function(){startTycoon(true);});
     });
@@ -1576,18 +1656,7 @@
       grid.appendChild(card);
     });
   }
-  var tyMissionTab=document.getElementById('tyMissionTab');
-  document.getElementById('tyMissionsBtn').addEventListener('click',function(){
-    document.getElementById('tyMissionCoins').textContent=ty.coins;
-    renderMissions();
-    tyMissionTab.classList.add('show'); tyMissionTab.setAttribute('aria-hidden','false');
-  });
-  document.getElementById('tyMissionClose').addEventListener('click',function(){
-    tyMissionTab.classList.remove('show'); tyMissionTab.setAttribute('aria-hidden','true');
-  });
-  tyMissionTab.addEventListener('click',function(e){
-    if(e.target===tyMissionTab){tyMissionTab.classList.remove('show');tyMissionTab.setAttribute('aria-hidden','true');}
-  });
+  /* missions live in the 校簿 missions tab (openBook) */
   var recruitReadyAt=0;
   document.getElementById('tyRecruit').addEventListener('click',function(){
     var now=Date.now();
