@@ -12,7 +12,7 @@
 
 ## Status
 
-v0.1.5 — Splash + Loading screen (responsive poster + 3D pencil image loading bar) + Home screen (same poster, 3D game buttons).
+v0.1.6 — Splash + Loading screen (street-chase poster + 3D pencil image loading bar) + Home screen (own classroom poster, 3D game buttons). All posters responsive: phone / square / iPad / PC.
 
 ## Studio
 
