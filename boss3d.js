@@ -12,6 +12,9 @@ let boss = { hp: 300, maxHp: 300, throwTimer: 2.2, strafeTimer: 0, rage: false }
 let projectiles = [], tracers = [];
 let keys = {}, joy = { x: 0, y: 0, active: false };
 let ammo = 12, reloading = false, firing = false, lastShot = 0;
+let weapon = { id: 'pencil', dmg: 14, headshot: 26, rate: 0.16, spread: 0.014, pellets: 1, mag: 12, reloadTime: 1100, color: 0xffc400 };
+let melee = { id: 'ruler', dmg: 34, range: 3.4, cooldown: 0.55 };
+let lastMelee = -9, vy = 0, grounded = true, meleeAnim = 0;
 let callbacks = { onWin: () => {}, onLose: () => {}, onHud: () => {} };
 let gunGroup, muzzleFlash;
 const ARENA = { x: 8.6, zMin: -11.5, zMax: 10.5 };
@@ -219,7 +222,12 @@ function bindControls() {
   };
   window.addEventListener('pointerup', endPointer);
   window.addEventListener('pointercancel', endPointer);
-  window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+  window.addEventListener('keydown', (e) => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === ' ') { e.preventDefault(); jump(); }
+    if (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'v') meleeAttack(clock.elapsedTime);
+    if (e.key.toLowerCase() === 'r') reload();
+  });
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
   // joystick
@@ -260,63 +268,96 @@ function bindControls() {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
       fireBtn.addEventListener(ev, () => { firing = false; }));
   }
+  const meleeBtn = document.getElementById('meleeBtn');
+  if (meleeBtn) meleeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); meleeAttack(clock.elapsedTime); });
+  const jumpBtn = document.getElementById('jumpBtn');
+  if (jumpBtn) jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
   const reloadBtn = document.getElementById('reloadBtn');
   if (reloadBtn) reloadBtn.addEventListener('click', reload);
 }
 
 function reload() {
-  if (reloading || ammo === 12) return;
+  if (reloading || ammo === weapon.mag) return;
   reloading = true;
   callbacks.onHud({ ammo, reloading: true });
   setTimeout(() => {
-    ammo = 12; reloading = false;
+    ammo = weapon.mag; reloading = false;
     callbacks.onHud({ ammo, reloading: false });
-  }, 1100);
+  }, weapon.reloadTime);
 }
 
 const raycaster = new THREE.Raycaster();
 function shoot(now) {
-  if (reloading || now - lastShot < 0.16) return;
+  if (reloading || now - lastShot < weapon.rate) return;
   if (ammo <= 0) { reload(); return; }
   lastShot = now;
   ammo--;
   callbacks.onHud({ ammo, reloading });
   if (ammo === 0) reload();
-  // recoil + flash
-  gunGroup.position.z = -0.66;
+  gunGroup.position.z = -0.64;
   muzzleFlash.material.opacity = 0.95;
   muzzleFlash.scale.setScalar(0.8 + Math.random() * 0.7);
-  // spread
-  const dir = new THREE.Vector3(
-    (Math.random() - 0.5) * 0.014, (Math.random() - 0.5) * 0.014, -1)
-    .applyQuaternion(camera.quaternion).normalize();
-  raycaster.set(camera.position, dir);
-  const hits = billySprite ? raycaster.intersectObject(billySprite, false) : [];
-  let endPoint = camera.position.clone().addScaledVector(dir, 30);
-  if (hits.length) {
-    endPoint = hits[0].point;
-    const headshot = hits[0].point.y > billyPos.y + 2.0;
-    const dmg = headshot ? 26 : 14;
-    boss.hp = Math.max(0, boss.hp - dmg);
-    if (billySprite) {
-      billySprite.material.color.set(0xff8888);
-      setTimeout(() => billySprite && billySprite.material.color.set(0xffffff), 90);
+  for (let pellet = 0; pellet < weapon.pellets; pellet++) {
+    const dir = new THREE.Vector3(
+      (Math.random() - 0.5) * weapon.spread * 2, (Math.random() - 0.5) * weapon.spread * 2, -1)
+      .applyQuaternion(camera.quaternion).normalize();
+    raycaster.set(camera.position, dir);
+    const hits = billySprite ? raycaster.intersectObject(billySprite, false) : [];
+    let endPoint = camera.position.clone().addScaledVector(dir, 30);
+    if (hits.length) {
+      endPoint = hits[0].point;
+      const headshot = hits[0].point.y > billyPos.y + 2.0;
+      const dmg = headshot ? weapon.headshot : weapon.dmg;
+      boss.hp = Math.max(0, boss.hp - dmg);
+      if (billySprite) {
+        billySprite.material.color.set(0xff8888);
+        setTimeout(() => billySprite && billySprite.material.color.set(0xffffff), 90);
+      }
+      callbacks.onHud({ bossHp: boss.hp, bossMax: boss.maxHp, hit: dmg, headshot });
+      if (boss.hp <= 0) { endBattle(true); return; }
+      if (!boss.rage && boss.hp <= boss.maxHp / 2) {
+        boss.rage = true;
+        callbacks.onHud({ rage: true });
+      }
     }
-    callbacks.onHud({ bossHp: boss.hp, bossMax: boss.maxHp, hit: dmg, headshot });
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      camera.position.clone().add(new THREE.Vector3(0.25, -0.22, 0).applyQuaternion(camera.quaternion)),
+      endPoint,
+    ]);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.9 }));
+    scene.add(line);
+    tracers.push({ line, life: 0.07 });
+  }
+}
+
+function meleeAttack(now) {
+  if (ended || now - lastMelee < melee.cooldown) return;
+  lastMelee = now;
+  meleeAnim = 1;
+  const dist = Math.hypot(player.pos.x - billyPos.x, player.pos.z - billyPos.z);
+  const toBilly = Math.atan2(-(billyPos.x - player.pos.x), -(billyPos.z - player.pos.z));
+  let diff = Math.abs(((player.yaw - toBilly) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
+  if (dist <= melee.range && diff < 1.1) {
+    boss.hp = Math.max(0, boss.hp - melee.dmg);
+    billyTarget.set(
+      THREE.MathUtils.clamp(billyPos.x + (billyPos.x - player.pos.x) * 0.9, -7.5, 7.5), 0,
+      THREE.MathUtils.clamp(billyPos.z - 2.2, -11, -4));
+    if (billySprite) {
+      billySprite.material.color.set(0xff6666);
+      setTimeout(() => billySprite && billySprite.material.color.set(0xffffff), 120);
+    }
+    callbacks.onHud({ bossHp: boss.hp, bossMax: boss.maxHp, hit: melee.dmg, melee: true });
     if (boss.hp <= 0) { endBattle(true); return; }
     if (!boss.rage && boss.hp <= boss.maxHp / 2) {
       boss.rage = true;
       callbacks.onHud({ rage: true });
     }
+  } else {
+    callbacks.onHud({ meleeMiss: true });
   }
-  // tracer
-  const geo = new THREE.BufferGeometry().setFromPoints([
-    camera.position.clone().add(new THREE.Vector3(0.25, -0.22, 0).applyQuaternion(camera.quaternion)),
-    endPoint,
-  ]);
-  const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.9 }));
-  scene.add(line);
-  tracers.push({ line, life: 0.07 });
+}
+function jump() {
+  if (grounded && !ended) { vy = 5.6; grounded = false; }
 }
 
 function throwPaper() {
@@ -376,6 +417,20 @@ function loop() {
     if (firing) shoot(t);
   }
 
+  if (!grounded) {
+    vy -= 15 * dt;
+    player.pos.y += vy * dt;
+    if (player.pos.y <= 1.65) { player.pos.y = 1.65; vy = 0; grounded = true; }
+  }
+  if (meleeAnim > 0) {
+    meleeAnim = Math.max(0, meleeAnim - dt * 3.2);
+    const swing = Math.sin((1 - meleeAnim) * Math.PI);
+    gunGroup.rotation.z = -swing * 1.5;
+    gunGroup.rotation.x = swing * 0.7;
+    gunGroup.position.x = 0.34 - swing * 0.35;
+  } else {
+    gunGroup.rotation.z = 0; gunGroup.rotation.x = 0; gunGroup.position.x = 0.34;
+  }
   camera.position.copy(player.pos);
   camera.position.y = player.pos.y + Math.sin(t * 2.2) * 0.02;
   camera.rotation.order = 'YXZ';
@@ -445,7 +500,10 @@ function loop() {
 window.AcmeBoss = {
   async start(opts) {
     callbacks = Object.assign(callbacks, opts || {});
+    if (opts && opts.weapon) weapon = Object.assign({}, weapon, opts.weapon);
+    if (opts && opts.melee) melee = Object.assign({}, melee, opts.melee);
     await init();
+    if (gunGroup) gunGroup.children[0].material = mat(weapon.color, 0.5);
     resize();
     // reset fight
     ended = false;
@@ -456,7 +514,7 @@ window.AcmeBoss = {
     if (billy) { billy.rotation.set(0, 0, 0); billy.position.copy(billyPos); }
     projectiles.forEach((p) => scene.remove(p.mesh));
     projectiles = [];
-    ammo = 12; reloading = false; firing = false;
+    ammo = weapon.mag; reloading = false; firing = false;
     callbacks.onHud({ bossHp: boss.hp, bossMax: boss.maxHp, playerHp: 100, ammo, reloading: false });
     if (!raf) { clock.start(); loop(); }
     return ready;
