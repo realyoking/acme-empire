@@ -437,6 +437,10 @@
     border:3px solid #10234d;border-radius:16px;padding:9px 18px;font-weight:900;font-size:16px;
     max-width:92vw;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.4)}
   #playerBar{bottom:calc(178px + env(safe-area-inset-bottom));left:22px;right:auto;width:min(42vw,300px)}
+  #tyMissionTab{position:absolute;inset:0;z-index:6;background:rgba(4,10,26,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:.3s;display:flex;align-items:flex-end;justify-content:center}
+  #tyMissionTab.show{opacity:1;visibility:visible}
+  #tyMissionTab.show .ty-market-card{transform:none}
+  #tyMissionClose{width:40px;height:40px;border-radius:50%;border:3px solid #10234d;background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;font-size:17px;font-weight:900;cursor:pointer}
   #tyWeaponShop{position:absolute;inset:0;z-index:6;background:rgba(4,10,26,.62);
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     opacity:0;visibility:hidden;transition:.3s;display:flex;align-items:flex-end;justify-content:center}
@@ -499,7 +503,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.7.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.7.1</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -537,6 +541,17 @@
     <div class="ty-goal-bar"><div id="tyGoalFill"></div></div>
   </div>
   <div id="tyEvent" role="alertdialog"></div>
+  <div id="tyMissionTab" aria-hidden="true">
+    <div class="ty-market-card">
+      <div class="ty-market-head">
+        <h2>🎯 任務</h2>
+        <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyMissionCoins">0</span></span>
+        <button id="tyMissionClose" aria-label="關閉任務">✕</button>
+      </div>
+      <p class="ty-market-sub">完成任務領獎金，幫你儲錢請 Billy。</p>
+      <div class="weapon-grid" id="tyMissions"></div>
+    </div>
+  </div>
   <div id="tyWeaponShop" aria-hidden="true">
     <div class="ty-market-card">
       <div class="ty-market-head">
@@ -557,7 +572,6 @@
         <button id="tyMarketClose" aria-label="關閉商店">✕</button>
       </div>
       <p class="ty-market-sub">買嘢升級課室，學生溫得快啲、學費收多啲、聲譽升得高啲。</p>
-      <h3 class="ty-shop-h">任務 MISSIONS</h3><div class="weapon-grid" id="tyMissions"></div>
       <div id="tyShop"></div>
       <h3 class="ty-shop-h">員工 STAFF</h3>
       <div class="weapon-grid" id="tyStaff"></div>
@@ -567,6 +581,7 @@
     <button class="ty-btn" id="tyMarketBtn"><b>🛒 商店</b><small>買嘢升級</small></button>
     <button class="ty-btn" id="tyHomework"><b>📚 派功課</b><small>全班加速</small></button>
     <button class="ty-btn" id="tyQuiz"><b>✏️ 開小測</b><small>答啱有獎金</small></button>
+    <button class="ty-btn" id="tyMissionsBtn"><b>🎯 任務</b><small id="tyMissionsInfo">做任務賺獎金</small></button>
     <button class="ty-btn" id="tyRecruit"><b>📣 招生日</b><small id="tyRecruitInfo">即刻嚟一班學生</small></button>
     <button class="ty-btn" id="tyWeapons"><b>🗡️ 武器</b><small id="tyWeaponsInfo">賺 $250 解鎖</small></button>
     <button class="ty-btn" id="tyBoss"><b>⚔️ 挑戰 Billy</b><small id="tyBossInfo">賺夠 $500 解鎖</small></button>
@@ -924,6 +939,10 @@
     tyGoalFill.style.width=Math.min(100,ty.earned/500*100)+'%';
     tyGoalText.textContent=ty.goalDone?'目標達成！Billy Au 挑戰即將開放…':
       '目標：累積賺 $500，挑戰 Billy Au！（$'+ty.earned+' / $500）';
+    var readyMissions=MISSIONS.filter(function(m){
+      return !ty.missionsDone[m.id]&&m.target()>=m.goal;}).length;
+    document.getElementById('tyMissionsInfo').textContent=
+      readyMissions>0?readyMissions+' 個任務可以領獎！':'做任務賺獎金';
     document.getElementById('tyWeaponsInfo').textContent=
       ty.earned>=250?'買武器打 Billy':'賺 $250 解鎖（$'+ty.earned+'）';
     document.getElementById('tyWeapons').classList.toggle('cant',ty.earned<250);
@@ -1482,13 +1501,13 @@
 
 
   var MISSIONS=[
-    {id:'serve50',icon:'🎓',name:'教滿 50 個學生',target:function(){return ty.served;},goal:50,reward:600},
-    {id:'serve150',icon:'🏫',name:'教滿 150 個學生',target:function(){return ty.served;},goal:150,reward:2000},
-    {id:'serve400',icon:'👑',name:'教滿 400 個學生',target:function(){return ty.served;},goal:400,reward:6000},
-    {id:'earn5k',icon:'💰',name:'累積賺 $5000',target:function(){return ty.earned;},goal:5000,reward:1000},
-    {id:'earn20k',icon:'💎',name:'累積賺 $20000',target:function(){return ty.earned;},goal:20000,reward:4000},
-    {id:'quiz10',icon:'✏️',name:'小測答啱 10 次',target:function(){return ty.quizWins||0;},goal:10,reward:800},
-    {id:'up20',icon:'⬆️',name:'升級任何嘢 20 次',target:function(){return ty.upgrades||0;},goal:20,reward:1500}
+    {id:'serve50',icon:'🎓',name:'教滿 50 個學生',target:function(){return ty.served;},goal:50,reward:150},
+    {id:'serve150',icon:'🏫',name:'教滿 150 個學生',target:function(){return ty.served;},goal:150,reward:500},
+    {id:'serve400',icon:'👑',name:'教滿 400 個學生',target:function(){return ty.served;},goal:400,reward:1500},
+    {id:'earn5k',icon:'💰',name:'累積賺 $5000',target:function(){return ty.earned;},goal:5000,reward:250},
+    {id:'earn20k',icon:'💎',name:'累積賺 $20000',target:function(){return ty.earned;},goal:20000,reward:1000},
+    {id:'quiz10',icon:'✏️',name:'小測答啱 10 次',target:function(){return ty.quizWins||0;},goal:10,reward:200},
+    {id:'up20',icon:'⬆️',name:'升級任何嘢 20 次',target:function(){return ty.upgrades||0;},goal:20,reward:400}
   ];
   if(!ty.missionsDone)ty.missionsDone={};
   function renderMissions(){
@@ -1507,12 +1526,25 @@
       card.addEventListener('click',function(){
         if(done||m.target()<m.goal){showToast('未完成：'+cur+' / '+m.goal);return;}
         ty.missionsDone[m.id]=1; ty.coins+=m.reward;
+        document.getElementById('tyMissionCoins').textContent=ty.coins;
         showToast('任務完成！+$'+m.reward+' 🎉');
         renderTy();
       });
       grid.appendChild(card);
     });
   }
+  var tyMissionTab=document.getElementById('tyMissionTab');
+  document.getElementById('tyMissionsBtn').addEventListener('click',function(){
+    document.getElementById('tyMissionCoins').textContent=ty.coins;
+    renderMissions();
+    tyMissionTab.classList.add('show'); tyMissionTab.setAttribute('aria-hidden','false');
+  });
+  document.getElementById('tyMissionClose').addEventListener('click',function(){
+    tyMissionTab.classList.remove('show'); tyMissionTab.setAttribute('aria-hidden','true');
+  });
+  tyMissionTab.addEventListener('click',function(e){
+    if(e.target===tyMissionTab){tyMissionTab.classList.remove('show');tyMissionTab.setAttribute('aria-hidden','true');}
+  });
   var recruitReadyAt=0;
   document.getElementById('tyRecruit').addEventListener('click',function(){
     var now=Date.now();
