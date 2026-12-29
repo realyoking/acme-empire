@@ -54,15 +54,23 @@
   @keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   .logo-fallback{display:none;text-align:center;font-size:clamp(38px,9vw,72px);font-weight:900;letter-spacing:.02em;line-height:1.05}
   .logo-fallback small{display:block;font-size:.34em;letter-spacing:.42em;color:#ffc400;margin-top:8px}
+  /* ---------- studio splash (Supercell-style) ---------- */
+  #splash{position:fixed;inset:0;z-index:40;background:#000;display:grid;place-items:center;
+    transition:opacity .7s ease,visibility .7s}
+  #splash.done{opacity:0;visibility:hidden;pointer-events:none}
+  #splash img{width:min(62vw,420px);height:auto;opacity:0;transform:scale(.92);
+    animation:splashIn 3s ease forwards}
+  @keyframes splashIn{
+    0%{opacity:0;transform:scale(.92);filter:drop-shadow(0 0 0 rgba(255,255,255,0))}
+    28%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 14px rgba(255,255,255,.55))}
+    55%{opacity:1;transform:scale(1.015);filter:drop-shadow(0 0 34px rgba(255,255,255,.95)) drop-shadow(0 0 90px rgba(255,255,255,.45))}
+    78%{opacity:1;transform:scale(1.02);filter:drop-shadow(0 0 22px rgba(255,255,255,.7))}
+    100%{opacity:0;transform:scale(1.04);filter:drop-shadow(0 0 10px rgba(255,255,255,.25))}}
   /* ---------- loading ---------- */
   #loading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
     padding:calc(20px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom));
     transition:opacity .55s ease,visibility .55s}
   #loading.done{opacity:0;visibility:hidden;pointer-events:none}
-  .presents{display:flex;align-items:center;gap:10px;margin-bottom:22px;animation:rise .7s ease both}
-  .presents img{width:42px;height:42px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
-  .presents span{font-size:15px;font-weight:700;letter-spacing:.14em;color:#dbe7ff}
-  .presents em{font-style:normal;color:#8fb0e8;font-weight:600;letter-spacing:.3em;font-size:11px;text-transform:uppercase}
   @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   .load-box{width:min(86vw,460px);margin-top:34px;animation:rise .7s .12s ease both}
   .load-meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
@@ -136,8 +144,11 @@
   <div class="fade-bottom"></div>
 </div>
 
+<div id="splash" aria-label="ByYKStudio">
+  <img src="assets/yk-icon.webp" alt="ByYKStudio">
+</div>
+
 <section id="loading" aria-label="載入中">
-  <div class="presents"><img src="assets/byykstudio.webp" alt=""><span>ByYKStudio<br><em>presents</em></span></div>
   <img class="logo" id="loadLogo" src="assets/logo.webp" alt="補習社帝國 Acme Empire">
   <div class="logo-fallback" id="loadFallback">補習社帝國<small>ACME EMPIRE</small></div>
   <div class="load-box">
@@ -152,7 +163,7 @@
 <main id="home" aria-label="主畫面">
   <div class="topbar">
     <div class="chip"><img src="assets/byykstudio.webp" alt="">ByYKStudio</div>
-    <div class="ver">v0.1.0</div>
+    <div class="ver">v0.1.1</div>
   </div>
   <div class="hero">
     <div style="display:flex;flex-direction:column;align-items:center">
@@ -177,8 +188,8 @@
 
 <script>
 (function(){
-  var assets=[{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'}];
-  var loaded=0, failed=[], ready=false, shown=0, start=performance.now();
+  var assets=[{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'}];
+  var loaded=0, failed=[], ready=false, shown=0, start=0, splashDone=false;
   var fill=document.getElementById('barFill'), pct=document.getElementById('loadPct'),
       status=document.getElementById('loadStatus'), bar=document.getElementById('bar');
   function stepText(p){
@@ -196,27 +207,39 @@
     img.src=a.src;
   });
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){});
-  // Never hang: after 5s, enter home even if an asset is slow/blocked.
-  setTimeout(function(){ready=true;},5000);
-  var timer=setInterval(function(){
-    var elapsed=performance.now()-start;
-    var assetPct=assets.length?loaded/assets.length:1;
-    if(assetPct>=1&&elapsed>=1500) ready=true;
-    var target=ready?100:Math.min(92,Math.round(assetPct*78+Math.min(14,elapsed/1500*14)));
-    shown+=(target-shown)*0.16;
-    if(target-shown<0.6) shown=target;
-    var p=Math.round(shown);
-    fill.style.width=p+'%'; pct.textContent=p+'%';
-    status.textContent=failed.length&&p<100?('有素材載入唔到：'+failed.join('、')):stepText(p);
-    bar.setAttribute('aria-valuenow',p);
-    if(p>=100){
-      clearInterval(timer);
-      setTimeout(function(){
-        document.getElementById('loading').classList.add('done');
-        document.getElementById('home').classList.add('show');
-      },320);
-    }
-  },40);
+  // Studio splash first (black, white YK icon glows, then fades), loading after.
+  // Assets preload during the splash; tap to skip it.
+  var splash=document.getElementById('splash');
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function beginLoading(){
+    if(splashDone) return;
+    splashDone=true;
+    splash.classList.add('done');
+    start=performance.now();
+    // Never hang: after 5s of loading, enter home even if an asset is slow/blocked.
+    setTimeout(function(){ready=true;},5000);
+    var timer=setInterval(function(){
+      var elapsed=performance.now()-start;
+      var assetPct=assets.length?loaded/assets.length:1;
+      if(assetPct>=1&&elapsed>=1300) ready=true;
+      var target=ready?100:Math.min(92,Math.round(assetPct*78+Math.min(14,elapsed/1300*14)));
+      shown+=(target-shown)*0.16;
+      if(target-shown<0.6) shown=target;
+      var p=Math.round(shown);
+      fill.style.width=p+'%'; pct.textContent=p+'%';
+      status.textContent=failed.length&&p<100?('有素材載入唔到：'+failed.join('、')):stepText(p);
+      bar.setAttribute('aria-valuenow',p);
+      if(p>=100){
+        clearInterval(timer);
+        setTimeout(function(){
+          document.getElementById('loading').classList.add('done');
+          document.getElementById('home').classList.add('show');
+        },320);
+      }
+    },40);
+  }
+  splash.addEventListener('click',beginLoading);
+  setTimeout(beginLoading,reduced?500:3000);
 
   var toast=document.getElementById('toast'), toastTimer;
   function showToast(msg){
