@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
 let desks = [], students = [], items = {}, fanBlades = null;
-let boardStars, posterMesh, teacherSprite;
+let boardStars, posterMesh, teacherSprite, billyTeacher=null;
 let camAngle = Math.PI / 4, camTargetAngle = Math.PI / 4;
 let dragging = false, lastX = 0, dragMoved = 0;
 let callbacks = { onPay: () => {}, onTapStudent: () => {} };
@@ -443,6 +443,18 @@ async function init() {
     scene.add(teacherSprite);
   }
 
+  const billyTex = await texLoader.loadAsync('assets/char-billy.webp').catch(() => null);
+  if (billyTex) {
+    billyTex.colorSpace = THREE.SRGBColorSpace;
+    billyTeacher = new THREE.Group();
+    const sp = spritePlane(billyTex, 2.3);
+    sp.position.y = 1.16;
+    billyTeacher.add(sp, shadowBlob(0.52));
+    billyTeacher.position.set(3.1, 0, -2.8);
+    billyTeacher.userData.sprite = sp;
+    billyTeacher.visible = false;
+    scene.add(billyTeacher);
+  }
   buildRoom();
   buildFurniture();
   ready = true;
@@ -602,6 +614,10 @@ function loop() {
     teacherSprite.rotation.y = camAngle;
     teacherSprite.userData.sprite.position.y = 1.08 + Math.sin(t * 1.9) * 0.035;
   }
+  if (billyTeacher && billyTeacher.visible) {
+    billyTeacher.rotation.y = camAngle;
+    billyTeacher.userData.sprite.position.y = 1.16 + Math.sin(t * 1.6 + 2) * 0.03;
+  }
   if (items.fan && items.fan.visible) items.fan.rotation.y += dt * 7;
   desks.forEach((d) => {
     if (d.pop < 1) {
@@ -632,6 +648,7 @@ window.AcmeTycoon = {
   },
   setDeskCount,
   spawnStudent,
+  showBilly() { if (billyTeacher) billyTeacher.visible = true; },
   showItem,
   setDeskBroken,
   brokenDeskIndex,
