@@ -1,2 +1,22 @@
-# acme-empire
-《補習社帝國 Acme Empire》 — indie game by ByYKStudio
+<p align="center">
+  <img src="assets/logo.webp" alt="補習社帝國 Acme Empire" width="640">
+</p>
+
+<h1 align="center">補習社帝國 Acme Empire</h1>
+
+<p align="center">2.5D 經營 × 第一身老師 Boss 戰</p>
+
+<p align="center">
+  <a href="https://realyoking.github.io/acme-empire/"><strong>▶ Play</strong></a>
+</p>
+
+## Status
+
+v0.1.0 — Loading screen + Home screen.
+
+## Studio
+
+Indie game studio
+Making 《補習社帝國 Acme Empire》
+
+© 2026 ByYKStudio
