@@ -331,6 +331,32 @@ function showItem(name) {
       if (st) { st.position.set(-4.9, 0, 1.55); st.scale.setScalar(2.2); items.sofa.add(st); }
     }
     items.sofa.visible = true;
+  } else if (name === 'mascot') {
+    if (!items.mascot) {
+      items.mascot = new THREE.Group();
+      const bear = models.bear?.clone(true);
+      if (bear) {
+        bear.position.set(4.55, 0, 3.35); bear.scale.setScalar(2.6); bear.rotation.y = -0.6;
+        bear.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        items.mascot.add(bear);
+      }
+      scene.add(items.mascot);
+    }
+    items.mascot.visible = true;
+  } else if (name === 'snack') {
+    if (!items.snack) {
+      items.snack = new THREE.Group();
+      const box = models.cardboardBoxOpen?.clone(true);
+      if (box) {
+        box.position.set(-4.8, 0, -1.4); box.scale.setScalar(2.3); box.rotation.y = 0.5;
+        box.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+        items.snack.add(box);
+      }
+      const table = models.sideTableDrawers?.clone(true);
+      if (table) { table.position.set(-4.85, 0, -2.35); table.scale.setScalar(2.2); items.snack.add(table); }
+      scene.add(items.snack);
+    }
+    items.snack.visible = true;
   } else if (items[name]) {
     items[name].visible = true;
   }
