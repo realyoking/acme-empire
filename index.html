@@ -499,7 +499,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.6.1</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.6.2</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -560,6 +560,8 @@
       </div>
       <p class="ty-market-sub">買嘢升級課室，學生溫得快啲、學費收多啲、聲譽升得高啲。</p>
       <div id="tyShop"></div>
+      <h3 class="ty-shop-h">員工 STAFF</h3>
+      <div class="weapon-grid" id="tyStaff"></div>
     </div>
   </div>
   <div class="ty-actions">
@@ -855,12 +857,12 @@
       tyShop=document.getElementById('tyShop'), tyEvent=document.getElementById('tyEvent');
   var tyTimer=null, eventTimer=null, brokenDesk=-1, homeworkCd=0, quizCd=0,
       sessionEarnedStart=null, storyCooldownUntil=0;
-  function deskCost(){return 50*Math.pow(2,ty.desks-2);}
-  function boardCost(){return 120*ty.board;}
-  function flyerCost(){return 80*(ty.flyer+1);}
+  function deskCost(){return 150*Math.pow(2,ty.desks-2);}
+  function boardCost(){return 400*ty.board;}
+  function flyerCost(){return 250*(ty.flyer+1);}
   function itemCount(){return Object.keys(ty.items).filter(function(k){return ty.items[k];}).length;}
-  function fee(){return 10+(ty.board-1)*8+(ty.items.trophy?4:0)+(ty.items.library?3:0);}
-  function studySecs(){return Math.max(3.6,8-ty.flyer*0.6-(ty.items.ac?1.4:0)-(ty.items.computer?1.0:0));}
+  function fee(){return 25+(ty.board-1)*20+(ty.items.trophy?12:0)+(ty.items.library?8:0)+(ty.billyHired?35:0);}
+  function studySecs(){return Math.max(3.2,8-ty.flyer*0.6-(ty.items.ac?1.4:0)-(ty.items.computer?1.0:0)-(ty.billyHired?1.6:0));}
   function spawnMs(){return Math.max(1400,3600-ty.flyer*500-(ty.items.sofa?400:0));}
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15);}
   function saveTy(){try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}}
@@ -868,25 +870,25 @@
   var SHOP=[
     {id:'desk',icon:'🪑',name:'加枱櫈',fx:'多個學生位',cost:function(){return ty.desks>=8?null:deskCost();},
      buy:function(){ty.desks++;window.AcmeTycoon.setDeskCount(ty.desks);spawnStudent();}},
-    {id:'board',icon:'📋',name:'升級黑板',fx:'學費 +$8',cost:boardCost,
+    {id:'board',icon:'📋',name:'升級黑板',fx:'學費 +$20',cost:boardCost,
      buy:function(){ty.board++;window.AcmeTycoon.setBoardLevel(ty.board);}},
     {id:'flyer',icon:'📄',name:'派傳單',fx:'學生嚟快啲',cost:flyerCost,
      buy:function(){ty.flyer++;window.AcmeTycoon.setFlyer(ty.flyer);armSpawner();}},
-    {id:'ac',icon:'❄️',name:'冷氣機',fx:'溫書快 20%',cost:function(){return ty.items.ac?null:200;},
+    {id:'ac',icon:'❄️',name:'冷氣機',fx:'溫書快 20%',cost:function(){return ty.items.ac?null:1800;},
      buy:function(){ty.items.ac=1;window.AcmeTycoon.showItem('ac');}},
-    {id:'computer',icon:'💻',name:'老師電腦',fx:'溫書快啲',cost:function(){return ty.items.computer?null:180;},
+    {id:'computer',icon:'💻',name:'老師電腦',fx:'溫書快啲',cost:function(){return ty.items.computer?null:1500;},
      buy:function(){ty.items.computer=1;window.AcmeTycoon.showItem('computer');}},
-    {id:'library',icon:'📚',name:'圖書角',fx:'學費 +$3',cost:function(){return ty.items.library?null:160;},
+    {id:'library',icon:'📚',name:'圖書角',fx:'學費 +$8',cost:function(){return ty.items.library?null:1200;},
      buy:function(){ty.items.library=1;window.AcmeTycoon.showItem('library');}},
-    {id:'trophy',icon:'🏆',name:'獎盃櫃',fx:'學費 +$4',cost:function(){return ty.items.trophy?null:220;},
+    {id:'trophy',icon:'🏆',name:'獎盃櫃',fx:'學費 +$12',cost:function(){return ty.items.trophy?null:2000;},
      buy:function(){ty.items.trophy=1;window.AcmeTycoon.showItem('trophy');}},
-    {id:'sofa',icon:'🛋️',name:'休息角',fx:'學生嚟快啲',cost:function(){return ty.items.sofa?null:150;},
+    {id:'sofa',icon:'🛋️',name:'休息角',fx:'學生嚟快啲',cost:function(){return ty.items.sofa?null:1000;},
      buy:function(){ty.items.sofa=1;window.AcmeTycoon.showItem('sofa');armSpawner();}},
-    {id:'plant',icon:'🪴',name:'大盆栽',fx:'課室靚啲',cost:function(){return ty.items.plant?null:70;},
+    {id:'plant',icon:'🪴',name:'大盆栽',fx:'課室靚啲',cost:function(){return ty.items.plant?null:600;},
      buy:function(){ty.items.plant=1;window.AcmeTycoon.showItem('plant');}},
-    {id:'lamp',icon:'💡',name:'座地燈',fx:'課室光啲',cost:function(){return ty.items.lamp?null:90;},
+    {id:'lamp',icon:'💡',name:'座地燈',fx:'課室光啲',cost:function(){return ty.items.lamp?null:750;},
      buy:function(){ty.items.lamp=1;window.AcmeTycoon.showItem('lamp');}},
-    {id:'speaker',icon:'🔊',name:'喇叭',fx:'上堂有氣氛',cost:function(){return ty.items.speaker?null:110;},
+    {id:'speaker',icon:'🔊',name:'喇叭',fx:'上堂有氣氛',cost:function(){return ty.items.speaker?null:900;},
      buy:function(){ty.items.speaker=1;window.AcmeTycoon.showItem('speaker');}}
   ];
   function renderShop(){
@@ -922,8 +924,8 @@
       ty.bossWon?'已打贏 ✓ 再戰':(ty.earned>=500?'可以挑戰喇！':'賺夠 $500 解鎖（$'+ty.earned+'）');
     document.getElementById('tyBoss').classList.toggle('cant',ty.earned<500);
     document.getElementById('tyFixInfo').textContent=
-      brokenDesk>=0?'有張枱壞咗！$25':'一切正常';
-    renderShop();
+      brokenDesk>=0?'有張枱壞咗！$120':'一切正常';
+    renderShop(); renderStaff();
     saveTy();
   }
   function popText(x,y,text){
@@ -952,12 +954,12 @@
       brokenDesk=idx;
       window.AcmeTycoon.setDeskBroken(idx,true);
       showEvent('🔧 <b>有張枱壞咗！</b><br>嗰個位坐唔到學生，要整返好佢。'+
-        '<br><button id="evFix">維修 $25</button><button class="ghost" id="evLater">遲啲先</button>');
+        '<br><button id="evFix">維修 $120</button><button class="ghost" id="evLater">遲啲先</button>');
       document.getElementById('evFix').addEventListener('click',fixBroken);
       document.getElementById('evLater').addEventListener('click',hideEvent);
       renderTy();
     }else if(roll<0.68){
-      var bonus=20+Math.floor(Math.random()*25);
+      var bonus=60+Math.floor(Math.random()*70);
       ty.coins+=bonus; ty.earned+=bonus;
       showEvent('⭐ <b>家長好評！</b><br>「老師教得好好！」獎勵 $'+bonus+
         '<br><button id="evOk">多謝！</button>');
@@ -976,8 +978,8 @@
   }
   function fixBroken(){
     if(brokenDesk<0){showToast('冇嘢要整，一切正常');return;}
-    if(ty.coins<25){showToast('金幣唔夠維修，仲差 $'+(25-ty.coins));return;}
-    ty.coins-=25;
+    if(ty.coins<120){showToast('金幣唔夠維修，仲差 $'+(120-ty.coins));return;}
+    ty.coins-=120;
     window.AcmeTycoon.setDeskBroken(brokenDesk,false);
     brokenDesk=-1; hideEvent(); renderTy();
     showToast('整返好喇！學生可以坐返 🔧');
@@ -1071,6 +1073,7 @@
           window.AcmeTycoon.setDeskCount(ty.desks);
           window.AcmeTycoon.setBoardLevel(ty.board);
           window.AcmeTycoon.setFlyer(ty.flyer);
+          if(ty.billyHired&&window.AcmeTycoon.showBilly)window.AcmeTycoon.showBilly();
           Object.keys(ty.items).forEach(function(k){
             if(ty.items[k])window.AcmeTycoon.showItem(k);
           });
@@ -1130,7 +1133,7 @@
     tyEvent.querySelectorAll('button').forEach(function(b){
       b.addEventListener('click',function(){
         if(b.getAttribute('data-a')===item.a){
-          var bonus=30; ty.coins+=bonus; ty.earned+=bonus;
+          var bonus=90; ty.coins+=bonus; ty.earned+=bonus;
           hideEvent(); renderTy(); checkStory();
           showToast('答啱！獎金 $'+bonus+' 🎉');
           if(window.AcmeTycoon)window.AcmeTycoon.boostAll(0.15);
@@ -1160,7 +1163,7 @@
     {who:'billy',enter:'left',img:'assets/char-billy-glasses.webp',text:'如是者……你贏咗。0 分嗰個學生，已經唔同晒。'},
     {who:'student',text:'Billy……多謝你一直迫我掙扎。'},
     {who:'billy',img:'assets/char-billy-write.webp',text:'記住，先除後乘，一步一步嚟。下一個等你嘅，係 Mrs Lee。'},
-    {who:'narrator',text:'打贏 Billy Au！獎勵 $300，獎盃櫃多咗一座金盃。'},
+    {who:'narrator',text:'打贏 Billy Au！獎勵 $800，獎盃櫃多咗一座金盃。'},
     {who:'student',img:'assets/char-student-idea.webp',text:'補習社帝國，繼續擴張！',end:true}
   ];
   var BOSS_LOSE=[
@@ -1218,7 +1221,7 @@
             bossEl.classList.remove('show'); bossEl.setAttribute('aria-hidden','true');
             var first=!ty.bossWon;
             ty.bossWon=true;
-            var reward=first?300:120;
+            var reward=first?800:300;
             ty.coins+=reward; ty.earned+=reward;
             if(first&&!ty.items.trophy)ty.items.trophy=1;
             saveTy(); renderTy();
@@ -1247,23 +1250,23 @@
   var PRIMARIES=[
     {id:'pencil',price:0,icon:'✏️',name:'鉛筆槍',rar:'rar-common',desc:'均衡 · 射速中<br>傷害 14',
      stats:{dmg:14,headshot:26,rate:0.16,spread:0.014,pellets:1,mag:12,reloadTime:1100,color:0xffc400}},
-    {id:'chalk',price:400,icon:'🖍️',name:'粉筆機關槍',rar:'rar-rare',desc:'射速超快<br>傷害 7 · 30 發',
+    {id:'chalk',price:2000,icon:'🖍️',name:'粉筆機關槍',rar:'rar-rare',desc:'射速超快<br>傷害 7 · 30 發',
      stats:{dmg:7,headshot:12,rate:0.075,spread:0.03,pellets:1,mag:30,reloadTime:1400,color:0xffffff}},
-    {id:'eraser',price:700,icon:'🧽',name:'橡皮擦散彈',rar:'rar-epic',desc:'一次 6 粒<br>近距離爆發',
+    {id:'eraser',price:3500,icon:'🧽',name:'橡皮擦散彈',rar:'rar-epic',desc:'一次 6 粒<br>近距離爆發',
      stats:{dmg:6,headshot:9,rate:0.85,spread:0.075,pellets:6,mag:6,reloadTime:1600,color:0xff8fab}},
-    {id:'rulerSniper',price:1500,icon:'📏',name:'間尺狙擊',rar:'rar-legend',desc:'一槍入魂<br>傷害 55 · 慢',
+    {id:'rulerSniper',price:9000,icon:'📏',name:'間尺狙擊',rar:'rar-legend',desc:'一槍入魂<br>傷害 55 · 慢',
      stats:{dmg:55,headshot:95,rate:1.15,spread:0.001,pellets:1,mag:5,reloadTime:1800,color:0x9b5de5}},
-    {id:'ink',price:900,icon:'🖋️',name:'墨水炮',rar:'rar-epic',desc:'重炮慢射<br>傷害 34',
+    {id:'ink',price:5000,icon:'🖋️',name:'墨水炮',rar:'rar-epic',desc:'重炮慢射<br>傷害 34',
      stats:{dmg:34,headshot:50,rate:0.55,spread:0.02,pellets:1,mag:8,reloadTime:1500,color:0x2b5cc4}}
   ];
   var MELEES=[
     {id:'ruler',price:0,icon:'📐',name:'三角尺刀',rar:'rar-common',desc:'傷害 34<br>範圍中',
      stats:{dmg:34,range:3.4,cooldown:0.55}},
-    {id:'broom',price:350,icon:'🧹',name:'掃把',rar:'rar-rare',desc:'傷害 26<br>範圍大 · 擊退',
+    {id:'broom',price:1500,icon:'🧹',name:'掃把',rar:'rar-rare',desc:'傷害 26<br>範圍大 · 擊退',
      stats:{dmg:26,range:4.4,cooldown:0.7}},
-    {id:'book',price:800,icon:'📕',name:'字典重擊',rar:'rar-epic',desc:'傷害 58<br>慢 · 近身',
+    {id:'book',price:4000,icon:'📕',name:'字典重擊',rar:'rar-epic',desc:'傷害 58<br>慢 · 近身',
      stats:{dmg:58,range:2.7,cooldown:0.95}},
-    {id:'compass',price:1200,icon:'✂️',name:'圓規刺',rar:'rar-legend',desc:'傷害 42<br>快 · 連刺',
+    {id:'compass',price:6500,icon:'✂️',name:'圓規刺',rar:'rar-legend',desc:'傷害 42<br>快 · 連刺',
      stats:{dmg:42,range:3.1,cooldown:0.38}}
   ];
   if(!ty.weapons)ty.weapons={pencil:1,ruler:1};
@@ -1434,6 +1437,43 @@
   tyWeaponShop.addEventListener('click',function(e){
     if(e.target===tyWeaponShop){tyWeaponShop.classList.remove('show');tyWeaponShop.setAttribute('aria-hidden','true');}
   });
+
+
+  var BILLY_HIRE_PRICE=12000;
+  var HIRE_SCRIPT=[
+    {who:'narrator',bg:'assets/bg-starter.webp',bgAnim:'kenburns',fade:true,text:'你將一張支票推到 Billy 面前。'},
+    {who:'billy',enter:'left',img:'assets/char-billy-glasses.webp',text:'如是者……你想請我？喺你間補習社教書？'},
+    {who:'student',text:'Billy，你係我見過最勁嘅數學助教。嚟幫我，一齊將帝國做大。',choices:[
+      {label:'人工好商量',reply:[{who:'billy',text:'掙扎啦……好，我嚟。'}]},
+      {label:'唔使再罰抄人喇',reply:[{who:'billy',img:'assets/char-billy-pen.webp',text:'罰抄都係教學嘅一部分。如是者，成交。'}]}
+    ]},
+    {who:'narrator',text:'Billy Au 正式加盟！佢會喺課室後面幫手教書，學費大幅提升。'},
+    {who:'student',img:'assets/char-student-idea.webp',text:'有 Billy 坐鎮，下一個就係 Mrs Lee！',end:true}
+  ];
+  function renderStaff(){
+    var grid=document.getElementById('tyStaff');
+    if(!grid)return;
+    grid.innerHTML='';
+    var card=document.createElement('button');
+    var state=ty.billyHired?'hired':(ty.bossWon?'available':'locked');
+    card.className='weapon-card rar-legend'+(state==='hired'?' sel':'');
+    if(state==='locked')card.style.filter='saturate(.25) brightness(.75)';
+    card.innerHTML='<div class="ico">👨‍🏫</div><b>請 Billy Au</b><small>'+
+      (state==='hired'?'已加盟 ✓<br>學費 +$35 · 教得快啲':
+       state==='available'?'打贏咗佢，先請得到<br>🪙 $'+BILLY_HIRE_PRICE+' · 學費 +$35':
+       '🔒 打贏 Billy 先解鎖<br>🪙 $'+BILLY_HIRE_PRICE)+'</small>';
+    card.addEventListener('click',function(){
+      if(ty.billyHired){showToast('Billy 已經係你員工喇');return;}
+      if(!ty.bossWon){showToast('要打贏 Billy Au，先可以請佢');return;}
+      if(ty.coins<BILLY_HIRE_PRICE){
+        showToast('請 Billy 要 $'+BILLY_HIRE_PRICE+'，仲差 $'+(BILLY_HIRE_PRICE-ty.coins));return;}
+      ty.coins-=BILLY_HIRE_PRICE; ty.billyHired=true; saveTy(); renderTy();
+      document.getElementById('tyMarket').classList.remove('show');
+      stopTycoonTimers();
+      startDialogue(HIRE_SCRIPT,'開工！',function(){startTycoon(true);});
+    });
+    grid.appendChild(card);
+  }
 
   var toast=document.getElementById('toast'), toastTimer;
   function showToast(msg){
