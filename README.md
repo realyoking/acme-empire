@@ -12,7 +12,7 @@
 
 ## Status
 
-v0.1.0 — Loading screen + Home screen.
+v0.1.1 — Loading screen + Home screen.
 
 ## Studio
 
