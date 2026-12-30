@@ -616,7 +616,7 @@ async function init() {
   mrsLeeTex = await texLoader.loadAsync('assets/char-mrslee.webp').catch(() => null);
   if (mrsLeeTex) mrsLeeTex.colorSpace = THREE.SRGBColorSpace;
   teacherTexById = { billy: billyTexGlobal, mrslee: mrsLeeTex };
-  for (const [id, src] of [['windson', 'assets/char-windson.webp'],
+  for (const [id, src] of [['windson', 'assets/char-windson.webp?v=0.15.1'],
                            ['zhou', 'assets/char-chow.webp']]) {
     const t = await texLoader.loadAsync(src).catch(() => null);
     if (t) { t.colorSpace = THREE.SRGBColorSpace; teacherTexById[id] = t; }
