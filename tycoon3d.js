@@ -1,15 +1,16 @@
-// 《補習社帝國》經營課室 v0.10.0 — 2.5D isometric, interior floors/seats match building level
+// 《補習社帝國》經營課室 v0.11.0 — 2.5D isometric, interior floors/seats match building level
 // Real furniture models (Kenney Furniture Kit, CC0) + cartoon student sprites
 // matching the game's poster art. Drag to orbit.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { bustCanvas } from './students.js';
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
 let desks = [], students = [], items = {}, fanBlades = null;
 let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null;
 let billyShown = false;
-/* Interior mirrors building level: floors + real seat counts (v0.10.0).
+/* Interior mirrors building level: floors + real seat counts (v0.11.0).
    Visible desk cap per floor for phone perf; seat counts stay honest in UI. */
 const MAX_VISIBLE_DESKS = 36;
 const MAX_STUDENTS = 16;
@@ -54,6 +55,14 @@ let dragging = false, lastX = 0, dragMoved = 0;
 let callbacks = { onPay: () => {}, onTapStudent: () => {} };
 const models = {};
 const studentTextures = [];
+const bustTexCache = new Map();
+function bustTexture(student){
+  if(!bustTexCache.has(student.id)){
+    const t=new THREE.CanvasTexture(bustCanvas(student));
+    t.colorSpace=THREE.SRGBColorSpace; bustTexCache.set(student.id,t);
+  }
+  return bustTexCache.get(student.id);
+}
 
 const MODEL_FILES = ['desk', 'chair', 'bookcaseOpen', 'books', 'pottedPlant', 'plantSmall1',
   'rugRectangle', 'lampRoundFloor', 'computerScreen', 'laptop', 'ceilingFan', 'trashcan',
@@ -664,7 +673,7 @@ function brokenDeskIndex() {
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : -1;
 }
 
-function spawnStudent(studySeconds) {
+function spawnStudent(studySeconds, student) {
   if (!ready || !studentTextures.length || students.length >= MAX_STUDENTS) return false;
   const freeFloors = [];
   floorDeskState.forEach((arr, f) => {
@@ -680,9 +689,10 @@ function spawnStudent(studySeconds) {
   const visible = Math.min(floorSeats[floor], MAX_VISIBLE_DESKS);
   const layout = deskLayout(visible);
   const seat = layout[Math.min(deskIndex, visible - 1)];
-  const tex = studentTextures[Math.floor(Math.random() * studentTextures.length)];
+  const tex = student ? bustTexture(student)
+    : studentTextures[Math.floor(Math.random() * studentTextures.length)];
   const group = new THREE.Group();
-  const spriteH = 1.95 * Math.max(0.72, seat.scale);
+  const spriteH = (student ? 1.78 : 1.95) * Math.max(0.72, seat.scale);
   const sprite = spritePlane(tex, spriteH);
   sprite.position.y = spriteH / 2;
   group.add(sprite, shadowBlob(0.48 * seat.scale));
@@ -694,6 +704,7 @@ function spawnStudent(studySeconds) {
   scene.add(bar);
   students.push({
     group, sprite, spriteH, floor, deskIndex, bar, state: 'walk-in', progress: 0,
+    studentId: student ? student.id : -1,
     studySeconds, t: Math.random() * 10, hop: 0,
     to: new THREE.Vector3(seat.x, 0, seat.z + 0.98 * seat.scale),
   });
@@ -738,7 +749,7 @@ function animateStudent(st, dt) {
       st.state = 'walk-out';
       st.bar.visible = false;
       st.sprite.position.y = st.spriteH / 2;
-      callbacks.onPay(project(st.group.position, 2.4), st.floor);
+      callbacks.onPay(project(st.group.position, 2.4), st.floor, st.studentId);
       if (floorDeskState[st.floor] && floorDeskState[st.floor][st.deskIndex])
         floorDeskState[st.floor][st.deskIndex].busy = false;
     }
