@@ -19,6 +19,14 @@ class Vector3 {
   length() { return Math.hypot(this.x, this.y, this.z); }
   distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); }
   multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; return this; }
+  divideScalar(s) { return this.multiplyScalar(1 / s); }
+  lerp(v, t) { this.x += (v.x - this.x) * t; this.y += (v.y - this.y) * t;
+    this.z += (v.z - this.z) * t; return this; }
+  lengthSq() { return this.x * this.x + this.y * this.y + this.z * this.z; }
+  applyAxisAngle(axis, angle) { // rotate around Y (only axis boss3d uses)
+    const c = Math.cos(angle), sn = Math.sin(angle);
+    const x = this.x * c + this.z * sn, z = -this.x * sn + this.z * c;
+    this.x = x; this.z = z; return this; }
 }
 function el() {
   return { style: {}, children: [], clientWidth: 800, clientHeight: 600,
@@ -33,7 +41,8 @@ class Fake {
     this.position = new Vector3();
     this.rotation = { x: 0, y: 0, z: 0, order: '',
       set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
-    this.scale = { setScalar() {} };
+    this.scale = { x: 1, y: 1, z: 1, setScalar(v) { this.x = this.y = this.z = v; },
+      set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
     this.material = (a[1] && typeof a[1] === 'object') ? a[1]
       : { color: { set() {} }, opacity: 0 };
     if (!this.material.color) this.material.color = { set() {} };
@@ -57,7 +66,7 @@ const THREE = {
   Vector3, Clock, Scene: Fake, PerspectiveCamera: Fake, WebGLRenderer: Fake,
   HemisphereLight: Fake, DirectionalLight: Fake, PointLight: Fake,
   Mesh: Fake, Group: Fake, BoxGeometry: Fake, PlaneGeometry: Fake,
-  CircleGeometry: Fake, CylinderGeometry: Fake, ConeGeometry: Fake,
+  CircleGeometry: Fake, RingGeometry: Fake, CylinderGeometry: Fake, ConeGeometry: Fake,
   SphereGeometry: Fake, BufferGeometry: Object.assign(class extends Fake {
     setFromPoints() { return this; } }, {}),
   MeshStandardMaterial: Fake, MeshBasicMaterial: Fake, LineBasicMaterial: Fake,
