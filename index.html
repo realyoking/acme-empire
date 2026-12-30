@@ -858,7 +858,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.15.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.15.1</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -1120,11 +1120,11 @@
 })();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="students.js?v=0.14.2"></script>
-<script type="module" src="tycoon3d.js?v=0.14.2"></script>
-<script type="module" src="boss3d.js?v=0.14.2"></script>
-<script type="module" src="street.js?v=0.14.2"></script>
-<script type="module" src="auth.js?v=0.14.2"></script>
+<script type="module" src="students.js?v=0.15.1"></script>
+<script type="module" src="tycoon3d.js?v=0.15.1"></script>
+<script type="module" src="boss3d.js?v=0.15.1"></script>
+<script type="module" src="street.js?v=0.15.1"></script>
+<script type="module" src="auth.js?v=0.15.1"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -1133,7 +1133,7 @@
     ratio<=1.5?'assets/poster-ipad.webp':'assets/poster-pc.webp';
   var homeSrc=ratio<=0.6?'assets/home-phone.webp':ratio<=1?'assets/home-square.webp':
     ratio<=1.5?'assets/home-ipad.webp':'assets/home-pc.webp';
-  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-windson.webp',name:'WindSon'},{src:'assets/char-chow.webp',name:'周老師'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp',name:'金幣'},{src:'assets/paper.webp',name:'校簿'},{src:'assets/icon-book.webp',name:'校簿'},{src:'assets/label-gold.webp',name:'校簿'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'}];
+  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-windson.webp?v=0.15.1',name:'WindSon'},{src:'assets/char-chow.webp',name:'周老師'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp',name:'金幣'},{src:'assets/paper.webp',name:'校簿'},{src:'assets/icon-book.webp',name:'校簿'},{src:'assets/label-gold.webp',name:'校簿'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'}];
   var loaded=0, failed=[], ready=false, shown=0, start=0, splashDone=false;
   var fill=document.getElementById('barFill'), pct=document.getElementById('loadPct'),
       status=document.getElementById('loadStatus'), bar=document.getElementById('bar');
@@ -1217,7 +1217,7 @@
   var CHARS={
     mrslee:{name:'Mrs Lee',img:'assets/char-mrslee.webp'},
     billy:{name:'Billy Au',img:'assets/char-billy.webp'},
-    windson:{name:'WindSon 風的兒子',img:'assets/char-windson.webp'},
+    windson:{name:'WindSon 風的兒子',img:'assets/char-windson.webp?v=0.15.1'},
     zhou:{name:'周老師',img:'assets/char-chow.webp'},
     student:{name:'主角',img:'assets/char-student.webp'},
     girl1:{name:'小晴',img:'assets/student-girl1.webp'},
@@ -1472,7 +1472,7 @@
      lines:['如是者！','掙扎啦！','罰抄三次！','先除後乘！','證明俾我睇！']},
     {id:'windson',name:'WindSon 風的兒子',short:'WindSon',icon:'🧪',subject:'科學',price:18000,
      salary:90,fee:30,study:0.5,trainBase:4000,prefFloor:2,seed:911,
-     expr:'happy',hair:'messy',accessory:'glasses',img:'assets/char-windson.webp',
+     expr:'happy',hair:'messy',accessory:'glasses',img:'assets/char-windson.webp?v=0.15.1',
      gate:function(){return ty.earned>=3000;},gateText:'累積賺夠 $3,000',
      gateProgress:function(){return '$'+Math.min(ty.earned,3000)+'/$3,000';},
      hp:420,throwDmg:12,rageDmg:15,moveSpeed:3.6,rageSpeed:5.0,throwMs:1900,rageThrowMs:1150,
@@ -4211,7 +4211,7 @@
     }
     openStSheet('stInfoSheet');
   }
-  var TEACHER_IMG={billy:'assets/char-billy.webp',windson:'assets/char-windson.webp',
+  var TEACHER_IMG={billy:'assets/char-billy.webp',windson:'assets/char-windson.webp?v=0.15.1',
     zhou:'assets/char-chow.webp',mrslee:'assets/char-mrslee.webp',
     assistant:'assets/char-student.webp'};
   function openVisit(info){
