@@ -1,4 +1,4 @@
-// 《補習社帝國》老師 Boss 戰 — FPS arena vs Billy Au (Rivals-style)
+// 《補習社帝國》老師 Boss 戰 v0.14.0 — FPS arena vs 4 teachers (parametrised)
 // Left joystick / WASD to move, drag to aim, fire button / click to shoot pencils.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -16,6 +16,11 @@ let weapon = { id: 'pencil', dmg: 14, headshot: 26, rate: 0.16, spread: 0.014, p
 let melee = { id: 'ruler', dmg: 34, range: 3.4, cooldown: 0.55 };
 let lastMelee = -9, vy = 0, grounded = true, meleeAnim = 0;
 let callbacks = { onWin: () => {}, onLose: () => {}, onHud: () => {} };
+let bossCfg = { hp: 300, throwDmg: 10, rageDmg: 13, moveSpeed: 3.1, rageSpeed: 4.6,
+  throwMs: 2100, rageThrowMs: 1300, spriteUrl: 'assets/char-billy.webp',
+  boardTitle: 'BILLY AU', boardSub: '如是者 · 掙扎 · 罰抄三次',
+  boardFoot: 'SSS · SAS · ASA · 先除後乘' };
+let boardFaceMesh = null;
 let gunGroup, muzzleFlash;
 const ARENA = { x: 8.6, zMin: -11.5, zMax: 10.5 };
 
@@ -73,6 +78,30 @@ async function init() {
   ready = true;
 }
 
+function makeBoardTexture() {
+  return canvasTexture(1024, 380, (g, w, h) => {
+    g.fillStyle = '#1d4634'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f7f7ea'; g.textAlign = 'center';
+    g.font = 'bold 92px "PingFang TC","Microsoft JhengHei",sans-serif';
+    g.fillText(bossCfg.boardTitle, w / 2, 130);
+    g.font = '52px "PingFang TC","Microsoft JhengHei",sans-serif';
+    g.fillText(bossCfg.boardSub, w / 2, 230);
+    g.fillStyle = '#ffd166';
+    g.font = 'bold 48px "PingFang TC","Microsoft JhengHei",sans-serif';
+    g.fillText(bossCfg.boardFoot, w / 2, 320);
+  });
+}
+async function setBossSprite(url) {
+  if (!billySprite || !url) return;
+  const tex = await new THREE.TextureLoader().loadAsync(url).catch(() => null);
+  if (!tex) return;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const aspect = tex.image.width / tex.image.height;
+  billySprite.geometry.dispose();
+  billySprite.geometry = new THREE.PlaneGeometry(2.6 * aspect, 2.6);
+  billySprite.material.map = tex;
+  billySprite.material.needsUpdate = true;
+}
 function buildArena() {
   const floorTex = canvasTexture(512, 512, (g, w, h) => {
     g.fillStyle = '#c98d54'; g.fillRect(0, 0, w, h);
@@ -100,22 +129,13 @@ function buildArena() {
   scene.add(box(0.45, 0.7, 25, 0x2b5cc4, 9.48, 5.6, -0.5));
 
   // giant blackboard behind Billy
-  const boardTex = canvasTexture(1024, 380, (g, w, h) => {
-    g.fillStyle = '#1d4634'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f7f7ea'; g.textAlign = 'center';
-    g.font = 'bold 92px "PingFang TC","Microsoft JhengHei",sans-serif';
-    g.fillText('BILLY AU', w / 2, 130);
-    g.font = '56px "PingFang TC","Microsoft JhengHei",sans-serif';
-    g.fillText('如是者 · 掙扎 · 罰抄三次', w / 2, 230);
-    g.fillStyle = '#ffd166';
-    g.font = 'bold 52px sans-serif';
-    g.fillText('SSS · SAS · ASA · 先除後乘', w / 2, 320);
-  });
+  const boardTex = makeBoardTexture();
   const board = new THREE.Group();
   board.add(box(11, 4.1, 0.25, 0x9a6a38, 0, 0, 0));
   const face = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 3.65),
     new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.9 }));
   face.position.z = 0.15;
+  boardFaceMesh = face;
   board.add(face);
   board.position.set(0, 3.1, -12.4);
   scene.add(board);
@@ -371,7 +391,7 @@ function throwPaper() {
   const target = player.pos.clone();
   target.x += (Math.random() - 0.5) * 1.6;
   target.y = 1.35 + (Math.random() - 0.5) * 0.5;
-  const vel = target.sub(paper.position).normalize().multiplyScalar(boss.rage ? 13.5 : 10.5);
+  const vel = target.sub(paper.position).normalize().multiplyScalar(boss.rage ? 13.5 : 10.5 + (bossCfg.moveSpeed - 3.1));
   scene.add(paper);
   projectiles.push({ mesh: paper, vel, spin: (Math.random() - 0.5) * 14 });
 }
@@ -451,14 +471,14 @@ function loop() {
     const dist = dir.length();
     if (dist > 0.15) {
       dir.normalize();
-      billyPos.addScaledVector(dir, dt * (boss.rage ? 4.6 : 3.1));
+      billyPos.addScaledVector(dir, dt * (boss.rage ? bossCfg.rageSpeed : bossCfg.moveSpeed));
     }
     billy.position.copy(billyPos);
     billy.position.y = Math.abs(Math.sin(t * 7)) * 0.06;
     billy.rotation.y = Math.atan2(player.pos.x - billyPos.x, player.pos.z - billyPos.z);
     boss.throwTimer -= dt;
     if (boss.throwTimer <= 0) {
-      boss.throwTimer = boss.rage ? 1.15 + Math.random() * 0.6 : 1.9 + Math.random() * 0.9;
+      boss.throwTimer = (boss.rage ? bossCfg.rageThrowMs : bossCfg.throwMs) / 1000 * (0.85 + Math.random() * 0.4);
       throwPaper();
       if (boss.rage && Math.random() < 0.45) setTimeout(throwPaper, 220);
       callbacks.onHud({ bossThrow: true });
@@ -475,7 +495,7 @@ function loop() {
     p.mesh.rotation.y += p.spin * 0.6 * dt;
     const d = p.mesh.position.distanceTo(new THREE.Vector3(player.pos.x, 1.4, player.pos.z));
     if (d < 0.85 && !ended) {
-      player.hp = Math.max(0, player.hp - (boss.rage ? 13 : 10));
+      player.hp = Math.max(0, player.hp - (boss.rage ? bossCfg.rageDmg : bossCfg.throwDmg));
       callbacks.onHud({ playerHp: player.hp, hurt: true });
       scene.remove(p.mesh);
       if (player.hp <= 0) endBattle(false);
@@ -502,13 +522,19 @@ window.AcmeBoss = {
     callbacks = Object.assign(callbacks, opts || {});
     if (opts && opts.weapon) weapon = Object.assign({}, weapon, opts.weapon);
     if (opts && opts.melee) melee = Object.assign({}, melee, opts.melee);
+    if (opts && opts.boss) bossCfg = Object.assign({}, bossCfg, opts.boss);
     await init();
+    if (boardFaceMesh) {
+      boardFaceMesh.material.map = makeBoardTexture();
+      boardFaceMesh.material.needsUpdate = true;
+    }
+    await setBossSprite(bossCfg.spriteUrl);
     if (gunGroup) gunGroup.children[0].material = mat(weapon.color, 0.5);
     resize();
     // reset fight
     ended = false;
     player = { pos: new THREE.Vector3(0, 1.65, 8.5), yaw: 0, pitch: 0, hp: 100 };
-    boss = { hp: 300, maxHp: 300, throwTimer: 2.4, strafeTimer: 0, rage: false };
+    boss = { hp: bossCfg.hp, maxHp: bossCfg.hp, throwTimer: 2.4, strafeTimer: 0, rage: false };
     billyPos.set(0, 0, -9);
     billyTarget.set(0, 0, -9);
     if (billy) { billy.rotation.set(0, 0, 0); billy.position.copy(billyPos); }
