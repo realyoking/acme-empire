@@ -7,8 +7,8 @@ import * as THREE from 'three';
 
 const WS_BASE = 'wss://acme-street.mrchicken14pp-3ef.workers.dev/ws';
 const PLOTS = 16;
-const PLOT_X = i => ((i % 8) - 3.5) * 8.4;          // 8 per side
-const PLOT_SIDE = i => (i < 8 ? -1 : 1);             // -1 north, +1 south
+const PLOT_X = i => (i - 7.5) * 8.4;                 // 16 in a row, all facing the street/camera
+const PLOT_SIDE = i => -1;
 const PLOT_Z = i => PLOT_SIDE(i) * 10.5;
 const AVATAR_SPRITES = ['assets/char-student.webp', 'assets/student-girl1.webp',
   'assets/student-boy2.webp', 'assets/student-girl2.webp'];
@@ -291,11 +291,13 @@ function buildScene(container) {
     plots.push({ group, owner: null, building: null });
     renderPlot(i);
     // street furniture between plots
-    if (i % 8 !== 7) {
+    if (i !== 7) {
       scene.add(tree(PLOT_X(i) + 4.2, PLOT_SIDE(i) * 6.4, 0.95 + (i % 3) * 0.14));
     }
     if (i % 2 === 0) scene.add(lamp(PLOT_X(i), PLOT_SIDE(i) * 4.9));
   }
+  // foreground trees on the near sidewalk for depth
+  for (let x = -52; x <= 52; x += 17.5) scene.add(tree(x + 3, 7.4, 0.8));
   // street name arch at centre
   const archTex = canvasTexture(1024, 160, (g, w, h) => {
     g.fillStyle = '#10234d'; rr(g, 6, 6, w - 12, h - 12, 34); g.fill();
@@ -480,7 +482,7 @@ function spawnNpcs() {
     const sprite = charSprite(AVATAR_SPRITES[i % AVATAR_SPRITES.length], 1.55);
     const npc = {
       sprite, state: 'walk', t: Math.random() * 4,
-      pos: new THREE.Vector3(-34 + Math.random() * 68, 0, (Math.random() < 0.5 ? -1 : 1) * (4.6 + Math.random() * 1.4)),
+      pos: new THREE.Vector3(-56 + Math.random() * 112, 0, (Math.random() < 0.5 ? -1 : 1) * (4.6 + Math.random() * 1.4)),
       dir: Math.random() < 0.5 ? -1 : 1, target: null, speed: 2.1 + Math.random() * 1.1,
       phase: Math.random() * 9,
     };
@@ -509,8 +511,8 @@ function updateNpcs(dt, time) {
     npc.t -= dt;
     if (npc.state === 'walk') {
       npc.pos.x += npc.dir * npc.speed * dt;
-      if (npc.pos.x > 36) npc.dir = -1;
-      if (npc.pos.x < -36) npc.dir = 1;
+      if (npc.pos.x > 62) npc.dir = -1;
+      if (npc.pos.x < -62) npc.dir = 1;
       if (npc.t <= 0) {
         const target = pickCentre();
         if (target >= 0) {
@@ -682,7 +684,7 @@ function connect(street) {
   ws = socket;
   const failTimer = setTimeout(() => {
     if (ws === socket && !wsOnline) { try { socket.close(); } catch {} connectFailed(); }
-  }, 7000);
+  }, 4500);
   socket.addEventListener('open', () => {
     const own = ownData();
     socket.send(JSON.stringify({
@@ -816,7 +818,7 @@ function animate() {
   moving = len > 0.12;
   if (moving) {
     const speed = 7.2 * Math.min(1, len);
-    avatarPos.x = THREE.MathUtils.clamp(avatarPos.x + mx / (len || 1) * speed * dt, -35, 35);
+    avatarPos.x = THREE.MathUtils.clamp(avatarPos.x + mx / (len || 1) * speed * dt, -62, 62);
     avatarPos.z = THREE.MathUtils.clamp(avatarPos.z + mz / (len || 1) * speed * dt, -7.6, 7.6);
     if (Math.abs(mx) > 0.15) avatarDir = mx >= 0 ? 1 : -1;
     camPan.x *= 0.96; camPan.z *= 0.96;
@@ -862,7 +864,7 @@ function animate() {
   const camPos = new THREE.Vector3(
     camTarget.x, portrait ? 30 : 24, camTarget.z + (portrait ? 27 : 30));
   camera.position.lerp(camPos, Math.min(1, dt * 4.5));
-  camera.lookAt(camTarget.x, 1.6, camTarget.z - 2.5);
+  camera.lookAt(camTarget.x, 1.6 + Math.max(0, (ownData().level - 6)) * 0.6, camTarget.z - 2.5);
   const sun = scene.userData.sun;
   if (sun) {
     sun.position.set(avatarPos.x + 24, 38, 20);
