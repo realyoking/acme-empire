@@ -287,6 +287,75 @@
     text-shadow:0 2px 0 rgba(122,72,0,.8),0 4px 14px rgba(0,0,0,.5);animation:tyPop 1.1s ease-out both}
   @keyframes tyPop{0%{opacity:0;transform:translate(-50%,0) scale(.7)}18%{opacity:1}
     100%{opacity:0;transform:translate(-50%,-74px) scale(1.15)}}
+
+  /* ---------- v0.16.0 主動玩法 ---------- */
+  #actCombo{position:absolute;z-index:5;left:12px;top:calc(150px + env(safe-area-inset-top));
+    background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;border:3px solid #10234d;
+    border-radius:16px;padding:7px 13px;font-weight:900;font-size:17px;box-shadow:0 5px 0 #8a5a00;
+    opacity:0;transform:scale(.7) rotate(-4deg);transition:.18s;pointer-events:none}
+  #actCombo.show{opacity:1;transform:scale(1) rotate(-3deg)}
+  #actCombo small{display:block;font-size:11px;text-align:center}
+  #actMarkBtn{position:absolute;z-index:5;right:12px;bottom:calc(118px + env(safe-area-inset-bottom));
+    border:3px solid #10234d;border-radius:18px;padding:10px 14px;cursor:pointer;font-family:inherit;
+    background:linear-gradient(180deg,#fff8e6,#ffe9a8);color:#5a3b00;font-weight:900;font-size:16px;
+    box-shadow:0 5px 0 #8a5a00,0 14px 28px rgba(0,0,0,.35)}
+  #actMarkBtn small{display:block;font-size:11px;color:#8a6a20}
+  #actMarkBtn .badge{position:absolute;top:-10px;right:-8px;background:#e63946;color:#fff;
+    border:2.5px solid #10234d;border-radius:999px;min-width:26px;height:26px;display:grid;
+    place-items:center;font-size:14px;padding:0 5px}
+  #actMarkBtn.ready{animation:actWiggle 1.6s ease-in-out infinite}
+  @keyframes actWiggle{0%,100%{transform:rotate(0)}5%{transform:rotate(-3deg)}10%{transform:rotate(3deg)}15%{transform:rotate(0)}}
+  #actBubbles{position:absolute;inset:0;z-index:4;pointer-events:none}
+  .act-bubble{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer;
+    background:#fff;border:3px solid #10234d;border-radius:50%;width:52px;height:52px;
+    display:grid;place-items:center;font-size:26px;font-weight:900;color:#e63946;
+    box-shadow:0 6px 0 rgba(16,35,77,.55),0 12px 24px rgba(0,0,0,.35);
+    animation:actBounce .55s ease-in-out infinite alternate;font-family:inherit}
+  .act-bubble::after{content:'';position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);
+    border:6px solid transparent;border-top:8px solid #10234d}
+  .act-bubble.golden{background:linear-gradient(180deg,#ffe45e,#ffb703);color:#7a4a00;
+    width:auto;height:auto;border-radius:999px;padding:8px 14px;font-size:16px}
+  @keyframes actBounce{from{margin-top:0}to{margin-top:-11px}}
+  .act-overlay{position:absolute;inset:0;z-index:7;background:rgba(4,10,26,.55);
+    display:none;align-items:center;justify-content:center;padding:16px}
+  .act-overlay.show{display:flex}
+  .act-card{width:min(94vw,460px);background:linear-gradient(180deg,#fffdf4,#fff3d6);
+    border:3.5px solid #1c2340;border-radius:22px;padding:18px 18px 16px;color:#1c2340;
+    box-shadow:6px 6px 0 rgba(28,35,64,.8),0 24px 50px rgba(0,0,0,.45);
+    background-image:repeating-linear-gradient(180deg,transparent 0 30px,rgba(90,140,220,.16) 30px 31px)}
+  .act-card h3{font-size:15px;color:#b57a00;letter-spacing:.08em;margin-bottom:6px}
+  .act-q{font-size:21px;font-weight:900;line-height:1.4;margin-bottom:12px}
+  .act-timer{height:10px;border-radius:999px;background:rgba(28,35,64,.15);overflow:hidden;margin-bottom:14px}
+  .act-timer i{display:block;height:100%;background:linear-gradient(90deg,#35c759,#ffc400,#ff3b30);
+    border-radius:999px;transition:width .1s linear}
+  .act-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .act-opt{border:3px solid #1c2340;border-radius:15px;padding:13px 8px;cursor:pointer;
+    background:#fff;color:#1c2340;font-weight:900;font-size:16px;font-family:inherit;
+    box-shadow:0 4px 0 #1c2340}
+  .act-opt:active{transform:translateY(3px);box-shadow:0 1px 0 #1c2340}
+  .act-opt.right{background:#35c759;color:#fff}
+  .act-opt.wrong{background:#ff3b30;color:#fff}
+  .act-paper{font-size:34px;font-weight:900;text-align:center;padding:22px 6px;
+    background:#fff;border:3px dashed #b57a00;border-radius:16px;margin:8px 0 14px;
+    animation:actPaperIn .22s ease-out}
+  @keyframes actPaperIn{from{transform:translateY(-26px) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+  .act-judge{display:flex;gap:12px}
+  .act-judge button{flex:1;border:3.5px solid #10234d;border-radius:16px;padding:16px 0;
+    font-size:21px;font-weight:900;cursor:pointer;font-family:inherit;color:#fff}
+  #actJudgeRight{background:linear-gradient(180deg,#35c759,#1f9d4d);box-shadow:0 5px 0 #146c34}
+  #actJudgeWrong{background:linear-gradient(180deg,#ff5d5d,#d62839);box-shadow:0 5px 0 #8a1220}
+  .act-mark-head{display:flex;justify-content:space-between;font-weight:900;font-size:16px}
+  .act-coin{position:absolute;z-index:9;font-size:24px;pointer-events:none;
+    transition:transform .75s cubic-bezier(.3,-0.2,.4,1),opacity .75s}
+  .act-heart{position:absolute;z-index:6;font-size:22px;pointer-events:none;animation:tyPop 1.1s ease-out both}
+  #tycoon.act-pulse{animation:actPulse .35s ease-out}
+  @keyframes actPulse{0%{filter:brightness(1.22)}100%{filter:brightness(1)}}
+  #actHint{position:absolute;z-index:6;left:50%;transform:translateX(-50%);
+    bottom:calc(122px + env(safe-area-inset-bottom));background:#10234d;color:#ffe45e;
+    border:3px solid #ffe45e;border-radius:999px;padding:9px 18px;font-weight:900;font-size:15px;
+    display:none;box-shadow:0 12px 28px rgba(0,0,0,.4);white-space:nowrap}
+  #actHint.show{display:block;animation:actBounce .5s ease-in-out infinite alternate}
+  #actStat{font-size:11px;font-weight:800;color:#ffe45e;text-align:center;margin-top:3px}
   .ty-actions{position:absolute;z-index:3;left:50%;transform:translateX(-50%);
     bottom:calc(16px + env(safe-area-inset-bottom));width:min(94vw,640px);
     display:flex;gap:10px}
@@ -858,7 +927,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.15.1</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.16.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -896,6 +965,7 @@
   <div class="ty-goal">
     <p id="tyGoalText">目標：累積賺 $500，解鎖補習街 + 挑戰 Billy Au！</p>
     <div class="ty-goal-bar"><div id="tyGoalFill"></div></div>
+    <p id="actStat"></p>
     <p id="tyFloorInfo">🏢 Lv1 破舊細課室 · 地下綜合課室 · 本層 8 位 · 全棟 8 位</p>
   </div>
   <div id="tyLift" aria-label="樓層電梯">
@@ -965,6 +1035,31 @@
           <div class="weapon-grid" id="shopPrimaryGrid"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="actCombo">🔥 連對 <span id="actStreak">0</span><small id="actMult">獎金 ×1</small></div>
+  <div id="actBubbles"></div>
+  <button id="actMarkBtn" type="button">📝 改功課<small>撳嚟快速批改賺錢</small><span class="badge" id="actMarkCount">0</span></button>
+  <div id="actHint">🙋 學生舉手喇！撳佢頭頂個 ❗ 答題賺錢！</div>
+  <div class="act-overlay" id="actCard" role="dialog" aria-label="學生問題">
+    <div class="act-card">
+      <h3 id="actCardHead">🙋 學生問題</h3>
+      <div class="act-q" id="actQuestion"></div>
+      <div class="act-timer"><i id="actTimerFill"></i></div>
+      <div class="act-opts" id="actOpts"></div>
+    </div>
+  </div>
+  <div class="act-overlay" id="actMark" role="dialog" aria-label="改功課">
+    <div class="act-card">
+      <div class="act-mark-head"><span>📝 改功課</span><span id="actMarkScore">啱 0 · 錯 0</span><span id="actMarkTime">30s</span></div>
+      <div class="act-timer" style="margin-top:10px"><i id="actMarkFill"></i></div>
+      <div class="act-paper" id="actPaper">7 × 8 = 56</div>
+      <div class="act-judge">
+        <button id="actJudgeRight" type="button">✓ 啱</button>
+        <button id="actJudgeWrong" type="button">✗ 錯</button>
+      </div>
+      <p id="actMarkEnd" style="display:none;text-align:center;font-weight:900;font-size:17px;line-height:1.6"></p>
     </div>
   </div>
   <div class="ty-actions">
@@ -1120,11 +1215,12 @@
 })();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="students.js?v=0.15.1"></script>
-<script type="module" src="tycoon3d.js?v=0.15.1"></script>
-<script type="module" src="boss3d.js?v=0.15.1"></script>
-<script type="module" src="street.js?v=0.15.1"></script>
-<script type="module" src="auth.js?v=0.15.1"></script>
+<script src="active-core.js?v=0.16.0"></script>
+<script type="module" src="students.js?v=0.16.0"></script>
+<script type="module" src="tycoon3d.js?v=0.16.0"></script>
+<script type="module" src="boss3d.js?v=0.16.0"></script>
+<script type="module" src="street.js?v=0.16.0"></script>
+<script type="module" src="auth.js?v=0.16.0"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -1133,7 +1229,7 @@
     ratio<=1.5?'assets/poster-ipad.webp':'assets/poster-pc.webp';
   var homeSrc=ratio<=0.6?'assets/home-phone.webp':ratio<=1?'assets/home-square.webp':
     ratio<=1.5?'assets/home-ipad.webp':'assets/home-pc.webp';
-  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-windson.webp?v=0.15.1',name:'WindSon'},{src:'assets/char-chow.webp',name:'周老師'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp',name:'金幣'},{src:'assets/paper.webp',name:'校簿'},{src:'assets/icon-book.webp',name:'校簿'},{src:'assets/label-gold.webp',name:'校簿'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'}];
+  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp',name:'Billy Au'},{src:'assets/char-windson.webp?v=0.16.0',name:'WindSon'},{src:'assets/char-chow.webp',name:'周老師'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp',name:'Billy Au'},{src:'assets/char-billy-pen.webp',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp',name:'金幣'},{src:'assets/paper.webp',name:'校簿'},{src:'assets/icon-book.webp',name:'校簿'},{src:'assets/label-gold.webp',name:'校簿'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'}];
   var loaded=0, failed=[], ready=false, shown=0, start=0, splashDone=false;
   var fill=document.getElementById('barFill'), pct=document.getElementById('loadPct'),
       status=document.getElementById('loadStatus'), bar=document.getElementById('bar');
@@ -1217,7 +1313,7 @@
   var CHARS={
     mrslee:{name:'Mrs Lee',img:'assets/char-mrslee.webp'},
     billy:{name:'Billy Au',img:'assets/char-billy.webp'},
-    windson:{name:'WindSon 風的兒子',img:'assets/char-windson.webp?v=0.15.1'},
+    windson:{name:'WindSon 風的兒子',img:'assets/char-windson.webp?v=0.16.0'},
     zhou:{name:'周老師',img:'assets/char-chow.webp'},
     student:{name:'主角',img:'assets/char-student.webp'},
     girl1:{name:'小晴',img:'assets/student-girl1.webp'},
@@ -1472,7 +1568,7 @@
      lines:['如是者！','掙扎啦！','罰抄三次！','先除後乘！','證明俾我睇！']},
     {id:'windson',name:'WindSon 風的兒子',short:'WindSon',icon:'🧪',subject:'科學',price:18000,
      salary:90,fee:30,study:0.5,trainBase:4000,prefFloor:2,seed:911,
-     expr:'happy',hair:'messy',accessory:'glasses',img:'assets/char-windson.webp?v=0.15.1',
+     expr:'happy',hair:'messy',accessory:'glasses',img:'assets/char-windson.webp?v=0.16.0',
      gate:function(){return ty.earned>=3000;},gateText:'累積賺夠 $3,000',
      gateProgress:function(){return '$'+Math.min(ty.earned,3000)+'/$3,000';},
      hp:420,throwDmg:12,rageDmg:15,moveSpeed:3.6,rageSpeed:5.0,throwMs:1900,rageThrowMs:1150,
@@ -1783,7 +1879,7 @@
     document.getElementById('tyBoss').classList.toggle('cant',!!nb&&!nb.gate());
     document.getElementById('tyFixInfo').textContent=
       brokenDesk>=0?'有張枱壞咗！$120':'一切正常';
-    renderShop(); renderStaff(); renderMissions();
+    renderShop(); renderStaff(); renderMissions(); activeRender();
     saveTy(); refreshContinue(); maybeScheduleStreetUnlock(1100);
   }
   function popText(x,y,text){
@@ -1920,7 +2016,7 @@
     {who:'student',text:'補習社帝國，繼續擴張！',end:true}
   ];
   function stopTycoonTimers(){
-    clearInterval(tyTimer); clearInterval(eventTimer); hideEvent();
+    clearInterval(tyTimer); clearInterval(eventTimer); hideEvent(); activeStop();
     tyEl.classList.remove('show'); tyEl.setAttribute('aria-hidden','true');
     if(window.AcmeTycoon)window.AcmeTycoon.stop();
   }
@@ -1946,7 +2042,7 @@
             else popText(50,20,'+$'+pay+'（'+floorLabel(floor)+'）');
             renderTy(); checkStory();
           },
-          onTapStudent:function(pos){popText(pos.x,pos.y,'加油！');}
+          onTapStudent:function(pos,info){if(activeTapStudent(pos,info))return;popText(pos.x,pos.y,'加油！');}
         }).then(function(){
           applyBuildingInterior();
           window.AcmeTycoon.setBoardLevel(ty.board);
@@ -4211,7 +4307,7 @@
     }
     openStSheet('stInfoSheet');
   }
-  var TEACHER_IMG={billy:'assets/char-billy.webp',windson:'assets/char-windson.webp?v=0.15.1',
+  var TEACHER_IMG={billy:'assets/char-billy.webp',windson:'assets/char-windson.webp?v=0.16.0',
     zhou:'assets/char-chow.webp',mrslee:'assets/char-mrslee.webp',
     assistant:'assets/char-student.webp'};
   function openVisit(info){
@@ -4409,6 +4505,356 @@
   document.getElementById('settingsClose').addEventListener('click',closeSettings);
   settings.addEventListener('click',function(e){if(e.target===settings)closeSettings();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSettings();});
+
+  /* ---------- v0.16.0 主動玩法：舉手答題 / 改功課 / 黃金學生 ---------- */
+  var actStreak=0, actLastQ=-1, actHands={}, actNextHandAt=0, actQuestion=null,
+      actQTimer=null, actMarking=null, actGolden=null, actNextGoldenAt=0,
+      actTickStarted=false;
+  function actEl(id){return document.getElementById(id);}
+  function actBusy(){
+    return editModeOn||tyBookTab.classList.contains('show')||
+      actEl('actCard').classList.contains('show')||
+      actEl('actMark').classList.contains('show');
+  }
+  function activeRender(){
+    var btn=actEl('actMarkBtn'); if(!btn)return;
+    if(ty.markPapers===undefined){ty.markPapers=5;ty.markPaperAt=Date.now();}
+    actEl('actMarkCount').textContent=ty.markPapers;
+    btn.classList.toggle('ready',ty.markPapers>=5);
+    var st=actEl('actStat');
+    if(st)st.textContent=ty.activeEarned?
+      '⚡ 主動玩法已賺 $'+ty.activeEarned+' · 舉手答題 / 改功課 / 黃金學生':
+      '⚡ 學生舉手就撳佢答題，唔使齋等學費！';
+    var combo=actEl('actCombo');
+    actEl('actStreak').textContent=actStreak||0;
+    actEl('actMult').textContent='獎金 ×'+window.AcmeActive.comboMult(actStreak+1);
+    combo.classList.toggle('show',(actStreak||0)>=2);
+  }
+  function actGain(n,x,y,label){
+    ty.coins+=n; ty.earned+=n; ty.activeEarned=(ty.activeEarned||0)+n;
+    if(x!==undefined)popText(x,y,(label||'')+'+$'+n);
+    actCoinFly(x===undefined?50:x,y===undefined?45:y,Math.min(10,4+Math.floor(n/25)));
+    renderTy(); checkStory();
+  }
+  function actCoinFly(x,y,count){
+    var target=tyCoins.getBoundingClientRect(), host=tyEl.getBoundingClientRect();
+    var tx=(target.left+target.width/2-host.left)/host.width*100,
+        ty2=(target.top+target.height/2-host.top)/host.height*100;
+    for(var i=0;i<count;i++)(function(i){
+      var c=document.createElement('div'); c.className='act-coin'; c.textContent='🪙';
+      c.style.left=x+'%'; c.style.top=y+'%'; tyEl.appendChild(c);
+      requestAnimationFrame(function(){requestAnimationFrame(function(){
+        c.style.transform='translate('+((tx-x)*host.width/100+(Math.random()*36-18))+'px,'+
+          ((ty2-y)*host.height/100)+'px) scale(.45) rotate(540deg)';
+        c.style.opacity='0.25';
+      });});
+      setTimeout(function(){c.remove();},900+i*40);
+    })(i);
+  }
+  function actHearts(x,y,emoji){
+    for(var i=0;i<3;i++)(function(i){
+      var h=document.createElement('div'); h.className='act-heart';
+      h.textContent=emoji||'💖';
+      h.style.left=(x-3+i*3)+'%'; h.style.top=(y-4)+'%';
+      tyEl.appendChild(h); setTimeout(function(){h.remove();},1150);
+    })(i);
+  }
+  function actPulse(){
+    tyEl.classList.remove('act-pulse'); void tyEl.offsetWidth;
+    tyEl.classList.add('act-pulse');
+  }
+  /* ----- 舉手答題 ----- */
+  function actSpawnHand(){
+    if(!window.AcmeTycoon||!window.AcmeTycoon.listStudents)return;
+    if(Object.keys(actHands).length>=3)return;
+    var seated=window.AcmeTycoon.listStudents().filter(function(st){
+      return st.state==='study'&&st.floor===tyCurrentFloor&&!st.golden&&!actHands[st.uid];});
+    if(!seated.length)return;
+    var st=seated[Math.floor(Math.random()*seated.length)];
+    actHands[st.uid]={expires:Date.now()+15000,el:null};
+    window.AcmeTycoon.setHandUp(st.uid,true);
+    var b=document.createElement('button');
+    b.type='button'; b.className='act-bubble'; b.textContent='❗';
+    b.setAttribute('aria-label','學生舉手，撳嚟答題');
+    b.style.left=st.pos.x+'%'; b.style.top=st.pos.y+'%';
+    (function(uid){b.addEventListener('click',function(){actOpenQuestion(uid);});})(st.uid);
+    actEl('actBubbles').appendChild(b);
+    actHands[st.uid].el=b;
+    if(!ty.activeHintSeen){
+      ty.activeHintSeen=true; saveTy();
+      actEl('actHint').classList.add('show');
+      setTimeout(function(){actEl('actHint').classList.remove('show');},5200);
+    }
+  }
+  function actClearHand(uid){
+    var h=actHands[uid]; if(!h)return;
+    if(h.el)h.el.remove();
+    delete actHands[uid];
+    if(window.AcmeTycoon)window.AcmeTycoon.setHandUp(uid,false);
+  }
+  function actOpenQuestion(uid){
+    if(actQuestion||!actHands[uid])return;
+    var list=window.AcmeTycoon.listStudents();
+    var st=null; list.forEach(function(x){if(x.uid===uid)st=x;});
+    actClearHand(uid);
+    var q=window.AcmeActive.pickQuestion(ty.buildingLv,actLastQ);
+    actLastQ=q.index;
+    actQuestion={uid:uid,q:q,pos:st?st.pos:{x:50,y:45},ends:Date.now()+10000,done:false};
+    actEl('actCardHead').textContent='🙋 學生問'+q.subject+'題'+
+      (actStreak>=2?' · 🔥 連對 '+actStreak+'（獎金 ×'+window.AcmeActive.comboMult(actStreak+1)+'）':'');
+    actEl('actQuestion').textContent=q.question;
+    var opts=actEl('actOpts'); opts.innerHTML='';
+    q.options.forEach(function(o,i){
+      var b=document.createElement('button');
+      b.type='button'; b.className='act-opt'; b.textContent=(i+1)+'. '+o;
+      b.addEventListener('click',function(){actAnswer(o,b);});
+      opts.appendChild(b);
+    });
+    actEl('actCard').classList.add('show');
+    clearInterval(actQTimer);
+    actQTimer=setInterval(function(){
+      if(!actQuestion){clearInterval(actQTimer);return;}
+      var left=Math.max(0,actQuestion.ends-Date.now());
+      actEl('actTimerFill').style.width=(left/100)+'%';
+      if(left<=0)actAnswer(null,null);
+    },100);
+  }
+  function actAnswer(choice,btn){
+    if(!actQuestion||actQuestion.done)return;
+    actQuestion.done=true;
+    clearInterval(actQTimer);
+    var q=actQuestion.q,pos=actQuestion.pos,uid=actQuestion.uid;
+    var right=choice===q.answer;
+    actEl('actOpts').querySelectorAll('.act-opt').forEach(function(b){
+      if(b.textContent.slice(3)===q.answer)b.classList.add('right');
+      else if(b===btn)b.classList.add('wrong');
+      b.disabled=true;
+    });
+    setTimeout(function(){
+      actEl('actCard').classList.remove('show');
+      actQuestion=null;
+    },right?650:1100);
+    if(right){
+      actStreak++;
+      var reward=window.AcmeActive.answerReward(ty.buildingLv,fee(tyCurrentFloor),
+        q.difficulty,actStreak);
+      if(window.AcmeTycoon)window.AcmeTycoon.boostStudent(uid,0.3);
+      actHearts(pos.x,pos.y,'💖');
+      if(actStreak===3||actStreak===6||actStreak===10){
+        actPulse();
+        showToast('🔥 連對 '+actStreak+'！獎金倍率升到 ×'+
+          window.AcmeActive.comboMult(actStreak)+'！');
+      }
+      actGain(reward,pos.x,pos.y,'答啱！');
+    }else{
+      actStreak=0;
+      actHearts(pos.x,pos.y,'💦');
+      popText(pos.x,pos.y,choice?'答錯…答案係 '+q.answer:'⏰ 太慢喇…答案係 '+q.answer);
+      activeRender();
+    }
+  }
+  document.addEventListener('keydown',function(e){
+    if(!actQuestion||actQuestion.done)return;
+    var n=parseInt(e.key,10);
+    if(n>=1&&n<=4){
+      var btns=actEl('actOpts').querySelectorAll('.act-opt');
+      if(btns[n-1])btns[n-1].click();
+    }
+  });
+  /* ----- 改功課 ----- */
+  function actNextPaper(){
+    actMarking.paper=window.AcmeActive.makePaper();
+    var el=actEl('actPaper');
+    el.textContent=actMarking.paper.text;
+    el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+    actEl('actMarkScore').textContent='啱 '+actMarking.correct+' · 錯 '+actMarking.wrong+
+      ' · 剩 '+ty.markPapers+' 份';
+  }
+  function actStartMarking(){
+    if(actMarking)return;
+    if(ty.markPapers===undefined){ty.markPapers=5;ty.markPaperAt=Date.now();}
+    if(ty.markPapers<1){
+      showToast('📝 未有功課要改，學生交功課要等陣（每 20 秒一份）');
+      return;
+    }
+    actMarking={correct:0,wrong:0,coins:0,ends:Date.now()+30000,paper:null,done:false};
+    actEl('actMarkEnd').style.display='none';
+    actEl('actPaper').style.display='block';
+    actEl('actJudgeRight').style.display=''; actEl('actJudgeWrong').style.display='';
+    actEl('actMark').classList.add('show');
+    actNextPaper();
+  }
+  function actJudge(saysRight){
+    if(!actMarking||actMarking.done||!actMarking.paper)return;
+    if(ty.markPapers<1){actEndMarking();return;}
+    ty.markPapers--;
+    if(ty.markPapers<10&&!ty.markPaperAt)ty.markPaperAt=Date.now();
+    var right=saysRight===actMarking.paper.isRight;
+    if(right){
+      actMarking.correct++;
+      var coin=window.AcmeActive.markingCoinPerCorrect(ty.buildingLv)+
+        Math.floor(actMarking.correct/5)*2;
+      actMarking.coins+=coin;
+      actGain(coin,50,42,'✓');
+    }else{
+      actMarking.wrong++;
+      actMarking.ends-=2000;
+      popText(50,42,'✗ 批錯咗！−2 秒');
+      activeRender();
+    }
+    if(ty.markPapers<1||Date.now()>=actMarking.ends)actEndMarking();
+    else actNextPaper();
+    saveTy();
+  }
+  function actEndMarking(){
+    if(!actMarking||actMarking.done)return;
+    actMarking.done=true;
+    var judged=actMarking.correct+actMarking.wrong;
+    var res=window.AcmeActive.markingBonus(judged,actMarking.correct);
+    if(res.bonus>0)actGain(res.bonus,50,38,'結算獎金 ');
+    if(res.repBump>0)ty.repBonus=(ty.repBonus||0)+res.repBump;
+    actEl('actPaper').style.display='none';
+    actEl('actJudgeRight').style.display='none';
+    actEl('actJudgeWrong').style.display='none';
+    var end=actEl('actMarkEnd');
+    end.style.display='block';
+    end.innerHTML='📝 改完喇！<br>啱 '+actMarking.correct+' / '+judged+
+      '（準確率 '+Math.round(res.accuracy*100)+'%）<br>今次賺咗 $'+
+      (actMarking.coins+res.bonus)+(res.repBump?' · ⭐ 聲譽上升！':'')+
+      '<br><small>功課每 20 秒再嚟一份（上限 10 份）</small>';
+    actPulse();
+    setTimeout(function(){
+      actEl('actMark').classList.remove('show');
+      actMarking=null; activeRender();
+    },2400);
+    saveTy(); renderTy();
+  }
+  actEl('actMarkBtn').addEventListener('click',actStartMarking);
+  actEl('actJudgeRight').addEventListener('click',function(){actJudge(true);});
+  actEl('actJudgeWrong').addEventListener('click',function(){actJudge(false);});
+  /* ----- 黃金學生 ----- */
+  function actSpawnGolden(){
+    if(actGolden||!window.AcmeTycoon)return;
+    var st=pickRosterStudent();
+    var ok=window.AcmeTycoon.spawnStudent(45,st,{golden:true,floor:tyCurrentFloor});
+    if(!ok){actNextGoldenAt=Date.now()+20000;return;}
+    var list=window.AcmeTycoon.listStudents();
+    var g=null; list.forEach(function(x){if(x.golden)g=x;});
+    if(!g){actNextGoldenAt=Date.now()+20000;return;}
+    actGolden={uid:g.uid,taps:0,firstTapAt:0,expires:Date.now()+25000,el:null};
+    var b=document.createElement('button');
+    b.type='button'; b.className='act-bubble golden';
+    b.textContent='🌟 黃金學生！狂撳佢 10 下！';
+    b.style.left=g.pos.x+'%'; b.style.top=g.pos.y+'%';
+    b.addEventListener('click',function(){actTapGolden();});
+    actEl('actBubbles').appendChild(b);
+    actGolden.el=b;
+    showToast('🌟 黃金學生嚟咗！8 秒內撳佢 10 下有金幣雨！');
+  }
+  function actTapGolden(){
+    if(!actGolden)return;
+    var now=Date.now();
+    if(!actGolden.firstTapAt)actGolden.firstTapAt=now;
+    actGolden.taps++;
+    var list=window.AcmeTycoon.listStudents(),g=null;
+    list.forEach(function(x){if(x.uid===actGolden.uid)g=x;});
+    var pos=g?g.pos:{x:50,y:45};
+    popText(pos.x,pos.y,'🪙 '+actGolden.taps+'/10');
+    actCoinFly(pos.x,pos.y,2);
+    if(actGolden.el)actGolden.el.textContent='🌟 '+actGolden.taps+'/10 · 快啲！';
+    if(actGolden.taps>=10){
+      var reward=window.AcmeActive.goldenReward(ty.buildingLv,fee(tyCurrentFloor));
+      if(window.AcmeTycoon){
+        window.AcmeTycoon.clearGolden(actGolden.uid);
+        window.AcmeTycoon.boostStudent(actGolden.uid,0.4);
+      }
+      if(actGolden.el)actGolden.el.remove();
+      actGolden=null;
+      actNextGoldenAt=now+(180+Math.random()*120)*1000;
+      actPulse(); actHearts(pos.x,pos.y,'🌟');
+      showToast('🌟 黃金學生大爆發！金幣雨 +$'+reward+'！');
+      actGain(reward,pos.x,pos.y,'🌟');
+    }
+  }
+  function actEndGolden(missed){
+    if(!actGolden)return;
+    if(window.AcmeTycoon)window.AcmeTycoon.clearGolden(actGolden.uid);
+    if(actGolden.el)actGolden.el.remove();
+    actGolden=null;
+    actNextGoldenAt=Date.now()+(180+Math.random()*120)*1000;
+    if(missed)showToast('🌟 黃金學生走咗喇…下次撳快啲！');
+  }
+  function activeTapStudent(pos,info){
+    if(!info)return false;
+    if(info.golden&&actGolden&&info.uid===actGolden.uid){actTapGolden();return true;}
+    if(info.handUp&&actHands[info.uid]){actOpenQuestion(info.uid);return true;}
+    return false;
+  }
+  function activeStop(){
+    Object.keys(actHands||{}).forEach(function(uid){actClearHand(uid);});
+    if(actGolden)actEndGolden(false);
+    if(actQuestion){clearInterval(actQTimer);actQuestion=null;
+      actEl('actCard').classList.remove('show');}
+    if(actMarking){actMarking=null;actEl('actMark').classList.remove('show');}
+    actEl('actHint').classList.remove('show');
+  }
+  /* ----- 主 tick：只喺經營畫面行 ----- */
+  setInterval(function(){
+    if(!tyEl.classList.contains('show'))return;
+    var now=Date.now();
+    /* 功課再生：每 20 秒一份，上限 10 */
+    if(ty.markPapers===undefined){ty.markPapers=5;ty.markPaperAt=now;}
+    if(ty.markPapers<10){
+      if(!ty.markPaperAt)ty.markPaperAt=now;
+      while(ty.markPapers<10&&now-ty.markPaperAt>=20000){
+        ty.markPapers++; ty.markPaperAt+=20000; activeRender(); saveTy();
+      }
+    }else ty.markPaperAt=now;
+    /* 改功課計時 */
+    if(actMarking&&!actMarking.done){
+      var left=Math.max(0,actMarking.ends-now);
+      actEl('actMarkTime').textContent=Math.ceil(left/1000)+'s';
+      actEl('actMarkFill').style.width=(left/300)+'%';
+      if(left<=0)actEndMarking();
+    }
+    if(actBusy())return;
+    /* 舉手泡泡跟位 + 過期 */
+    if(window.AcmeTycoon&&window.AcmeTycoon.listStudents){
+      var list=window.AcmeTycoon.listStudents(),byUid={};
+      list.forEach(function(st){byUid[st.uid]=st;});
+      Object.keys(actHands).forEach(function(uid){
+        var st=byUid[uid];
+        if(!st||st.state!=='study'||st.floor!==tyCurrentFloor||now>actHands[uid].expires){
+          actClearHand(uid); return;
+        }
+        if(actHands[uid].el){
+          actHands[uid].el.style.left=st.pos.x+'%';
+          actHands[uid].el.style.top=st.pos.y+'%';
+        }
+      });
+      if(actGolden){
+        var g=byUid[actGolden.uid];
+        if(!g)actEndGolden(false);
+        else{
+          if(actGolden.el){
+            actGolden.el.style.left=g.pos.x+'%';
+            actGolden.el.style.top=g.pos.y+'%';
+          }
+          if(actGolden.firstTapAt&&now-actGolden.firstTapAt>8000)actEndGolden(true);
+          else if(!actGolden.firstTapAt&&now>actGolden.expires)actEndGolden(true);
+        }
+      }
+      var seated=list.filter(function(st){return st.state==='study';}).length;
+      if(!actNextHandAt)actNextHandAt=now+5000;
+      if(now>=actNextHandAt){
+        actSpawnHand();
+        actNextHandAt=now+window.AcmeActive.handIntervalMs(seated)*(0.75+Math.random()*0.5);
+      }
+      if(!actNextGoldenAt)actNextGoldenAt=now+(180+Math.random()*120)*1000;
+      if(now>=actNextGoldenAt&&seated>0)actSpawnGolden();
+    }
+  },400);
+
 
   /* ---------- Firebase 登入橋（auth.js 用） ---------- */
   window.AcmeGame={
