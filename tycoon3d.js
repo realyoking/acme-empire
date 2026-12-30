@@ -4,7 +4,7 @@
 // matching the game's poster art. Drag to orbit.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { bustCanvas } from './students.js?v=0.14.0';
+import { bustCanvas } from './students.js?v=0.15.0';
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
@@ -26,6 +26,7 @@ let editCallbacks = { onLayoutChange: () => {}, onSelect: () => {}, onTapCell: (
 let gridHelper = null, selectRing = null;
 let teacherFigures = [], teacherList = [], assistantsCount = 0;
 let mrsLeeTex = null;
+let teacherTexById = {}; // real teacher sprites; procedural bust = fallback
 /* Layout grid: desk+chair footprint = 1 cell. 7 cols x 4 rows = 28 placed/floor max. */
 const GRID_X = [-4.5, -3, -1.5, 0, 1.5, 3, 4.5];
 const GRID_Z = [-1.7, 0, 1.7, 3.4];
@@ -614,6 +615,12 @@ async function init() {
   }
   mrsLeeTex = await texLoader.loadAsync('assets/char-mrslee.webp').catch(() => null);
   if (mrsLeeTex) mrsLeeTex.colorSpace = THREE.SRGBColorSpace;
+  teacherTexById = { billy: billyTexGlobal, mrslee: mrsLeeTex };
+  for (const [id, src] of [['windson', 'assets/char-windson.webp'],
+                           ['zhou', 'assets/char-chow.webp']]) {
+    const t = await texLoader.loadAsync(src).catch(() => null);
+    if (t) { t.colorSpace = THREE.SRGBColorSpace; teacherTexById[id] = t; }
+  }
   buildRoom();
   buildFurniture();
   buildEditHelpers();
@@ -807,9 +814,9 @@ function nameplateTexture(text, bg) {
 }
 function teacherFigure(t, x) {
   const g = new THREE.Group();
-  let tex = null;
-  if (t.id === 'mrslee') tex = mrsLeeTex;
-  if (t.id === 'billy') tex = billyTexGlobal;
+  let tex = teacherTexById[t.id] || null;
+  if (t.id === 'mrslee' && !tex) tex = mrsLeeTex;
+  if (t.id === 'billy' && !tex) tex = billyTexGlobal;
   if (!tex) {
     const fake = { id: t.seed || 901, expr: t.expr || 'happy', hair: t.hair || 'short',
       accessory: t.accessory || 'none', rarity: 'rare' };
