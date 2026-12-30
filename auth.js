@@ -47,6 +47,32 @@ export function chooseSave(local, localHasSave, cloud) {
   return ce >= le ? { source: 'cloud', save: cloud } : { source: 'local', save: local };
 }
 
+// ---------- 帳號存檔分離 (v0.14.1) ----------
+// 本地主存檔 acme-tycoon 用 acme-save-owner 標明屬於邊個帳號，
+// 每個帳號另有 acme-tycoon:<username> 本地 cache，同一部機切換帳號唔撈亂。
+export function normalizeOwner(raw) {
+  return String(raw == null ? '' : raw).trim().toLowerCase();
+}
+export function saveCacheKey(username) {
+  return 'acme-tycoon:' + normalizeOwner(username);
+}
+// owner 無 tag = 登入系統之前嘅舊存檔（第一次登入遷移）；
+// match = 同一人；different = 另一個帳號嘅存檔，絕對唔可以俾新帳號繼承。
+export function saveOwnership(owner, username) {
+  const o = normalizeOwner(owner), u = normalizeOwner(username);
+  if (!o) return 'legacy';
+  if (!u) return 'unknown';
+  return o === u ? 'match' : 'different';
+}
+// 決定邊份本地存檔可以俾呢個帳號用：
+// legacy/match 用主存檔；different 只可以用自己嘅 per-account cache（冇就 null = 全新）。
+export function localCandidateFor(owner, username, currentSave, currentHasSave, cacheSave) {
+  const kind = saveOwnership(owner, username);
+  if (kind === 'different')
+    return { kind, save: cacheSave || null, hasSave: !!cacheSave };
+  return { kind, save: currentSave || null, hasSave: !!currentHasSave };
+}
+
 export function authErrorText(code) {
   switch (code) {
     case 'auth/email-already-in-use': return '呢個用戶名已經有人用咗，換個啦';
@@ -99,63 +125,125 @@ function updateAccountUI() {
   if (btn) btn.style.display = state.user ? 'block' : 'none';
 }
 
+/* 本地存檔 owner / per-account cache */
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function readSaveKey(k) {
+  try { const v = JSON.parse(lsGet(k) || 'null'); return (v && typeof v === 'object') ? v : null; }
+  catch (e) { return null; }
+}
+function persistLocalFor(username, save) {
+  if (!username || !save) return;
+  const json = JSON.stringify(save);
+  lsSet('acme-tycoon', json);
+  lsSet(saveCacheKey(username), json);
+  lsSet('acme-save-owner', normalizeOwner(username));
+}
+// 切換帳號前：將而家主存檔收返入佢主人嘅 cache，唔好俾下一個帳號掂到
+function stashCurrentSave(owner) {
+  const g = game(); if (!g || !owner) return;
+  if (g.hasSave()) lsSet(saveCacheKey(owner), JSON.stringify(g.getSave()));
+}
+
 /* 雲端存檔 */
 async function cloudLoadAndMerge(user) {
   const g = game(); if (!g) return;
   const { ref, get } = state.fb.dbFns;
-  let snap = null;
+  let snap = null, fetchFailed = false;
   try {
     snap = await Promise.race([
       get(ref(state.fb.db, 'acmeUsers/' + user.uid)),
       new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000)),
     ]);
-  } catch (e) {
-    state.offline = true;
-    toast('📴 離線模式：用本地存檔，上返網會自動同步');
-    return;
-  }
-  const data = snap && snap.exists() ? snap.val() : null;
+  } catch (e) { fetchFailed = true; }
+  const data = !fetchFailed && snap && snap.exists() ? snap.val() : null;
   if (data && data.username) {
     state.username = data.username;
-    try { localStorage.setItem('acme-account-name', state.username); } catch (e) {}
+    lsSet('acme-account-name', state.username);
   }
+  const username = state.username;
+  const owner = lsGet('acme-save-owner') || '';
+  const kind = saveOwnership(owner, username);
+
+  if (fetchFailed) {
+    // 離線都要分帳號：唔係自己嘅主存檔就載入自己 cache / 全新，唔繼承人哋進度
+    state.offline = true;
+    if (kind === 'different') {
+      stashCurrentSave(owner);
+      const cache = readSaveKey(saveCacheKey(username));
+      if (cache) g.applySave(cache); else if (g.freshSave) g.freshSave();
+      persistLocalFor(username, g.getSave());
+    } else if (kind === 'legacy' && username) {
+      persistLocalFor(username, g.getSave());
+    }
+    toast('📴 離線模式：用本地存檔，上返網會自動同步');
+    updateAccountUI();
+    return;
+  }
+
   const cloudSave = data && data.save ? data.save : null;
-  const local = g.getSave(), had = g.hasSave();
+  let local, had;
+  if (kind === 'different') {
+    stashCurrentSave(owner);
+    const cand = localCandidateFor(owner, username, null, false,
+      readSaveKey(saveCacheKey(username)));
+    local = cand.save; had = cand.hasSave;
+  } else {
+    const cand = localCandidateFor(owner, username, g.getSave(), g.hasSave(), null);
+    local = cand.save; had = cand.hasSave;
+  }
   const pick = chooseSave(local, had, cloudSave);
   if (pick.source === 'cloud') {
     g.applySave(pick.save);
-    toast('☁️ 已載入雲端存檔（' + state.username + '）');
-  } else {
-    await cloudPush(local, true);
+    toast('☁️ 已載入雲端存檔（' + username + '）');
+  } else if (had && local) {
+    g.applySave(local);
+    await cloudPush(local, user.uid);
     if (cloudSave) toast('☁️ 本地進度較高，已上傳做雲端存檔');
-    else if (had) toast('☁️ 本地存檔已搬上雲，換機都玩得返');
+    else toast(kind === 'legacy'
+      ? '☁️ 本地存檔已搬上雲，換機都玩得返'
+      : '☁️ 本地存檔已同步上雲');
+  } else {
+    // 新帳號（或呢個帳號冇任何存檔）：全新開始，唔繼承上一個帳號
+    if (g.freshSave) g.freshSave();
+    await cloudPush(g.getSave(), user.uid);
+    toast('🎓 歡迎新校長 ' + username + '，由零開始起你嘅補習社！');
   }
+  persistLocalFor(username, g.getSave());
   updateAccountUI();
 }
 
-async function cloudPush(save, immediate) {
+async function cloudPush(save, expectedUid) {
   if (!state.user || !state.fb) return;
+  // 防切換帳號競態：排隊嗰陣係 A 帳號，唔可以寫入 B 帳號
+  if (expectedUid && state.user.uid !== expectedUid) return;
+  const uid = state.user.uid, username = state.username;
+  const payload = save || (game() && game().getSave()) || {};
+  persistLocalFor(username, payload);
   const { ref, set } = state.fb.dbFns;
   try {
-    await set(ref(state.fb.db, 'acmeUsers/' + state.user.uid), {
-      username: state.username || '',
-      save: save || (game() && game().getSave()) || {},
+    await set(ref(state.fb.db, 'acmeUsers/' + uid), {
+      username: username || '',
+      save: payload,
       updatedAt: Date.now(),
     });
-    state.offline = false;
+    if (state.user && state.user.uid === uid) state.offline = false;
   } catch (e) {
-    state.offline = true; // 靜默：本地存檔照行，上網再 sync
+    if (state.user && state.user.uid === uid) state.offline = true;
   }
 }
 
 // saveTy() 每次改存檔都叫呢個；2 秒 debounce 先上雲
 function queueCloudSync(save) {
   if (!state.user || !state.fb) return;
-  state.pendingSave = save;
+  const uid = state.user.uid, username = state.username;
+  // 即刻寫自己 cache + owner tag；上雲就 debounce
+  persistLocalFor(username, save);
+  state.pendingSave = { save, uid };
   clearTimeout(state.syncTimer);
   state.syncTimer = setTimeout(() => {
-    const s = state.pendingSave; state.pendingSave = null;
-    cloudPush(s);
+    const p = state.pendingSave; state.pendingSave = null;
+    if (p) cloudPush(p.save, p.uid);
   }, 2000);
 }
 
@@ -223,6 +311,12 @@ async function init() {
   });
   const logout = el('logoutBtn');
   if (logout) logout.addEventListener('click', async () => {
+    // 登出保留 per-account cache + owner tag，下一個帳號唔會繼承呢份存檔
+    clearTimeout(state.syncTimer); state.pendingSave = null;
+    if (state.username) {
+      const g0 = game();
+      if (g0) persistLocalFor(state.username, g0.getSave());
+    }
     try { await state.fb.authFns.signOut(state.fb.auth); } catch (e) {}
     state.user = null; state.username = ''; state.entered = false;
     try { localStorage.removeItem('acme-account-name'); } catch (e) {}
