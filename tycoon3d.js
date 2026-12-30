@@ -601,7 +601,7 @@ async function init() {
     scene.add(teacherSprite);
   }
 
-  const billyTex = await texLoader.loadAsync('assets/char-billy.webp').catch(() => null);
+  const billyTex = await texLoader.loadAsync('assets/char-billy.webp?v=0.16.1').catch(() => null);
   billyTexGlobal = billyTex;
   if (billyTex) {
     billyTex.colorSpace = THREE.SRGBColorSpace;
@@ -617,7 +617,7 @@ async function init() {
   mrsLeeTex = await texLoader.loadAsync('assets/char-mrslee.webp').catch(() => null);
   if (mrsLeeTex) mrsLeeTex.colorSpace = THREE.SRGBColorSpace;
   teacherTexById = { billy: billyTexGlobal, mrslee: mrsLeeTex };
-  for (const [id, src] of [['windson', 'assets/char-windson.webp?v=0.15.1'],
+  for (const [id, src] of [['windson', 'assets/char-windson.webp?v=0.16.1'],
                            ['zhou', 'assets/char-chow.webp']]) {
     const t = await texLoader.loadAsync(src).catch(() => null);
     if (t) { t.colorSpace = THREE.SRGBColorSpace; teacherTexById[id] = t; }
