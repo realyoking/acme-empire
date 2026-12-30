@@ -607,6 +607,8 @@
   .book-tab[data-tab="weapons"]{background:#ff9db1}
   .book-tab[data-tab="staff"]{background:#a5d8ff}
   .book-tab[data-tab="roster"]{background:#d0bfff}
+  .book-tab[data-tab="modes"]{background:#ffc078}
+  .book-tabs .book-tab{font-size:13px}
   /* staff management cards v0.14.0 */
   .staff-payroll{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(255,228,94,.55);
     border:2.5px dashed #1c2340;border-radius:14px;padding:10px 12px;font-weight:900;font-size:14px}
@@ -676,6 +678,16 @@
   .book-sheet #tyShop .ty-btn small{font-size:16px;color:#d62839;font-weight:900;margin-top:5px}
   .book-sheet .ty-btn.cant{filter:grayscale(.5) brightness(.85) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
   .book-sheet .ty-btn.owned{filter:grayscale(.35) brightness(.92) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
+  /* v0.17.0 玩法模式 */
+  .mode-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .mode-card{border:3px solid #1c2340;border-radius:16px;padding:14px 12px;background:rgba(255,255,255,.8);
+    box-shadow:3px 3px 0 rgba(28,35,64,.7);font-family:inherit;color:#1c2340;text-align:left;cursor:pointer;width:100%}
+  .mode-card b{font-size:16px;display:block}
+  .mode-card small{font-size:12px;color:#5a6a8a;font-weight:800;line-height:1.5;display:block;margin-top:4px}
+  .mode-card .st{font-size:13px;font-weight:900;color:#d62839;margin-top:6px;display:block}
+  .mode-card.on{background:#ffe45e;outline:3px solid #1f9d4d;outline-offset:-3px}
+  .mode-card:disabled{opacity:.55;cursor:default}
+  #modeHud{font-size:12px;font-weight:900;color:#ffe45e;text-align:center;margin-top:3px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
   /* ---------- 補習街 v0.11.0：賺夠 $500 解鎖，唔係 Home 模式選擇 ---------- */
   #tyStreet{margin-left:auto;height:42px;padding:0 16px;border-radius:999px;border:2.5px dashed #1c2340;
     background:#7ee787;color:#1c2340;font-weight:900;font-size:15px;cursor:pointer;
@@ -927,7 +939,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.16.1</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.17.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -966,6 +978,7 @@
     <p id="tyGoalText">目標：累積賺 $500，解鎖補習街 + 挑戰 Billy Au！</p>
     <div class="ty-goal-bar"><div id="tyGoalFill"></div></div>
     <p id="actStat"></p>
+    <p id="modeHud"></p>
     <p id="tyFloorInfo">🏢 Lv1 破舊細課室 · 地下綜合課室 · 本層 8 位 · 全棟 8 位</p>
   </div>
   <div id="tyLift" aria-label="樓層電梯">
@@ -982,6 +995,7 @@
         <button class="book-tab" data-tab="staff">員工</button>
         <button class="book-tab" data-tab="weapons">武器</button>
         <button class="book-tab" data-tab="roster">圖鑑</button>
+        <button class="book-tab" data-tab="modes">玩法</button>
       </div>
       <div class="book-sheet">
         <div class="book-page on" id="bookPage-shop">
@@ -1013,6 +1027,9 @@
             <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
           </div>
           <p class="book-sub">功課表嚟㗎，做完老師俾獎金，幫你儲錢請 Billy。</p>
+          <h3 class="book-h">📅 每日任務（每日更新）</h3>
+          <div class="weapon-grid" id="tyDaily"></div>
+          <h3 class="book-h">🏆 成就任務</h3>
           <div class="weapon-grid" id="tyMissions"></div>
         </div>
         <div class="book-page" id="bookPage-roster">
@@ -1023,6 +1040,22 @@
           </div>
           <p class="book-sub">100 個唔同嘅學生：普通、優秀、稀有、傳說，仲有一個神秘轉校生。教完佢哋就有機會入學收藏，大廈越高越易遇到稀有學生。</p>
           <div id="tyRoster"></div>
+        </div>
+        <div class="book-page" id="bookPage-modes">
+          <div class="book-head">
+            <span class="book-stamp">玩法</span>
+            <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyModesCoins">0</span></span>
+            <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
+          </div>
+          <p class="book-sub">唔同玩法，唔同賺法：定價、夜間班、考試日，全部有取捨，揀啱你間補習社嘅打法。</p>
+          <h3 class="book-h">💰 學費定價</h3>
+          <div class="mode-grid" id="modePricing"></div>
+          <h3 class="book-h">🌙 夜間班</h3>
+          <div class="mode-grid" id="modeNight"></div>
+          <h3 class="book-h">📚 考試日</h3>
+          <div class="mode-grid" id="modeExam"></div>
+          <h3 class="book-h">📅 每日任務</h3>
+          <div class="weapon-grid" id="tyDaily2"></div>
         </div>
         <div class="book-page" id="bookPage-weapons">
           <div class="book-head">
@@ -1066,7 +1099,7 @@
     <button class="ty-btn" id="tyHomework"><img src="assets/icon-homework.webp" alt=""><b>派功課</b><small>全班加速</small></button>
     <button class="ty-btn" id="tyQuiz"><img src="assets/icon-quiz.webp" alt=""><b>開小測</b><small>答啱有獎金</small></button>
     <button class="ty-btn" id="tyRecruit"><img src="assets/icon-recruit.webp" alt=""><b>招生日</b><small id="tyRecruitInfo">即刻嚟一班學生</small></button>
-    <button class="ty-btn" id="tyBook"><span id="tyBookBadge"></span><img src="assets/icon-book.webp" alt=""><b>校簿</b><small>商店 · 員工 · 武器</small></button>
+    <button class="ty-btn" id="tyBook"><span id="tyBookBadge"></span><img src="assets/icon-book.webp" alt=""><b>校簿</b><small>商店 · 玩法 · 員工</small></button>
     <button class="ty-btn" id="tyBoss"><img src="assets/icon-boss.webp" alt=""><b id="tyBossName">挑戰 Billy</b><small id="tyBossInfo">賺夠 $500 解鎖</small></button>
     <button class="ty-btn" id="tyFix"><img src="assets/icon-fix.webp" alt=""><b>維修</b><small id="tyFixInfo">一切正常</small></button>
     <button class="ty-btn" id="tyLayout"><span style="font-size:30px;line-height:1">🪑</span><b>佈置</b><small>自己擺枱櫈</small></button>
@@ -1215,10 +1248,11 @@
 })();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="active-core.js?v=0.16.0"></script>
+<script src="active-core.js?v=0.17.0"></script>
+<script src="expansion-core.js?v=0.17.0"></script>
 <script type="module" src="students.js?v=0.16.0"></script>
-<script type="module" src="tycoon3d.js?v=0.16.1"></script>
-<script type="module" src="boss3d.js?v=0.16.1"></script>
+<script type="module" src="tycoon3d.js?v=0.17.0"></script>
+<script type="module" src="boss3d.js?v=0.17.0"></script>
 <script type="module" src="street.js?v=0.16.0"></script>
 <script type="module" src="auth.js?v=0.16.0"></script>
 <script>
@@ -1470,6 +1504,8 @@
   if(!Array.isArray(ty.studentsCollected))ty.studentsCollected=[];
   if(!ty.items)ty.items={};
   ty.buildingLv=Math.min(15,Math.max(1,ty.buildingLv||1));
+  ty.board=window.AcmeModes.clampBoard(ty.board); ty.flyer=window.AcmeModes.clampFlyer(ty.flyer);
+  if(!ty.pricing)ty.pricing='normal'; ty.nightClass=!!ty.nightClass;
   if(!ty.itemLv){ty.itemLv={};Object.keys(ty.items).forEach(function(k){if(ty.items[k])ty.itemLv[k]=1;});}
   function lv(id){return ty.itemLv[id]||0;}
   function upCost(base,id){var l=lv(id);return l>=10?null:Math.round(base*Math.pow(1.9,l)/10)*10;}
@@ -1481,8 +1517,8 @@
       tyShop=document.getElementById('tyShop'), tyEvent=document.getElementById('tyEvent');
   var tyTimer=null, eventTimer=null, brokenDesk=-1, homeworkCd=0, quizCd=0, tyCurrentFloor=0,
       sessionEarnedStart=null, storyCooldownUntil=0;
-  function boardCost(){return 400*ty.board;}
-  function flyerCost(){return 250*(ty.flyer+1);}
+  function boardCost(){return window.AcmeModes.boardCost(ty.board);}
+  function flyerShopCost(){return window.AcmeModes.flyerCost(ty.flyer);}
   function itemCount(){return Object.keys(ty.items).filter(function(k){return ty.items[k];}).length;}
   /* 大廈 15 級（2026-12-30 用戶批准設計圖）：容量/價錢跟圖，floors/color 俾 street.js 起樓 */
   var BUILDINGS=[
@@ -1524,6 +1560,10 @@
   function seatCost(){return 120+(ty.seatsOwned||0)*40;}
   function normalizeTy(){
     ty.buildingLv=Math.min(15,Math.max(1,ty.buildingLv||1));
+    ty.board=window.AcmeModes.clampBoard(ty.board); ty.flyer=window.AcmeModes.clampFlyer(ty.flyer);
+    if(!ty.pricing||!window.AcmeModes.PRICING[ty.pricing])ty.pricing='normal';
+    ty.nightClass=!!ty.nightClass;
+    Object.keys(ty.itemLv||{}).forEach(function(k){ty.itemLv[k]=Math.min(10,Math.max(0,ty.itemLv[k]||0));});
     if(!ty.teachers||typeof ty.teachers!=='object')ty.teachers={};
     // v0.14.0: all named teachers hireable multiple times -> counts (true -> 1)
     ['windson','zhou','mrslee'].forEach(function(id){
@@ -1562,8 +1602,8 @@
      expr:'focused',hair:'fringe',accessory:'glasses',img:'assets/char-billy.webp?v=0.16.1',
      gate:function(){return ty.earned>=500;},gateText:'累積賺夠 $500',
      gateProgress:function(){return '$'+Math.min(ty.earned,500)+'/$500';},
-     hp:300,throwDmg:10,rageDmg:13,moveSpeed:3.1,rageSpeed:4.6,throwMs:2100,rageThrowMs:1300,
-     reward:800,rematchReward:300,boardTitle:'BILLY AU',boardSub:'如是者 · 掙扎 · 罰抄三次',
+     hp:1200,throwDmg:16,rageDmg:22,moveSpeed:4.2,rageSpeed:6.0,throwMs:1500,rageThrowMs:950,
+     reward:2400,rematchReward:900,boardTitle:'BILLY AU',boardSub:'如是者 · 掙扎 · 罰抄三次',
      boardFoot:'SSS · SAS · ASA · 先除後乘',
      lines:['如是者！','掙扎啦！','罰抄三次！','先除後乘！','證明俾我睇！']},
     {id:'windson',name:'WindSon 風的兒子',short:'WindSon',icon:'🧪',subject:'科學',price:18000,
@@ -1571,8 +1611,8 @@
      expr:'happy',hair:'messy',accessory:'glasses',img:'assets/char-windson.webp?v=0.16.1',
      gate:function(){return ty.earned>=3000;},gateText:'累積賺夠 $3,000',
      gateProgress:function(){return '$'+Math.min(ty.earned,3000)+'/$3,000';},
-     hp:420,throwDmg:12,rageDmg:15,moveSpeed:3.6,rageSpeed:5.0,throwMs:1900,rageThrowMs:1150,
-     reward:1500,rematchReward:600,boardTitle:'WINDSON',boardSub:'風的兒子 · Bio + Phy + Chem',
+     hp:1800,throwDmg:18,rageDmg:25,moveSpeed:4.6,rageSpeed:6.4,throwMs:1350,rageThrowMs:850,
+     reward:4500,rematchReward:1800,boardTitle:'WINDSON',boardSub:'風的兒子 · Bio + Phy + Chem',
      boardFoot:'H₂O · F = ma · 光合作用',
      lines:['Chill 啲啦～','做實驗囉！','風嚟喇！','唔使咁緊張嘅','科學精神！']},
     {id:'zhou',name:'周老師',icon:'📖',short:'周老師',subject:'中文',price:25000,
@@ -1580,8 +1620,8 @@
      expr:'focused',hair:'long',accessory:'none',img:'assets/char-chow.webp',
      gate:function(){return ty.buildingLv>=3;},gateText:'大廈升到 Lv3',
      gateProgress:function(){return '大廈 Lv'+ty.buildingLv+'/3';},
-     hp:560,throwDmg:15,rageDmg:18,moveSpeed:3.3,rageSpeed:4.8,throwMs:1750,rageThrowMs:1050,
-     reward:2500,rematchReward:900,boardTitle:'周老師',boardSub:'你唔在乎你嘅成績，我都在乎我嘅聲譽',
+     hp:2500,throwDmg:21,rageDmg:29,moveSpeed:4.4,rageSpeed:6.2,throwMs:1250,rageThrowMs:780,
+     reward:7500,rematchReward:2700,boardTitle:'周老師',boardSub:'你唔在乎你嘅成績，我都在乎我嘅聲譽',
      boardFoot:'留人堂 · 自大 · 去馬鞍山轉爆旋陀螺',
      lines:['你唔在乎你嘅成績，我都在乎我嘅聲譽！','自大！','留人堂！','去馬鞍山轉爆旋陀螺啦！','企好！']},
     {id:'mrslee',name:'Mrs Lee',short:'Mrs Lee',icon:'👩‍🏫',subject:'數學',price:40000,
@@ -1589,8 +1629,8 @@
      expr:'confident',hair:'bob',accessory:'none',img:'assets/char-mrslee.webp',
      gate:function(){return ty.buildingLv>=5;},gateText:'大廈升到 Lv5',
      gateProgress:function(){return '大廈 Lv'+ty.buildingLv+'/5';},
-     hp:750,throwDmg:18,rageDmg:22,moveSpeed:3.5,rageSpeed:5.2,throwMs:1600,rageThrowMs:950,
-     reward:4000,rematchReward:1200,boardTitle:'MRS LEE',boardSub:'數學測驗 · 0 分嘅回憶',
+     hp:3400,throwDmg:24,rageDmg:34,moveSpeed:4.8,rageSpeed:6.8,throwMs:1150,rageThrowMs:700,
+     reward:12000,rematchReward:3600,boardTitle:'MRS LEE',boardSub:'數學測驗 · 0 分嘅回憶',
      boardFoot:'先除後乘 · 一步一步嚟',
      lines:['0 分！','企住！','你溫咗書未？','測驗卷嚟喇！','唔好走！']},
     {id:'assistant',name:'助教',short:'助教',icon:'🧑‍🏫',subject:'綜合',price:800,
@@ -1695,12 +1735,15 @@
     return (ty.staff||[]).filter(function(s){
       return s.type==='assistant'&&!s.resting&&!s.striking;}).length;
   }
+  function modeState(){return {pricing:ty.pricing,nightClass:ty.nightClass,examUntil:ty.examUntil||0};}
   function fee(floor){var buff=(ty.feeBuffUntil&&Date.now()<ty.feeBuffUntil)?(ty.feeBuffMult||1):1;
-    return Math.round(buff*(25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.mysteryCoin?15:0)+staffBonus(floor).fee));}
+    var mm=window.AcmeModes.modeMults(modeState());
+    return Math.round(buff*mm.fee*(25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+lv('smartboard')*10+lv('notes')*4+lv('drink')*3+(ty.mysteryCoin?15:0)+staffBonus(floor).fee));}
   function studySecs(floor){var sb=(ty.studyBuffUntil&&Date.now()<ty.studyBuffUntil)?0.75:1;
-    return Math.max(2.2,sb*Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-staffBonus(floor).study));}
+    return Math.max(2.2,sb*Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-lv('soundproof')*0.25-lv('notes')*0.12-staffBonus(floor).study));}
   function spawnMs(){var sb=(ty.spawnBuffUntil&&Date.now()<ty.spawnBuffUntil)?0.6:1;
-    return Math.max(800,sb*Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120-workingAssistants()*60));}
+    var mm=window.AcmeModes.modeMults(modeState());
+    return Math.max(800,sb*mm.spawn*Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120-lv('bus')*180-lv('billboard')*160-workingAssistants()*60));}
   /* payroll every 60s while in tycoon */
   function processPayroll(){
     var total=totalPayroll();
@@ -1711,7 +1754,7 @@
     var short=total-paid;
     ty.staff.forEach(function(inst){
       if(inst.resting)inst.mood=Math.min(100,inst.mood+12);
-      else inst.mood+=(inst.salaryPct-100)*0.08-3;
+      else inst.mood+=(inst.salaryPct-100)*0.08-3-(ty.nightClass?window.AcmeModes.NIGHT.moodDrain:0);
       if(short>0)inst.mood-=15;
       inst.mood=Math.max(0,Math.min(100,inst.mood));
       if(inst.mood<=0)inst.striking=true;
@@ -1734,7 +1777,7 @@
       processPayroll();
   },1000);
   normalizeStaff();
-  function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15+(ty.repBonus||0));}
+  function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15+lv('scholarship')*0.06+(ty.repBonus||0));}
   function saveTy(){hadSave=true;try{var json=JSON.stringify(ty);
       localStorage.setItem('acme-tycoon',json);
       var owner=localStorage.getItem('acme-save-owner');
@@ -1761,9 +1804,9 @@
      cost:function(){return ty.seatsOwned>=building().cap?null:seatCost();},
      buy:function(){buySeat();}},
     {id:'board',icon:'📋',name:'升級黑板',fx:'學費 +$20',lvl:function(){return ty.board;},
-     cost:boardCost,buy:function(){ty.board++;window.AcmeTycoon.setBoardLevel(ty.board);}},
+     cost:boardCost,buy:function(){ty.board=Math.min(10,ty.board+1);window.AcmeTycoon.setBoardLevel(ty.board);}},
     {id:'flyer',icon:'🪧',name:'升級宣傳海報',fx:'學生嚟快啲',lvl:function(){return ty.flyer;},
-     cost:flyerCost,buy:function(){ty.flyer++;window.AcmeTycoon.setFlyer(ty.flyer);armSpawner();}},
+     cost:flyerShopCost,buy:function(){ty.flyer=Math.min(10,ty.flyer+1);window.AcmeTycoon.setFlyer(ty.flyer);armSpawner();}},
     {id:'ac',icon:'❄️',name:'冷氣機',fx:'溫書快啲',lvl:function(){return lv('ac');},
      cost:function(){return upCost(1800,'ac');},buy:function(){upgradeItem('ac');}},
     {id:'computer',icon:'💻',name:'老師電腦',fx:'溫書快啲',lvl:function(){return lv('computer');},
@@ -1783,7 +1826,23 @@
     {id:'mascot',icon:'🧸',name:'熊仔吉祥物',fx:'學費 +$6 · 招生',lvl:function(){return lv('mascot');},
      cost:function(){return upCost(2500,'mascot');},buy:function(){upgradeItem('mascot');armSpawner();}},
     {id:'snack',icon:'🍪',name:'小食部',fx:'學生俾多啲',lvl:function(){return lv('snack');},
-     cost:function(){return upCost(1600,'snack');},buy:function(){upgradeItem('snack');}}
+     cost:function(){return upCost(1600,'snack');},buy:function(){upgradeItem('snack');}},
+    {id:'printer',icon:'🖨️',name:'影印機',fx:'改功課每份 +$2',lvl:function(){return lv('printer');},
+     cost:function(){return upCost(1400,'printer');},buy:function(){upgradeItem('printer');}},
+    {id:'smartboard',icon:'🖥️',name:'智能白板',fx:'學費 +$10',lvl:function(){return lv('smartboard');},
+     cost:function(){return upCost(2800,'smartboard');},buy:function(){upgradeItem('smartboard');}},
+    {id:'soundproof',icon:'🔇',name:'隔音牆',fx:'專心啲，溫書快啲',lvl:function(){return lv('soundproof');},
+     cost:function(){return upCost(1700,'soundproof');},buy:function(){upgradeItem('soundproof');}},
+    {id:'bus',icon:'🚌',name:'校車接送',fx:'學生嚟快啲',lvl:function(){return lv('bus');},
+     cost:function(){return upCost(3200,'bus');},buy:function(){upgradeItem('bus');armSpawner();}},
+    {id:'billboard',icon:'💡',name:'廣告燈箱',fx:'招生快啲',lvl:function(){return lv('billboard');},
+     cost:function(){return upCost(2600,'billboard');},buy:function(){upgradeItem('billboard');armSpawner();}},
+    {id:'scholarship',icon:'🎓',name:'獎學金基金',fx:'聲譽升 · 考試日獎金多啲',lvl:function(){return lv('scholarship');},
+     cost:function(){return upCost(3000,'scholarship');},buy:function(){upgradeItem('scholarship');}},
+    {id:'drink',icon:'🥤',name:'飲品機',fx:'學費 +$3',lvl:function(){return lv('drink');},
+     cost:function(){return upCost(900,'drink');},buy:function(){upgradeItem('drink');}},
+    {id:'notes',icon:'📒',name:'補習筆記庫',fx:'學費 +$4 · 溫書快少少',lvl:function(){return lv('notes');},
+     cost:function(){return upCost(2000,'notes');},buy:function(){upgradeItem('notes');}}
   ];
   function renderShop(){
     tyShop.innerHTML='';
@@ -1868,7 +1927,7 @@
     else{tyStreetBtn.disabled=true;tyStreetBtn.classList.add('locked');
       tyStreetBtn.textContent='🔒 補習街 $'+Math.min(ty.earned,500)+'/$500';}
     var readyMissions=MISSIONS.filter(function(m){
-      return !ty.missionsDone[m.id]&&m.target()>=m.goal;}).length;
+      return !ty.missionsDone[m.id]&&m.target()>=m.goal;}).length+dailyClaimable();
     var badge=document.getElementById('tyBookBadge');
     if(badge){badge.textContent=readyMissions;badge.style.display=readyMissions>0?'grid':'none';}
     var nb=nextBoss();
@@ -1879,7 +1938,7 @@
     document.getElementById('tyBoss').classList.toggle('cant',!!nb&&!nb.gate());
     document.getElementById('tyFixInfo').textContent=
       brokenDesk>=0?'有張枱壞咗！$120':'一切正常';
-    renderShop(); renderStaff(); renderMissions(); activeRender();
+    renderShop(); renderStaff(); renderMissions(); activeRender(); renderModeHud();
     saveTy(); refreshContinue(); maybeScheduleStreetUnlock(1100);
   }
   function popText(x,y,text){
@@ -1935,10 +1994,26 @@
         '<br><button id="evOk">多謝！</button>');
       document.getElementById('evOk').addEventListener('click',hideEvent);
       renderTy(); checkStory();
-    }else if(roll<0.86){
+    }else if(roll<0.80){
       showEvent('🤒 <b>有學生病咗請假</b><br>今日少咗啲學生，不過派功課可以追返進度。'+
         '<br><button id="evOk">知道喇</button>');
       document.getElementById('evOk').addEventListener('click',hideEvent);
+    }else if(roll<0.87){
+      showEvent('📰 <b>地區報紙想採訪你！</b><br>記者話想寫你間補習社，俾唔俾佢入嚟影相？'+
+        '<br><button id="evA">俾佢採訪（聲譽升）</button><button class="ghost" id="evB">低調啲，唔使喇</button>');
+      document.getElementById('evA').addEventListener('click',function(){
+        ty.repBonus=(ty.repBonus||0)+0.25; ty.spawnBuffUntil=Date.now()+300000;
+        hideEvent(); renderTy(); showToast('📰 上咗報紙！聲譽上升，5 分鐘招生快啲');});
+      document.getElementById('evB').addEventListener('click',function(){
+        hideEvent(); showToast('🤫 低調經營，冇事發生');});
+    }else if(roll<0.94){
+      showEvent('🎁 <b>文具店大減價！</b><br>老闆話俾 $150 就有一箱文具，學生用咗溫書快啲。'+
+        '<br><button id="evA">買！$150</button><button class="ghost" id="evB">唔買</button>');
+      document.getElementById('evA').addEventListener('click',function(){
+        if(ty.coins<150){hideEvent();showToast('金幣唔夠 $150，買唔到');return;}
+        ty.coins-=150; ty.studyBuffUntil=Date.now()+600000;
+        hideEvent(); renderTy(); showToast('🎁 新文具到！10 分鐘全班溫書快 25%');});
+      document.getElementById('evB').addEventListener('click',hideEvent);
     }else{
       var n=window.AcmeTycoon?window.AcmeTycoon.boostAll(0.25):0;
       showEvent('🔥 <b>全班突然好專心！</b><br>'+(n?n+' 個學生':'學生')+'溫書進度大躍進！'+
@@ -2194,7 +2269,7 @@
     document.getElementById('tyMarketCoins').textContent=ty.coins;
     document.getElementById('tyMissionCoins').textContent=ty.coins;
     document.getElementById('tyStaffCoins').textContent=ty.coins;
-    renderShop(); renderStaff(); renderMissions(); renderWeaponShop(); renderRoster();
+    renderShop(); renderStaff(); renderMissions(); renderWeaponShop(); renderRoster(); renderModes();
     tyBookTab.classList.add('show'); tyBookTab.setAttribute('aria-hidden','false');
   }
   function closeBook(){
@@ -2267,7 +2342,7 @@
     {who:'billy',enter:'left',img:'assets/char-billy-glasses.webp?v=0.16.1',text:'如是者……你贏咗。0 分嗰個學生，已經唔同晒。'},
     {who:'student',text:'Billy……多謝你一直迫我掙扎。'},
     {who:'billy',img:'assets/char-billy-write.webp?v=0.16.1',text:'記住，先除後乘，一步一步嚟。下一個等你嘅，係 Mrs Lee。'},
-    {who:'narrator',text:'打贏 Billy Au！獎勵 $800，獎盃櫃多咗一座金盃。'},
+    {who:'narrator',text:'打贏 Billy Au！獎勵 $2,400，獎盃櫃多咗一座金盃。'},
     {who:'student',img:'assets/char-student-idea.webp',text:'補習社帝國，繼續擴張！',end:true}
   ];
   var BOSS_LOSE=[
@@ -2387,6 +2462,11 @@
             }
             if(h.bossThrow&&Math.random()<0.5)
               bossSay(t.short+'：'+t.lines[Math.floor(Math.random()*t.lines.length)]);
+            if(h.phase){
+              document.getElementById('bossPhase').textContent=h.phase;
+              bossSay(t.short+'：'+t.lines[1]);
+            }
+            if(h.telegraph)bossSay(h.telegraph);
             if(h.rage){
               document.getElementById('bossPhase').textContent='🔥 掙扎模式';
               bossSay(t.short+'：'+t.lines[1]);
@@ -2994,6 +3074,118 @@
     if(ev[3])choice(ev[3][0],true,ev[3][1]);
     ov.classList.add('show');ov.setAttribute('aria-hidden','false');
   }
+
+  /* ---------- v0.17.0 玩法模式 + 每日任務 ---------- */
+  function dailyCounters(){return {served:ty.served||0,earned:ty.earned||0,
+    answerCount:ty.answerCount||0,markCorrect:ty.markCorrect||0,
+    examCount:ty.examCount||0,upgrades:ty.upgrades||0,quizWins:ty.quizWins||0};}
+  function ensureDaily(){
+    var key=window.AcmeModes.dateKey();
+    if(!ty.daily||ty.daily.date!==key){
+      ty.daily={date:key,base:dailyCounters(),claimed:{}};
+      saveTy();
+    }
+    if(!ty.daily.claimed)ty.daily.claimed={};
+    return ty.daily;
+  }
+  function dailyProgress(m){
+    var d=ensureDaily(),cur=dailyCounters()[m.stat]||0,base=(d.base&&d.base[m.stat])||0;
+    return Math.max(0,cur-base);
+  }
+  function dailyClaimable(){
+    ensureDaily();
+    return window.AcmeModes.dailyMissions(ty.daily.date).filter(function(m){
+      return !ty.daily.claimed[m.id]&&dailyProgress(m)>=m.goal;}).length;
+  }
+  function renderDailyInto(grid){
+    if(!grid)return;
+    ensureDaily(); grid.innerHTML='';
+    window.AcmeModes.dailyMissions(ty.daily.date).forEach(function(m){
+      var done=!!ty.daily.claimed[m.id],cur=Math.min(dailyProgress(m),m.goal);
+      var ready=!done&&cur>=m.goal;
+      var card=document.createElement('button');
+      card.className='weapon-card '+(done?'rar-common':ready?'rar-legend':'rar-rare');
+      if(done)card.style.filter='saturate(.3) brightness(.8)';
+      card.innerHTML='<div class="ico">'+m.icon+'</div><b>'+m.name+'</b><small>'+
+        (done?'完成 ✓':cur+' / '+m.goal+'<br>'+(ready?'撳嚟領 $'+m.reward:'獎勵 $'+m.reward))+'</small>';
+      card.addEventListener('click',function(){
+        if(done||dailyProgress(m)<m.goal){showToast('未完成：'+cur+' / '+m.goal);return;}
+        ty.daily.claimed[m.id]=1; ty.coins+=m.reward; ty.earned+=m.reward;
+        showToast('每日任務完成！+$'+m.reward+' 🎉');
+        saveTy(); renderTy(); renderModes(); renderDailyInto(document.getElementById('tyDaily'));
+      });
+      grid.appendChild(card);
+    });
+  }
+  function renderDaily(){
+    renderDailyInto(document.getElementById('tyDaily'));
+    renderDailyInto(document.getElementById('tyDaily2'));
+  }
+  function modeCard(html,on,disabled,fn){
+    var b=document.createElement('button');
+    b.className='mode-card'+(on?' on':''); b.innerHTML=html; b.disabled=!!disabled;
+    if(fn)b.addEventListener('click',fn);
+    return b;
+  }
+  function examLeftMs(){return Math.max(0,(ty.examUntil||0)-Date.now());}
+  function examCdLeftMs(){return Math.max(0,(ty.examReadyAt||0)-Date.now());}
+  function startExam(){
+    if(examLeftMs()>0){showToast('📚 考試日進行中，仲有 '+Math.ceil(examLeftMs()/1000)+' 秒');return;}
+    if(examCdLeftMs()>0){showToast('📚 考試日冷卻中，仲有 '+Math.ceil(examCdLeftMs()/60000)+' 分鐘');return;}
+    ty.examUntil=Date.now()+window.AcmeModes.EXAM.seconds*1000;
+    ty.examReadyAt=ty.examUntil+window.AcmeModes.EXAM.cooldownMs;
+    ty.examServedStart=ty.served||0; ty.examCount=(ty.examCount||0)+1;
+    saveTy(); closeBook(); armSpawner(); renderTy();
+    showToast('📚 考試日開始！90 秒：學費 ×1.5、答題獎金 ×1.5、學生密密舉手！');
+  }
+  function finishExamIfDone(){
+    if(!ty.examUntil||Date.now()<ty.examUntil)return;
+    var served=Math.max(0,(ty.served||0)-(ty.examServedStart||0));
+    var bonus=window.AcmeModes.examBonus(served,ty.buildingLv,lv('scholarship'));
+    ty.examUntil=0;
+    if(bonus>0){ty.coins+=bonus;ty.earned+=bonus;}
+    saveTy(); armSpawner();
+    showToast('📚 考試日完！教咗 '+served+' 個學生，結算獎金 +$'+bonus+' 🎉');
+    renderTy();
+  }
+  function renderModes(){
+    var mc=document.getElementById('tyModesCoins'); if(mc)mc.textContent=ty.coins;
+    var pg=document.getElementById('modePricing'); if(!pg)return;
+    pg.innerHTML='';
+    ['cheap','normal','premium'].forEach(function(id){
+      var pr=window.AcmeModes.PRICING[id],on=(ty.pricing||'normal')===id;
+      pg.appendChild(modeCard('<b>'+(id==='cheap'?'🏷️':id==='premium'?'👑':'⚖️')+' '+pr.name+'</b><small>'+pr.desc+'</small>'+
+        '<span class="st">'+(on?'使用中 ✓':'撳嚟用呢個定價')+'</span>',on,false,function(){
+        ty.pricing=id; saveTy(); armSpawner(); renderTy(); renderModes();
+        showToast('💰 定價改咗做「'+pr.name+'」：'+pr.desc);
+      }));
+    });
+    var ng=document.getElementById('modeNight'); ng.innerHTML='';
+    ng.appendChild(modeCard('<b>🌙 夜間班 '+(ty.nightClass?'開緊':'未開')+'</b>'+
+      '<small>學費 +25%，但學生嚟慢 35%，員工心情跌快啲（夜晚開工辛苦啲）</small>'+
+      '<span class="st">'+(ty.nightClass?'撳嚟閂夜間班':'撳嚟開夜間班')+'</span>',ty.nightClass,false,function(){
+      ty.nightClass=!ty.nightClass; saveTy(); armSpawner(); renderTy(); renderModes();
+      showToast(ty.nightClass?'🌙 夜間班開咗：學費 +25%，招生慢啲':'☀️ 閂咗夜間班，返正常時間');
+    }));
+    var eg=document.getElementById('modeExam'); eg.innerHTML='';
+    var left=examLeftMs(),cd=examCdLeftMs();
+    eg.appendChild(modeCard('<b>📚 考試日</b>'+
+      '<small>90 秒衝刺：學費 ×1.5、答題獎金 ×1.5、舉手密一倍，完咗按教咗幾多學生俾結算獎金。冷卻 10 分鐘。</small>'+
+      '<span class="st">'+(left>0?'進行中，仲有 '+Math.ceil(left/1000)+' 秒':cd>0?'冷卻中，仲有 '+Math.ceil(cd/60000)+' 分鐘':'撳嚟開始考試日！')+'</span>',
+      left>0,left>0||cd>0,startExam));
+    renderDaily();
+  }
+  function renderModeHud(){
+    var el=document.getElementById('modeHud'); if(!el)return;
+    finishExamIfDone();
+    var bits=['💰 '+window.AcmeModes.pricing(ty.pricing).name];
+    if(ty.nightClass)bits.push('🌙 夜間班');
+    if(examLeftMs()>0)bits.push('📚 考試日 '+Math.ceil(examLeftMs()/1000)+'s');
+    el.textContent=bits.join(' · ');
+  }
+  setInterval(function(){
+    if(tyEl.classList.contains('show'))renderModeHud();
+  },1000);
   function renderMissions(){
     var grid=document.getElementById('tyMissions');
     if(!grid)return;
@@ -3147,1114 +3339,22 @@
           onFlyerDenied:function(){showToast('傳單冷卻緊，等陣先再派 📣');},
           onStudentEnter:function(w){
             stEnteredCount++;
-            var bonus=Math.max(5,Math.round(fee(0)*0.6));
-            ty.coins+=bonus; ty.earned+=bonus;
-            ty.pendingStudents=Math.min(ty.seatsOwned||0,(ty.pendingStudents||0)+1);
-            saveTy();
-            var pop=document.createElement('div');pop.className='st-pop';
-            pop.textContent='🎓 '+(w&&w.studentName?w.studentName:'新學生')+' 入學 +$'+bonus;
-            pop.style.left=(38+Math.random()*24)+'%';pop.style.top='30%';
-            streetEl.appendChild(pop);
-            setTimeout(function(){pop.remove();},1250);
-            stFeed('✅ '+(w&&w.studentName?w.studentName:'新學生')+' 正式入學，學費 +$'+bonus+
-              '（等入課室：'+ty.pendingStudents+'/'+ty.seatsOwned+' 位）',true);
-            renderStreetHud();
-            if(window.AcmeStreet)window.AcmeStreet.refreshOwn();
-          }
-        });
-      }else if(++tries<40){setTimeout(wait3d,150);}
-      else{showToast('3D 課室載入唔到，check 下網絡再試');}
-    })();
-  }
-  function stopTycoon(){
-    stopTycoonTimers();
-  }
-  document.getElementById('tyBack').addEventListener('click',function(){
-    if(ty.streetUnlocked)startStreet('tycoon');else stopTycoon();
-  });
-  function goFloor(f){
-    if(window.AcmeTycoon&&window.AcmeTycoon.setFloor){
-      tyCurrentFloor=window.AcmeTycoon.setFloor(f).currentFloor;
-    }else tyCurrentFloor=f;
-    renderFloorHud();
-  }
-  document.getElementById('tyFloorUp').addEventListener('click',function(){goFloor(tyCurrentFloor+1);});
-  document.getElementById('tyFloorDown').addEventListener('click',function(){goFloor(tyCurrentFloor-1);});
-  /* ---------- v0.13 佈置模式：自己擺枱櫈 + 櫈升級 ---------- */
-  var editModeOn=false, placeMode=false, editSelected=null;
-  function renderEditBar(){
-    var info=document.getElementById('tyEditInfo');
-    var placeBtn=document.getElementById('tyEditPlace');
-    var chairBtn=document.getElementById('tyEditChair');
-    placeBtn.textContent='➕ 擺枱櫈（倉庫 '+warehouseCount()+'）';
-    placeBtn.classList.toggle('on',placeMode);
-    document.getElementById('tyEditBuy').textContent=
-      ty.seatsOwned>=building().cap?'🛒 空間滿晒':'🛒 買枱櫈 $'+seatCost();
-    if(editSelected){
-      var lv=editSelected.chairLv||1;
-      info.innerHTML='🪑 '+CHAIR_TIERS[lv].name+' Lv'+lv+
-        '<small>學費 +'+((lv-1)*15)+'% · 溫書快 '+Math.round((1-Math.pow(0.92,lv-1))*100)+'% · 拖去邊度都得</small>';
-      chairBtn.textContent=lv>=6?'👑 櫈已 MAX':'⬆️ 升做'+CHAIR_TIERS[lv+1].name+' $'+CHAIR_TIERS[lv+1].cost;
-      chairBtn.disabled=lv>=6;
-      document.getElementById('tyEditRotate').disabled=false;
-      document.getElementById('tyEditStore').disabled=false;
-    }else{
-      info.innerHTML=(placeMode?'➕ 撳地下格仔擺枱櫈':'🪑 佈置模式 · '+floorLabel(tyCurrentFloor))+
-        '<small>座位 '+ty.seatsOwned+'/'+building().cap+'（空間）· 倉庫 '+warehouseCount()+' 套 · 撳枱櫈揀佢、拖住嚟搬</small>';
-      chairBtn.textContent='⬆️ 升級櫈（先揀枱）';
-      chairBtn.disabled=true;
-      document.getElementById('tyEditRotate').disabled=true;
-      document.getElementById('tyEditStore').disabled=true;
-    }
-  }
-  var editCallbacks={
-    onLayoutChange:function(layout){
-      ty.layout=layout; saveTy(); renderFloorHud(); if(editModeOn)renderEditBar();
-    },
-    onSelect:function(idx,seat){
-      editSelected=seat; if(editModeOn)renderEditBar();
-    },
-    onTapCell:function(x,z){
-      if(!placeMode)return;
-      if(!warehouseCount()){showToast('倉庫冇枱櫈，買一套先啦 🛒');return;}
-      var lv=ty.warehouseChairLvs.shift();
-      if(window.AcmeTycoon.placeAt(x,z,lv)){
-        if(!warehouseCount())placeMode=false;
-        saveTy(); renderEditBar(); renderFloorHud();
-      }else{
-        ty.warehouseChairLvs.unshift(lv);
-        showToast('嗰格擺唔到，揀過第二格');
-      }
-    }
-  };
-  function setEditMode(on){
-    editModeOn=on; placeMode=false; editSelected=null;
-    document.getElementById('tyEditBar').classList.toggle('show',on);
-    document.querySelector('.ty-actions').style.display=on?'none':'';
-    if(window.AcmeTycoon&&window.AcmeTycoon.setEditMode)
-      window.AcmeTycoon.setEditMode(on,editCallbacks);
-    if(on){
-      clearInterval(tyTimer);
-      showToast('🪑 佈置模式：拖枱櫈自己擺，學生暫停入嚟');
-      renderEditBar();
-    }else{
-      saveTy(); renderTy(); armSpawner();
-      spawnStudent(); setTimeout(spawnStudent,800);
-      if(pendingStudentEvents.length)scheduleStudentEvent(1600);
-      setTimeout(randomEvent,5000);
-      showToast('✅ 佈置完成，開返工！');
-    }
-  }
-  document.getElementById('tyLayout').addEventListener('click',function(){setEditMode(true);});
-  document.getElementById('tyEditDone').addEventListener('click',function(){setEditMode(false);});
-  document.getElementById('tyEditRotate').addEventListener('click',function(){
-    if(window.AcmeTycoon.rotateSelected)window.AcmeTycoon.rotateSelected();
-  });
-  document.getElementById('tyEditStore').addEventListener('click',function(){
-    var removed=window.AcmeTycoon.removeSelected&&window.AcmeTycoon.removeSelected();
-    if(removed){
-      ty.warehouseChairLvs.push(removed.chairLv||1);
-      editSelected=null; saveTy(); renderEditBar(); renderFloorHud();
-      showToast('📦 收起咗入倉庫');
-    }
-  });
-  document.getElementById('tyEditPlace').addEventListener('click',function(){
-    if(!warehouseCount()){showToast('倉庫冇枱櫈，撳「買枱櫈」買一套先');return;}
-    placeMode=!placeMode; renderEditBar();
-  });
-  document.getElementById('tyEditBuy').addEventListener('click',function(){
-    if(ty.seatsOwned>=building().cap){
-      showToast('空間滿晒（'+building().cap+' 位），升級大廈先有更多空間');return;}
-    var c=seatCost();
-    if(ty.coins<c){showToast('買枱櫈要 $'+c+'，仲差 $'+(c-ty.coins));return;}
-    ty.coins-=c; ty.upgrades=(ty.upgrades||0)+1;
-    // in edit mode buy into warehouse so player places it themselves
-    ty.seatsOwned++; ty.warehouseChairLvs.push(1);
-    placeMode=true; saveTy(); renderEditBar(); renderFloorHud();
-    document.getElementById('tyCoins').textContent=ty.coins;
-    showToast('🛒 買咗一套枱櫈，撳格仔擺低佢');
-  });
-  document.getElementById('tyEditChair').addEventListener('click',function(){
-    if(!editSelected)return;
-    var lv=editSelected.chairLv||1;
-    if(lv>=6){showToast('黃金王座已經係最高級 👑');return;}
-    var c=CHAIR_TIERS[lv+1].cost;
-    if(ty.coins<c){showToast('升櫈要 $'+c+'，仲差 $'+(c-ty.coins));return;}
-    ty.coins-=c; ty.upgrades=(ty.upgrades||0)+1;
-    window.AcmeTycoon.setSelectedChairLv(lv+1);
-    editSelected.chairLv=lv+1;
-    saveTy(); renderEditBar();
-    document.getElementById('tyCoins').textContent=ty.coins;
-    showToast('🪑 升級做'+CHAIR_TIERS[lv+1].name+'！學費 +'+(lv*15)+'%');
-  });
-  var tyBookTab=document.getElementById('tyBookTab'), bookTab='shop';
-  function openBook(tab){
-    if(tab==='weapons'&&ty.earned<250){
-      showToast('武器店未解鎖：累積賺夠 $250 先開（而家 $'+ty.earned+'）');return;
-    }
-    bookTab=tab;
-    document.querySelectorAll('.book-tab').forEach(function(t){
-      t.classList.toggle('on',t.getAttribute('data-tab')===tab);});
-    document.querySelectorAll('.book-page').forEach(function(p){
-      p.classList.toggle('on',p.id==='bookPage-'+tab);});
-    document.getElementById('tyMarketCoins').textContent=ty.coins;
-    document.getElementById('tyMissionCoins').textContent=ty.coins;
-    document.getElementById('tyStaffCoins').textContent=ty.coins;
-    renderShop(); renderStaff(); renderMissions(); renderWeaponShop(); renderRoster();
-    tyBookTab.classList.add('show'); tyBookTab.setAttribute('aria-hidden','false');
-  }
-  function closeBook(){
-    tyBookTab.classList.remove('show'); tyBookTab.setAttribute('aria-hidden','true');
-  }
-  document.getElementById('tyBook').addEventListener('click',function(){openBook(bookTab);});
-  document.querySelectorAll('.book-tab').forEach(function(t){
-    t.addEventListener('click',function(){openBook(t.getAttribute('data-tab'));});
-  });
-  document.querySelectorAll('[data-book-close]').forEach(function(b){
-    b.addEventListener('click',closeBook);
-  });
-  tyBookTab.addEventListener('click',function(e){if(e.target===tyBookTab)closeBook();});
-  document.getElementById('tyFix').addEventListener('click',fixBroken);
-  document.getElementById('tyHomework').addEventListener('click',function(){
-    var now=Date.now();
-    if(now<homeworkCd){showToast('功課啱啱派完，等陣先再派');return;}
-    var n=window.AcmeTycoon?window.AcmeTycoon.boostAll(0.22):0;
-    if(!n){showToast('而家冇學生喺度溫書');return;}
-    homeworkCd=now+20000;
-    showToast('派咗功課！'+n+' 個學生加速溫書 📚');
-  });
-  var QUIZ=[
-    {q:'先除後乘：12 ÷ 3 × 2 = ?',a:'8',opts:['2','8','18']},
-    {q:'邊個係全等三角形條件？',a:'SSS',opts:['SSS','AAA','SSA']},
-    {q:'畢氏定理：3² + 4² = ?',a:'25',opts:['7','25','49']},
-    {q:'平行線內錯角（alt. ∠s）有咩關係？',a:'相等',opts:['相等','互補','冇關係']},
-    {q:'7 × 8 = ?',a:'56',opts:['54','56','64']},
-    {q:'三角形內角和係幾多度？',a:'180°',opts:['90°','180°','360°']}
-  ];
-  document.getElementById('tyQuiz').addEventListener('click',function(){
-    var now=Date.now();
-    if(now<quizCd){showToast('小測啱啱做完，等陣先');return;}
-    if(tyEvent.classList.contains('show'))return;
-    quizCd=now+30000;
-    var item=QUIZ[Math.floor(Math.random()*QUIZ.length)];
-    var opts=item.opts.slice().sort(function(){return Math.random()-0.5;});
-    showEvent('✏️ <b>隨堂小測</b><br>'+item.q+
-      '<div class="ty-quiz-opts">'+opts.map(function(o){
-        return '<button data-a="'+o+'">'+o+'</button>';}).join('')+'</div>');
-    tyEvent.querySelectorAll('button').forEach(function(b){
-      b.addEventListener('click',function(){
-        if(b.getAttribute('data-a')===item.a){
-          var bonus=90; ty.coins+=bonus; ty.quizWins=(ty.quizWins||0)+1; ty.earned+=bonus;
-          hideEvent(); renderTy(); checkStory();
-          showToast('答啱！獎金 $'+bonus+' 🎉');
-          if(window.AcmeTycoon)window.AcmeTycoon.boostAll(0.15);
-        }else{
-          hideEvent();
-          showToast('答錯咗……正確答案係 '+item.a+'，記住先除後乘！');
-        }
-      });
-    });
-  });
-
-
-
-  var BOSS_ARRIVAL=[
-    {who:'narrator',bg:'assets/bg-starter.webp',bgAnim:'kenburns',fade:true,text:'放學時間。補習社門口，企住一個高大嘅身影。'},
-    {who:'billy',enter:'left',img:'assets/char-billy-glasses.webp?v=0.16.1',text:'如是者，我嚟到你間補習社喇。'},
-    {who:'student',img:'assets/char-student-shocked.webp',text:'Billy Au？！你真係上門挑戰？',choices:[
-      {label:'放馬過嚟！',reply:[{who:'billy',img:'assets/char-billy-pen.webp?v=0.16.1',text:'好膽。如是者，用鉛筆分勝負。'}]},
-      {label:'我等咗好耐喇',reply:[{who:'billy',text:'掙扎啦。俾我睇下你有幾多斤兩。'}]}
-    ]},
-    {who:'narrator',text:'玩法：左邊搖桿移動，拖動畫面瞄準，紅色掣射鉛筆。小心 Billy 掟過嚟嘅測驗卷！'},
-    {who:'student',img:'assets/char-student-idea.webp',text:'嚟啦 Billy！呢場，我要贏返我嘅尊嚴！',end:true}
-  ];
-  var BOSS_WIN=[
-    {who:'narrator',bg:'assets/bg-starter.webp',fade:true,text:'Billy Au 倒下喇……唔，佢慢慢企返起身，推一推眼鏡。'},
-    {who:'billy',enter:'left',img:'assets/char-billy-glasses.webp?v=0.16.1',text:'如是者……你贏咗。0 分嗰個學生，已經唔同晒。'},
-    {who:'student',text:'Billy……多謝你一直迫我掙扎。'},
-    {who:'billy',img:'assets/char-billy-write.webp?v=0.16.1',text:'記住，先除後乘，一步一步嚟。下一個等你嘅，係 Mrs Lee。'},
-    {who:'narrator',text:'打贏 Billy Au！獎勵 $800，獎盃櫃多咗一座金盃。'},
-    {who:'student',img:'assets/char-student-idea.webp',text:'補習社帝國，繼續擴張！',end:true}
-  ];
-  var BOSS_LOSE=[
-    {who:'narrator',bg:'assets/bg-starter.webp',fade:true,text:'測驗卷鋪天蓋地……你倒下咗。'},
-    {who:'billy',enter:'left',img:'assets/char-billy-pen.webp?v=0.16.1',text:'如是者，仲未夠班。罰抄數學證明 logic 三次，練好再嚟。'},
-    {who:'student',img:'assets/char-student-shocked.webp',text:'我……我會返嚟㗎！經營好間課室，再挑戰你！',end:true}
-  ];
-  /* ---------- 老師 FPS Boss 戰（v0.14.0：四位老師，贏咗先請得） ---------- */
-  function bossAvatar(t){
-    if(t.img)return t.img;
-    if(window.AcmeStudents)return window.AcmeStudents.spriteDataURL(
-      {id:t.seed,rarity:'rare',expr:t.expr,hair:t.hair,accessory:t.accessory});
-    return '';
-  }
-  function bossArrivalScript(t){
-    if(t.id==='billy')return BOSS_ARRIVAL;
-    var img=bossAvatar(t);
-    var intro={
-      windson:'Yo，聽講你開咗補習社喎。嚟，俾我睇下你有幾勁先，唔使咁緊張嘅～',
-      zhou:'企好！聽講你開補習社收學生？你唔在乎你嘅成績，我都在乎我嘅聲譽！',
-      mrslee:'聽講你間補習社越做越大。好，今日就俾我考下你，仲係唔係 0 分嗰個學生。'
-    }[t.id];
-    return [
-      {who:'narrator',bg:'assets/bg-starter.webp',bgAnim:'kenburns',fade:true,
-       text:'放學時間。補習社門口，企住一個熟悉嘅身影——'+t.name+'。'},
-      {who:t.id,enter:'left',img:img,text:intro,choices:[
-        {label:'放馬過嚟！',reply:[{who:t.id,img:img,text:t.lines[0]}]},
-        {label:'我等咗好耐喇',reply:[{who:t.id,img:img,text:t.lines[1]}]}
-      ]},
-      {who:'narrator',text:'玩法：左邊搖桿移動，拖動畫面瞄準，紅色掣射鉛筆。小心'+t.short+'掟過嚟嘅測驗卷！'},
-      {who:'student',img:'assets/char-student-idea.webp',
-       text:'嚟啦 '+t.short+'！贏咗你，你就要嚟我度教書！',end:true}
-    ];
-  }
-  function bossWinScript(t,first,reward){
-    if(t.id==='billy'&&first)return BOSS_WIN;
-    var img=bossAvatar(t);
-    var line={
-      billy:'如是者……又輸俾你。掙扎啦，我認輸。',
-      windson:'哇，你真係勁喎。好啦好啦，我嚟你度教科學，chill 住教～',
-      zhou:'哼……算你有啲本事。去馬鞍山轉爆旋陀螺之前，先嚟你度教中文啦。',
-      mrslee:'……你已經唔係 0 分嗰個學生喇。好，我嚟你間補習社坐鎮。'
-    }[t.id];
-    return [
-      {who:'narrator',bg:'assets/bg-starter.webp',fade:true,text:t.name+' 倒下喇……慢慢企返起身。'},
-      {who:t.id,enter:'left',img:img,text:line},
-      {who:'narrator',text:'打贏 '+t.name+'！獎勵 $'+reward+
-        (first?'。而家去校簿「員工」頁，就可以請佢返嚟教書喇！':'。')},
-      {who:'student',img:'assets/char-student-idea.webp',text:'補習社帝國，繼續擴張！',end:true}
-    ];
-  }
-  function bossLoseScript(t){
-    if(t.id==='billy')return BOSS_LOSE;
-    var img=bossAvatar(t);
-    var line={
-      windson:'唔使灰心嘅，返去練下先啦，下次再嚟～',
-      zhou:'自大！咁嘅程度都想請我？留人堂，練好先再嚟！',
-      mrslee:'仲未夠班。返去經營好間課室，再嚟挑戰我。'
-    }[t.id];
-    return [
-      {who:'narrator',bg:'assets/bg-starter.webp',fade:true,text:'測驗卷鋪天蓋地……你倒下咗。'},
-      {who:t.id,enter:'left',img:img,text:line},
-      {who:'student',img:'assets/char-student-shocked.webp',
-       text:'我……我會返嚟㗎！經營好間課室，再挑戰你！',end:true}
-    ];
-  }
-  var bossEl=document.getElementById('boss');
-  var currentBoss=staffType('billy');
-  function bossSay(text){
-    document.getElementById('bossSayBar').textContent=text;
-  }
-  function nextBoss(){
-    for(var i=0;i<NAMED_TEACHERS.length;i++)
-      if(!beaten(NAMED_TEACHERS[i].id))return NAMED_TEACHERS[i];
-    return null;
-  }
-  function startBossFight(){
-    var t=currentBoss;
-    stopTycoonTimers();
-    bossEl.classList.add('show'); bossEl.setAttribute('aria-hidden','false');
-    document.getElementById('bossTitle').textContent='⚔️ '+t.name+' · '+t.subject+'老師';
-    document.getElementById('bossPhase').textContent='';
-    bossSay(t.short+'：'+t.lines[0]);
-    var tries=0;
-    (function waitBoss(){
-      if(window.AcmeBoss){
-        window.AcmeBoss.start({
-          weapon:selPrimary.stats, melee:selMelee.stats,
-          boss:{hp:t.hp,throwDmg:t.throwDmg,rageDmg:t.rageDmg,
-            moveSpeed:t.moveSpeed,rageSpeed:t.rageSpeed,
-            throwMs:t.throwMs,rageThrowMs:t.rageThrowMs,
-            spriteUrl:bossAvatar(t),boardTitle:t.boardTitle,
-            boardSub:t.boardSub,boardFoot:t.boardFoot},
-          onHud:function(h){
-            if(h.bossHp!==undefined)
-              document.getElementById('bossHpFill').style.width=(h.bossHp/h.bossMax*100)+'%';
-            if(h.playerHp!==undefined)
-              document.getElementById('playerHpFill').style.width=h.playerHp+'%';
-            if(h.ammo!==undefined)
-              document.getElementById('ammoText').textContent=h.reloading?'換彈…':h.ammo;
-            if(h.hit){
-              var hm=document.getElementById('hitmark');
-              hm.style.opacity='1';
-              setTimeout(function(){hm.style.opacity='0';},110);
-              var d=document.createElement('div');
-              d.className='boss-dmg';
-              d.textContent=(h.headshot?'爆頭 ':'')+'-'+h.hit;
-              d.style.left=(46+Math.random()*8)+'%'; d.style.top='34%';
-              bossEl.appendChild(d);
-              setTimeout(function(){d.remove();},1150);
-            }
-            if(h.hurt){
-              var hf=document.getElementById('hurtFlash');
-              hf.style.opacity='1';
-              setTimeout(function(){hf.style.opacity='0';},160);
-              bossSay('俾測驗卷打中！走位呀！');
-            }
-            if(h.bossThrow&&Math.random()<0.5)
-              bossSay(t.short+'：'+t.lines[Math.floor(Math.random()*t.lines.length)]);
-            if(h.rage){
-              document.getElementById('bossPhase').textContent='🔥 掙扎模式';
-              bossSay(t.short+'：'+t.lines[1]);
-            }
-          },
-          onWin:function(){
-            bossEl.classList.remove('show'); bossEl.setAttribute('aria-hidden','true');
-            var first=!beaten(t.id);
-            ty.beatenTeachers[t.id]=true;
-            if(t.id==='billy')ty.bossWon=true;
-            var reward=first?t.reward:t.rematchReward;
-            ty.coins+=reward; ty.earned+=reward;
-            if(first&&t.id==='billy'&&!ty.items.trophy){ty.items.trophy=1;ty.itemLv.trophy=1;}
-            saveTy(); renderTy();
-            startDialogue(bossWinScript(t,first,reward),'返去經營',function(){
-              startTycoon(true);
-              if(first)setTimeout(function(){
-                showToast('🎉 '+t.name+' 可以請喇！去校簿「員工」頁請佢');},600);
-            });
-          },
-          onLose:function(){
-            bossEl.classList.remove('show'); bossEl.setAttribute('aria-hidden','true');
-            startDialogue(bossLoseScript(t),'返去經營',function(){startTycoon(true);});
-          }
-        });
-      }else if(++tries<40){setTimeout(waitBoss,150);}
-      else{showToast('Boss 戰載入唔到，check 下網絡');bossEl.classList.remove('show');startTycoon(true);}
-    })();
-  }
-  function challengeBoss(t){
-    currentBoss=t;
-    stopTycoonTimers();
-    startDialogue(bossArrivalScript(t),'揀武器',function(){
-      document.getElementById('loadoutSub').textContent=
-        '揀一把主武器，同 '+t.name+' 決一死戰';
-      showLoadout();
-    });
-  }
-  document.getElementById('tyBoss').addEventListener('click',function(){
-    var t=nextBoss();
-    if(t){
-      if(!t.gate()){
-        showToast('未解鎖：'+t.gateText+'，先可以挑戰 '+t.short+'（而家 '+t.gateProgress()+'）');
-        return;
-      }
-      challengeBoss(t);
-      return;
-    }
-    // all beaten: rematch select
-    showEvent('⚔️ <b>再戰老師</b><br>四位老師都打贏晒，揀一位再戰啦！'+
-      '<div class="ty-quiz-opts">'+NAMED_TEACHERS.map(function(x){
-        return '<button data-boss="'+x.id+'">'+x.icon+' '+x.short+'</button>';}).join('')+'</div>');
-    tyEvent.querySelectorAll('[data-boss]').forEach(function(b){
-      b.addEventListener('click',function(){
-        hideEvent();
-        challengeBoss(staffType(b.getAttribute('data-boss')));
-      });
-    });
-  });
-
-
-  /* ---------- loadout: 1 primary + 1 melee ---------- */
-  var PRIMARIES=[
-    {id:'pencil',price:0,icon:'✏️',name:'鉛筆槍',rar:'rar-common',desc:'均衡 · 射速中<br>傷害 14',
-     stats:{dmg:14,headshot:26,rate:0.16,spread:0.014,pellets:1,mag:12,reloadTime:1100,color:0xffc400}},
-    {id:'chalk',price:2000,icon:'🖍️',name:'粉筆機關槍',rar:'rar-rare',desc:'射速超快<br>傷害 7 · 30 發',
-     stats:{dmg:7,headshot:12,rate:0.075,spread:0.03,pellets:1,mag:30,reloadTime:1400,color:0xffffff}},
-    {id:'eraser',price:3500,icon:'🧽',name:'橡皮擦散彈',rar:'rar-epic',desc:'一次 6 粒<br>近距離爆發',
-     stats:{dmg:6,headshot:9,rate:0.85,spread:0.075,pellets:6,mag:6,reloadTime:1600,color:0xff8fab}},
-    {id:'rulerSniper',price:9000,icon:'📏',name:'間尺狙擊',rar:'rar-legend',desc:'一槍入魂<br>傷害 55 · 慢',
-     stats:{dmg:55,headshot:95,rate:1.15,spread:0.001,pellets:1,mag:5,reloadTime:1800,color:0x9b5de5}},
-    {id:'ink',price:5000,icon:'🖋️',name:'墨水炮',rar:'rar-epic',desc:'重炮慢射<br>傷害 34',
-     stats:{dmg:34,headshot:50,rate:0.55,spread:0.02,pellets:1,mag:8,reloadTime:1500,color:0x2b5cc4}}
-  ];
-  var MELEES=[
-    {id:'ruler',price:0,icon:'📐',name:'三角尺刀',rar:'rar-common',desc:'傷害 34<br>範圍中',
-     stats:{dmg:34,range:3.4,cooldown:0.55}},
-    {id:'broom',price:1500,icon:'🧹',name:'掃把',rar:'rar-rare',desc:'傷害 26<br>範圍大 · 擊退',
-     stats:{dmg:26,range:4.4,cooldown:0.7}},
-    {id:'book',price:4000,icon:'📕',name:'字典重擊',rar:'rar-epic',desc:'傷害 58<br>慢 · 近身',
-     stats:{dmg:58,range:2.7,cooldown:0.95}},
-    {id:'compass',price:6500,icon:'✂️',name:'圓規刺',rar:'rar-legend',desc:'傷害 42<br>快 · 連刺',
-     stats:{dmg:42,range:3.1,cooldown:0.38}}
-  ];
-  if(!ty.weapons)ty.weapons={pencil:1,ruler:1};
-  var selPrimary=PRIMARIES[0], selMelee=MELEES[0];
-  try{
-    var savedLoad=JSON.parse(localStorage.getItem('acme-loadout')||'null');
-    if(savedLoad){
-      selPrimary=PRIMARIES.filter(function(w){return w.id===savedLoad.p&&ty.weapons[w.id];})[0]||selPrimary;
-      selMelee=MELEES.filter(function(w){return w.id===savedLoad.m&&ty.weapons[w.id];})[0]||selMelee;
-    }
-  }catch(e){}
-  function renderLoadout(){
-    function fill(gridId,list,sel,onPick){
-      var grid=document.getElementById(gridId);
-      grid.innerHTML='';
-      list.forEach(function(w){
-        var card=document.createElement('button');
-        var owned=!!ty.weapons[w.id];
-        card.className='weapon-card '+w.rar+(w===sel?' sel':'');
-        if(!owned)card.style.filter='saturate(.25) brightness(.75)';
-        card.innerHTML='<div class="ico">'+(owned?w.icon:'🔒')+'</div><b>'+w.name+'</b><small>'+
-          (owned?w.desc:'未擁有<br>$'+w.price+' 去武器店買')+'</small>';
-        card.addEventListener('click',function(){
-          if(!ty.weapons[w.id]){showToast(w.name+' 未買，去🗡️武器店買啦（$'+w.price+'）');return;}
-          onPick(w);renderLoadout();
-        });
-        grid.appendChild(card);
-      });
-    }
-    fill('primaryGrid',PRIMARIES,selPrimary,function(w){selPrimary=w;});
-  }
-  function showLoadout(){
-    bossEl.classList.add('show'); bossEl.setAttribute('aria-hidden','false');
-    renderLoadout();
-    document.getElementById('loadout').classList.add('show');
-  }
-  document.getElementById('loadoutStart').addEventListener('click',function(){
-    try{localStorage.setItem('acme-loadout',JSON.stringify({p:selPrimary.id,m:selMelee.id}));}catch(e){}
-    document.getElementById('loadout').classList.remove('show');
-    startBossFight();
-  });
-
-  /* ---------- custom button layout (move + resize, saved) ---------- */
-  var LAYOUT_IDS=['joyBase','fireBtn','jumpBtn','reloadBtn','ammoBox','layoutBtn'];
-  var layoutData={};
-  try{layoutData=JSON.parse(localStorage.getItem('acme-layout')||'{}');}catch(e){}
-  function applyLayout(){
-    LAYOUT_IDS.forEach(function(id){
-      var el=document.getElementById(id), d=layoutData[id];
-      if(!el||!d)return;
-      el.style.left=d.left+'px'; el.style.top=d.top+'px';
-      el.style.right='auto'; el.style.bottom='auto';
-      if(d.size){el.style.width=d.size+'px';el.style.height=d.size+'px';}
-    });
-  }
-  applyLayout();
-  var layoutEditing=false, layoutSel=null;
-  var layoutBar=document.getElementById('layoutBar');
-  var layoutSize=document.getElementById('layoutSize');
-  document.getElementById('layoutBtn').addEventListener('click',function(){
-    if(layoutEditing)return;
-    layoutEditing=true;
-    bossEl.classList.add('layout-editing');
-    layoutBar.classList.add('show');
-    showToast('拖動按鈕改位置，拉 bar 改大細');
-  });
-  LAYOUT_IDS.forEach(function(id){
-    var el=document.getElementById(id);
-    if(!el)return;
-    var drag=null;
-    el.addEventListener('pointerdown',function(e){
-      if(!layoutEditing)return;
-      e.preventDefault(); e.stopPropagation();
-      layoutSel=el;
-      var r=el.getBoundingClientRect(), br=bossEl.getBoundingClientRect();
-      drag={dx:e.clientX-r.left,dy:e.clientY-r.top,br:br};
-      layoutSize.value=Math.round(r.width);
-      el.setPointerCapture(e.pointerId);
-    },true);
-    el.addEventListener('pointermove',function(e){
-      if(!layoutEditing||!drag||layoutSel!==el)return;
-      var x=e.clientX-drag.br.left-drag.dx, y=e.clientY-drag.br.top-drag.dy;
-      x=Math.max(0,Math.min(drag.br.width-el.offsetWidth,x));
-      y=Math.max(0,Math.min(drag.br.height-el.offsetHeight,y));
-      el.style.left=x+'px'; el.style.top=y+'px';
-      el.style.right='auto'; el.style.bottom='auto';
-      layoutData[id]={left:Math.round(x),top:Math.round(y),
-        size:layoutData[id]&&layoutData[id].size};
-    },true);
-    el.addEventListener('pointerup',function(){drag=null;},true);
-  });
-  layoutSize.addEventListener('input',function(){
-    if(!layoutSel)return;
-    var size=parseInt(layoutSize.value,10);
-    layoutSel.style.width=size+'px'; layoutSel.style.height=size+'px';
-    var id=layoutSel.id;
-    layoutData[id]=layoutData[id]||{};
-    layoutData[id].size=size;
-    if(layoutData[id].left===undefined){
-      var r=layoutSel.getBoundingClientRect(), br=bossEl.getBoundingClientRect();
-      layoutData[id].left=Math.round(r.left-br.left);
-      layoutData[id].top=Math.round(r.top-br.top);
-      layoutSel.style.left=layoutData[id].left+'px';
-      layoutSel.style.top=layoutData[id].top+'px';
-      layoutSel.style.right='auto'; layoutSel.style.bottom='auto';
-    }
-  });
-  document.getElementById('layoutSave').addEventListener('click',function(){
-    layoutEditing=false;
-    bossEl.classList.remove('layout-editing');
-    layoutBar.classList.remove('show');
-    try{localStorage.setItem('acme-layout',JSON.stringify(layoutData));}catch(e){}
-    showToast('按鈕位置 save 咗 ✓');
-  });
-  document.getElementById('layoutReset').addEventListener('click',function(){
-    layoutData={};
-    try{localStorage.removeItem('acme-layout');}catch(e){}
-    LAYOUT_IDS.forEach(function(id){
-      var el=document.getElementById(id);
-      if(el)el.removeAttribute('style');
-    });
-    showToast('重設返預設位置');
-  });
-
-
-  function renderWeaponShop(){
-    document.getElementById('tyWeaponCoins').textContent=ty.coins;
-    function fill(gridId,list,isPrimary){
-      var grid=document.getElementById(gridId);
-      grid.innerHTML='';
-      list.forEach(function(w){
-        var owned=!!ty.weapons[w.id];
-        var equipped=owned&&((isPrimary&&selPrimary===w)||(!isPrimary&&selMelee===w));
-        var card=document.createElement('button');
-        card.className='weapon-card '+w.rar+(equipped?' sel':'');
-        if(!owned&&ty.coins<w.price)card.style.filter='saturate(.35) brightness(.8)';
-        card.innerHTML='<div class="ico">'+w.icon+'</div><b>'+w.name+'</b><small>'+w.desc+'<br>'+
-          (owned?(equipped?'裝備中 ✓':'已擁有 · 撳嚟裝備'):'🪙 $'+w.price)+'</small>';
-        card.addEventListener('click',function(){
-          if(!ty.weapons[w.id]){
-            if(ty.coins<w.price){showToast('金幣唔夠買'+w.name+'，仲差 $'+(w.price-ty.coins));return;}
-            ty.coins-=w.price; ty.weapons[w.id]=1;
-            showToast('買咗'+w.name+'！🗡️');
-          }
-          if(isPrimary)selPrimary=w; else selMelee=w;
-          try{localStorage.setItem('acme-loadout',JSON.stringify({p:selPrimary.id,m:selMelee.id}));}catch(e){}
-          saveTy(); renderTy(); renderWeaponShop();
-        });
-        grid.appendChild(card);
-      });
-    }
-    fill('shopPrimaryGrid',PRIMARIES,true);
-  }
-  /* weapon shop lives in the 校簿 weapons tab (openBook) */
-
-
-  var BILLY_HIRE_PRICE=12000;
-  if(ty.billyLv===undefined)ty.billyLv=1;
-  if(ty.billyMorale===undefined)ty.billyMorale=70;
-  var billyTaskReadyAt=0;
-  function billyTrainCost(){return Math.round(3000*Math.pow(1.8,ty.billyLv-1)/100)*100;}
-  var HIRE_SCRIPT=[
-    {who:'narrator',bg:'assets/bg-starter.webp',bgAnim:'kenburns',fade:true,text:'你將一張支票推到 Billy 面前。'},
-    {who:'billy',enter:'left',img:'assets/char-billy-glasses.webp?v=0.16.1',text:'如是者……你想請我？喺你間補習社教書？'},
-    {who:'student',text:'Billy，你係我見過最勁嘅數學助教。嚟幫我，一齊將帝國做大。',choices:[
-      {label:'人工好商量',reply:[{who:'billy',text:'掙扎啦……好，我嚟。'}]},
-      {label:'唔使再罰抄人喇',reply:[{who:'billy',img:'assets/char-billy-pen.webp?v=0.16.1',text:'罰抄都係教學嘅一部分。如是者，成交。'}]}
-    ]},
-    {who:'narrator',text:'Billy Au 正式加盟！佢會喺課室後面幫手教書，學費大幅提升。'},
-    {who:'student',img:'assets/char-student-idea.webp',text:'有 Billy 坐鎮，下一個就係 Mrs Lee！',end:true}
-  ];
-  function staffAvatar(t){
-    if(t.img)return t.img;
-    if(window.AcmeStudents)return window.AcmeStudents.spriteDataURL(
-      {id:t.seed,rarity:'rare',expr:t.expr,hair:t.hair,accessory:t.accessory});
-    return '';
-  }
-  function moodEmoji(inst){
-    if(inst.striking)return '🪧';
-    if(inst.resting)return '💤';
-    return inst.mood>=75?'😄':inst.mood>=50?'🙂':inst.mood>=25?'😐':'😡';
-  }
-  function moodColor(m){return m>=75?'#35c759':m>=50?'#8fd14f':m>=25?'#ffb020':'#d62839';}
-  function trainCostOf(inst){
-    var t=staffType(inst.type);
-    return Math.round(t.trainBase*Math.pow(1.8,inst.level-1)/100)*100;
-  }
-  function afterStaffChange(){
-    normalizeStaff(); saveTy(); renderTy(); applyBuildingInterior(); armSpawner();
-  }
-  function hireStaff(typeId){
-    var t=staffType(typeId);
-    if(typeId!=='assistant'&&!beaten(typeId)){
-      showToast('要打贏佢，先請得到佢');return;}
-    if(typeId==='assistant'&&staffCount('assistant')>=assistantCap()){
-      showToast('助教人手滿晒，升級大廈先請到更多');return;}
-    var p=staffPrice(t);
-    if(ty.coins<p){showToast('請 '+t.name+' 要 $'+p+'，仲差 $'+(p-ty.coins));return;}
-    var first=typeId==='billy'&&staffCount('billy')===0;
-    ty.coins-=p;
-    ty.staff.push(newStaffInst(typeId,{}));
-    afterStaffChange();
-    if(first){
-      closeBook(); stopTycoonTimers();
-      startDialogue(HIRE_SCRIPT,'開工！',function(){startTycoon(true);});
-    }else{
-      showToast('🎉 請咗第 '+staffCount(typeId)+' 位 '+t.name+'！去下面派佢去邊層啦');
-    }
-  }
-  function renderStaff(){
-    var hireGrid=document.getElementById('tyStaffHire');
-    var list=document.getElementById('tyStaffList');
-    if(!hireGrid||!list)return;
-    var sc=document.getElementById('tyStaffCoins'); if(sc)sc.textContent=ty.coins;
-    var striking=(ty.staff||[]).filter(function(s){return s.striking;}).length;
-    document.getElementById('tyPayrollInfo').innerHTML=ty.staff.length?
-      '💰 人工總額 <b>$'+totalPayroll()+'</b>／60秒 · 員工 '+ty.staff.length+' 位'+
-      (striking?' · <span style="color:#d62839">🪧 '+striking+' 位罷工中</span>':'')+
-      '<span style="margin-left:auto">下次出糧 <b id="payrollCountdown">'+
-      Math.max(0,Math.ceil((ty.payrollAt-Date.now())/1000))+' 秒</b></span>':
-      '💰 人工：未有員工，唔使出糧';
-    /* ---- hire: ONLY beaten teachers + assistants ---- */
-    hireGrid.innerHTML='';
-    var beatenList=NAMED_TEACHERS.filter(function(t){return beaten(t.id);});
-    beatenList.concat([staffType('assistant')]).forEach(function(t){
-      var count=staffCount(t.id), price=staffPrice(t);
-      var full=t.id==='assistant'&&count>=assistantCap();
-      var c=document.createElement('button');
-      c.className='weapon-card rar-legend'+(count>0?' sel':'');
-      c.innerHTML='<div class="ico">'+t.icon+'</div><b>請 '+t.name+
-        (count>0?'（已請 ×'+count+'）':'')+'</b><small>'+
-        t.subject+' · 學費 +$'+t.fee+' · 人工 $'+t.salary+'／分鐘<br>'+
-        (full?'人手滿晒，升級大廈先請到更多':
-          (count>0?'再請一位 ':'')+'🪙 $'+price+
-          (ty.teacherLead&&(t.id==='windson'||t.id==='zhou')?'（老師介紹八折）':''))+
-        '</small>';
-      c.addEventListener('click',function(){hireStaff(t.id);});
-      hireGrid.appendChild(c);
-    });
-    if(!beatenList.length){
-      var note=document.createElement('p');
-      note.className='book-sub'; note.style.gridColumn='1/-1';
-      note.textContent='打贏老師之後，佢先會出現喺度俾你請。';
-      hireGrid.appendChild(note);
-    }
-    /* ---- Billy team actions ---- */
-    list.innerHTML='';
-    if(staffCount('billy')>0){
-      var team=document.createElement('div');
-      team.className='staff-card';
-      team.innerHTML='<div class="staff-top"><div class="who"><b>⚡ Billy 團隊行動</b>'+
-        '<small>成隊 Billy 一齊做（冷卻 3 分鐘）</small></div></div>'+
-        '<div class="staff-ctl">'+
-        '<button class="staff-btn" data-billy-act="recruit">📣 派 Billy 招生</button>'+
-        '<button class="staff-btn" data-billy-act="copy">✍️ 罰抄全班（心情 -10）</button></div>';
-      team.querySelectorAll('[data-billy-act]').forEach(function(b){
-        b.addEventListener('click',function(){
-          var now=Date.now();
-          if(now<billyTaskReadyAt){showToast('Billy 啱啱做完嘢，休息緊');return;}
-          billyTaskReadyAt=now+180000;
-          if(b.getAttribute('data-billy-act')==='recruit'){
-            for(var i=0;i<5;i++)setTimeout(function(){spawnStudent();},i*650);
-            ty.staff.forEach(function(s){if(s.type==='billy')s.mood=Math.max(0,s.mood-6);});
-            showToast('Billy 出去派傳單招生喇 📣');
-          }else{
-            if(window.AcmeTycoon&&window.AcmeTycoon.boostAll)window.AcmeTycoon.boostAll(0.45);
-            ty.staff.forEach(function(s){if(s.type==='billy')s.mood=Math.max(0,s.mood-10);});
-            showToast('「罰抄三次！」全班即刻認真晒 ✍️');
-          }
-          afterStaffChange();
-        });
-      });
-      list.appendChild(team);
-    }
-    /* ---- management cards ---- */
-    if(!ty.staff.length){
-      var empty=document.createElement('div');
-      empty.className='staff-empty';
-      empty.innerHTML='👩‍🏫 未有員工<br>打贏老師之後，喺上面請佢哋返嚟幫手教書啦！<br>助教就隨時請得。';
-      list.appendChild(empty);
-      return;
-    }
-    var floors=building().interiorFloors;
-    function floorOptions(sel){
-      var out='';
-      for(var f=0;f<floors;f++)
-        out+='<option value="'+f+'"'+(f===sel?' selected':'')+'>'+floorLabel(f)+'</option>';
-      return out;
-    }
-    function cardHTML(t,inst,title,sub){
-      var status=inst.striking?['strike','🪧 罷工中']:
-        inst.resting?['rest','💤 休息中']:['','✅ 工作中'];
-      return '<div class="staff-top"><img alt="" src="'+staffAvatar(t)+'">'+
-        '<div class="who"><b>'+title+'</b><small>'+sub+'</small></div>'+
-        '<span class="staff-status '+status[0]+'">'+status[1]+'</span></div>'+
-        '<div class="mood-row"><span>'+moodEmoji(inst)+' 心情</span>'+
-        '<div class="mood-bar"><div class="mood-fill" style="width:'+Math.round(inst.mood)+
-        '%;background:'+moodColor(inst.mood)+'"></div></div>'+
-        '<span>'+Math.round(inst.mood)+'/100</span></div>';
-    }
-    function wireCard(card,targets,opts){
-      opts=opts||{};
-      var first=targets[0];
-      card.querySelector('[data-act="floor"]').addEventListener('change',function(e){
-        var f=clampFloor(parseInt(e.target.value,10));
-        targets.forEach(function(s){s.floor=f;});
-        afterStaffChange();
-        showToast('🏢 派咗去'+floorLabel(f)+'教書');
-      });
-      card.querySelector('[data-act="salDown"]').addEventListener('click',function(){
-        targets.forEach(function(s){s.salaryPct=Math.max(50,s.salaryPct-10);});
-        afterStaffChange();
-      });
-      card.querySelector('[data-act="salUp"]').addEventListener('click',function(){
-        targets.forEach(function(s){s.salaryPct=Math.min(200,s.salaryPct+10);});
-        afterStaffChange();
-        showToast('💰 加咗人工，心情會慢慢升');
-      });
-      card.querySelector('[data-act="tea"]').addEventListener('click',function(){
-        var cost=opts.teaCost||80;
-        if(ty.coins<cost){showToast('珍奶要 $'+cost+'，金幣唔夠');return;}
-        ty.coins-=cost;
-        targets.forEach(function(s){
-          s.mood=Math.min(100,s.mood+25);
-          if(s.mood>20)s.striking=false;});
-        afterStaffChange();
-        showToast('🧋 請咗珍奶，心情 +25');
-      });
-      card.querySelector('[data-act="train"]').addEventListener('click',function(){
-        var cost=targets.reduce(function(a,s){return a+trainCostOf(s);},0);
-        if(ty.coins<cost){showToast('培訓要 $'+cost+'，仲差 $'+(cost-ty.coins));return;}
-        ty.coins-=cost;
-        targets.forEach(function(s){s.level++;s.mood=Math.min(100,s.mood+10);});
-        afterStaffChange();
-        showToast('📈 培訓完成！Lv'+first.level+'，教得勁咗');
-      });
-      card.querySelector('[data-act="rest"]').addEventListener('click',function(){
-        var toRest=targets.some(function(s){return !s.resting;});
-        targets.forEach(function(s){s.resting=toRest;});
-        afterStaffChange();
-        showToast(toRest?'💤 休息中：半薪，心情慢慢回復，唔教書':'✅ 開返工喇！');
-      });
-      card.querySelector('[data-act="fire"]').addEventListener('click',function(){
-        if(opts.onFire){opts.onFire();return;}
-        if(!confirm('真係解僱 '+staffType(first.type).name+'？人工即刻唔使再俾。'))return;
-        ty.staff=ty.staff.filter(function(s){return s.id!==first.id;});
-        afterStaffChange();
-        showToast('👋 解僱咗，唔使再出糧');
-      });
-    }
-    function ctlHTML(inst,trainCost,teaCost){
-      return '<div class="staff-ctl"><label>📍 樓層</label>'+
-        '<select data-act="floor">'+floorOptions(inst.floor)+'</select>'+
-        '<span class="staff-sal">💰 人工 $'+salaryOf(inst)+'／分鐘（'+inst.salaryPct+'%）</span>'+
-        '<button class="staff-btn" data-act="salDown">人工 -</button>'+
-        '<button class="staff-btn" data-act="salUp">人工 +</button></div>'+
-        '<div class="staff-ctl">'+
-        '<button class="staff-btn tea" data-act="tea">🧋 請珍奶 $'+teaCost+'</button>'+
-        '<button class="staff-btn train" data-act="train">📈 培訓 $'+trainCost+'</button>'+
-        '<button class="staff-btn restb" data-act="rest">'+(inst.resting?'✅ 開工':'💤 休息')+'</button>'+
-        '<button class="staff-btn fire" data-act="fire">解僱</button></div>';
-    }
-    var named=ty.staff.filter(function(s){return s.type!=='assistant';});
-    var perTypeSeen={};
-    named.forEach(function(inst){
-      var t=staffType(inst.type);
-      perTypeSeen[inst.type]=(perTypeSeen[inst.type]||0)+1;
-      var card=document.createElement('div');
-      card.className='staff-card'+(inst.striking?' striking':'');
-      card.innerHTML=cardHTML(t,inst,
-        t.icon+' '+t.name+(staffCount(inst.type)>1?' #'+perTypeSeen[inst.type]:'')+' · Lv'+inst.level,
-        t.subject+'老師 · 學費 +$'+Math.round(t.fee*(1+0.25*(inst.level-1))*moodMult(inst.mood))+
-        '（'+floorLabel(inst.floor)+'全效，其他層 25%）')+
-        ctlHTML(inst,trainCostOf(inst),80);
-      list.appendChild(card);
-      wireCard(card,[inst],{teaCost:80});
-    });
-    var assistants=ty.staff.filter(function(s){return s.type==='assistant';});
-    if(assistants.length){
-      var at=staffType('assistant');
-      var avgMood=assistants.reduce(function(a,s){return a+s.mood;},0)/assistants.length;
-      var rep=assistants[0];
-      var view={type:'assistant',mood:avgMood,resting:assistants.every(function(s){return s.resting;}),
-        striking:assistants.some(function(s){return s.striking;}),floor:rep.floor,
-        salaryPct:rep.salaryPct,level:rep.level};
-      var acard=document.createElement('div');
-      acard.className='staff-card'+(view.striking?' striking':'');
-      var teaCost=30*assistants.length;
-      var trainCost=assistants.reduce(function(a,s){return a+trainCostOf(s);},0);
-      acard.innerHTML=cardHTML(at,view,
-        '🧑‍🏫 助教團隊 ×'+assistants.length+' · Lv'+rep.level,
-        '綜合 · 每位學費 +$6 · 人工每位 $'+salaryOf(rep)+'／分鐘 · 總人工 $'+
-        assistants.reduce(function(a,s){return a+payrollOf(s);},0)+'／分鐘')+
-        ctlHTML(view,trainCost,teaCost);
-      list.appendChild(acard);
-      wireCard(acard,assistants,{teaCost:teaCost,onFire:function(){
-        if(!confirm('解僱一位助教？'))return;
-        var idx=ty.staff.map(function(s){return s.type;}).lastIndexOf('assistant');
-        if(idx>=0)ty.staff.splice(idx,1);
-        afterStaffChange();
-        showToast('👋 解僱咗一位助教');
-      }});
-    }
-  }
-  var MISSIONS=[
-    {id:'serve50',icon:'🎓',name:'教滿 50 個學生',target:function(){return ty.served;},goal:50,reward:150},
-    {id:'serve150',icon:'🏫',name:'教滿 150 個學生',target:function(){return ty.served;},goal:150,reward:500},
-    {id:'serve400',icon:'👑',name:'教滿 400 個學生',target:function(){return ty.served;},goal:400,reward:1500},
-    {id:'earn5k',icon:'💰',name:'累積賺 $5000',target:function(){return ty.earned;},goal:5000,reward:250},
-    {id:'earn20k',icon:'💎',name:'累積賺 $20000',target:function(){return ty.earned;},goal:20000,reward:1000},
-    {id:'quiz10',icon:'✏️',name:'小測答啱 10 次',target:function(){return ty.quizWins||0;},goal:10,reward:200},
-    {id:'up20',icon:'⬆️',name:'升級任何嘢 20 次',target:function(){return ty.upgrades||0;},goal:20,reward:400}
-  ];
-  if(!ty.missionsDone)ty.missionsDone={};
-  function renderRoster(){
-    var grid=document.getElementById('tyRoster');
-    if(!grid||!window.AcmeStudents)return;
-    document.getElementById('tyRosterCount').textContent=ty.studentsCollected.length;
-    grid.innerHTML='';
-    window.AcmeStudents.ROSTER.forEach(function(st){
-      var got=ty.studentsCollected.indexOf(st.id)>=0;
-      var card=document.createElement('div');
-      card.className='roster-card'+(got?'':' locked');
-      card.style.borderColor=st.rarityColor;
-      card.innerHTML='<span class="rar" style="background:'+st.rarityColor+'">'+st.rarityLabel+'</span>'+
-        '<img alt="" src="'+window.AcmeStudents.spriteDataURL(st)+'">'+
-        (got?'<b>'+st.name+'</b><small>'+st.trait+'<br>'+st.subject+' · 學費 ×'+st.mult+'</small>'
-            :'<b>???</b><small>'+st.hint+'</small>');
-      grid.appendChild(card);
-    });
-  }
-  var pendingStudentEvents=[],studentEventTimer=null;
-  function maybeCollectStudent(st){
-    if(ty.studentsCollected.indexOf(st.id)>=0)return;
-    var base={common:0.55,good:0.35,rare:0.18,legend:0.07,mystery:0.035}[st.rarity];
-    var p=Math.min(0.9,base+ty.buildingLv*0.012+reputation()*0.02);
-    if(Math.random()>p)return;
-    ty.studentsCollected.push(st.id); saveTy();
-    showToast('🎓 新學生入學！【'+st.rarityLabel+'】'+st.name+'（圖鑑 '+ty.studentsCollected.length+'/100）');
-    if(st.event){pendingStudentEvents.push(st);scheduleStudentEvent(1800);}
-  }
-  function scheduleStudentEvent(delay){
-    if(studentEventTimer)return;
-    studentEventTimer=setTimeout(tryShowStudentEvent,delay||1600);
-  }
-  function tryShowStudentEvent(){
-    studentEventTimer=null;
-    if(!pendingStudentEvents.length)return;
-    var blocked=editModeOn||!tyEl.classList.contains('show')||dlg.classList.contains('show')||
-      document.getElementById('boss').classList.contains('show')||
-      document.getElementById('street').classList.contains('show')||
-      document.getElementById('streetUnlock').classList.contains('show')||
-      document.getElementById('studentEvent').classList.contains('show')||
-      tyBookTab.classList.contains('show')||tyEvent.classList.contains('show');
-    if(blocked){scheduleStudentEvent(1800);return;}
-    showStudentEvent(pendingStudentEvents.shift());
-  }
-  function gainCoins(n){ty.coins+=n;if(n>0)ty.earned+=n;}
-  function showStudentEvent(st){
-    var ov=document.getElementById('studentEvent');
-    document.getElementById('evSprite').src=window.AcmeStudents.spriteDataURL(st);
-    var title=document.getElementById('evTitle'),text=document.getElementById('evText'),
-        box=document.getElementById('evChoices');
-    box.innerHTML='';
-    function choice(label,alt,fn){
-      var b=document.createElement('button');
-      b.className='ev-choice'+(alt?' alt':'');b.textContent=label;
-      b.addEventListener('click',function(){
-        ov.classList.remove('show');ov.setAttribute('aria-hidden','true');
-        fn();saveTy();renderTy();
-        if(pendingStudentEvents.length)scheduleStudentEvent(2000);
-      });
-      box.appendChild(b);
-    }
-    var E={
-      mystery_offer:['🕵️ 神秘轉校生','佢拎出一枚刻住「100」嘅古怪硬幣：「老師，我冇錢，用呢個抵學費得唔得？」',
-        ['收下硬幣',function(){ty.mysteryCoin=true;gainCoins(300);showToast('🪙 收咗神秘硬幣 +$300，之後學費永久 +$15');}],
-        ['唔收，免費教佢',function(){ty.repBonus=(ty.repBonus||0)+0.4;showToast('⭐ 免費教神秘學生，聲譽 +0.4');}]],
-      parent_bonus:['💰 家長加學費','阿朗媽媽打嚟：「老師教得好好，我想加學費多謝你！」',
-        ['多謝家長！+$250',function(){gainCoins(250);showToast('💰 家長加學費 +$250');}],
-        ['唔使加，應該嘅',function(){ty.repBonus=(ty.repBonus||0)+0.3;showToast('⭐ 家長好感動，聲譽 +0.3');}]],
-      teacher_lead:['👩‍🏫 老師介紹','阿軒媽媽係名校老師，話可以介紹 WindSon 老師同周老師俾你識，之後請佢哋有八折。',
-        ['太好喇！',function(){ty.teacherLead=true;gainCoins(100);showToast('👩‍🏫 得到老師介紹：之後請 WindSon／周老師八折（已記錄）+$100');}],
-        ['遲啲先',function(){ty.teacherLead=true;showToast('👩‍🏫 老師介紹已記錄，之後請老師八折');}]],
-      rich_demand:['💎 富二代要求','凱琳皺眉：「課室咁細？升級吓設施啦，我俾多啲學費㗎。」',
-        ['俾 $200 升級設施',function(){
-          if(ty.coins<200){showToast('金幣唔夠 $200，凱琳失望咁走咗');return;}
-          ty.coins-=200;ty.feeBuffMult=1.3;ty.feeBuffUntil=Date.now()+600000;
-          showToast('💎 設施升級！10 分鐘學費 ×1.3');}],
-        ['唔升級',function(){showToast('凱琳：「哼。」不過佢都係留低讀');}]],
-      genius_quiz:['🧠 天才挑戰','子謙出題考你：「先除後乘：36 ÷ 6 × 3 = ?」答啱佢就俾獎學金你。',
-        ['18',function(){gainCoins(200);showToast('🧠 答啱！子謙俾獎學金 +$200');}],
-        ['2',function(){showToast('子謙：「老師…係 18 呀。」');}]],
-      night_owl:['🦉 夜貓子','小夜話夜晚溫書最有效，想開夜間班。',
-        ['開夜間班',function(){ty.studyBuffUntil=Date.now()+600000;showToast('🦉 夜間班開咗：10 分鐘全班溫書快 25%');}],
-        ['早啲瞓啦',function(){ty.repBonus=(ty.repBonus||0)+0.2;showToast('⭐ 關心學生健康，聲譽 +0.2');}]],
-      problem_student:['😈 問題學生','阿Dee 又帶頭搞事，成班笑到停唔到。',
-        ['同佢傾偈輔導',function(){ty.repBonus=(ty.repBonus||0)+0.35;showToast('⭐ 阿Dee 被感動，聲譽 +0.35');}],
-        ['罰抄三次！',function(){gainCoins(80);showToast('✍️ 罰抄完即刻乖晒，仲交咗 $80 罰款');}]],
-      artist_poster:['🎨 小畫家海報','梵仔畫咗張超靚海報，貼出去招生一定勁。',
-        ['貼出街！',function(){ty.spawnBuffUntil=Date.now()+600000;showToast('🎨 海報出街：10 分鐘招生快 40%');}],
-        ['貼課室入面',function(){ty.repBonus=(ty.repBonus||0)+0.25;showToast('⭐ 課室靚咗，聲譽 +0.25');}]],
-      athlete_recruit:['🏃 運動健將招生','阿飛話成隊校隊都想嚟補習，叫佢哋即刻嚟？',
-        ['嚟啦！',function(){gainCoins(150);for(var i=0;i<4;i++)setTimeout(spawnStudent,i*600);
-          showToast('🏃 校隊入學 +$150，一班學生嚟緊');}],
-        ['慢慢嚟',function(){showToast('阿飛：「好，聽日先。」');}]],
-      future_teacher:['🍎 未來老師','阿晴主動幫同學補課，成班進度快咗。',
-        ['俾佢做小老師',function(){ty.studyBuffUntil=Date.now()+900000;showToast('🍎 阿晴做小老師：15 分鐘溫書快 25%');}],
-        ['多謝你，阿晴',function(){ty.repBonus=(ty.repBonus||0)+0.3;showToast('⭐ 聲譽 +0.3');}]],
-      principal_son:['👑 校長個仔','校長打嚟：「我個仔喺你度讀得好開心，我會同其他家長推薦你。」',
-        ['多謝校長！',function(){ty.repBonus=(ty.repBonus||0)+0.5;gainCoins(200);
-          showToast('👑 校長推薦！聲譽 +0.5，+$200');}],
-        ['應該嘅',function(){ty.repBonus=(ty.repBonus||0)+0.3;showToast('⭐ 聲譽 +0.3');}]],
-      chef_snack:['🍪 小廚神小食','美味整咗一盤曲奇，成班同學搶住買。',
-        ['賣小食！',function(){gainCoins(180);ty.feeBuffMult=1.15;ty.feeBuffUntil=Date.now()+300000;
-          showToast('🍪 小食大賣 +$180，5 分鐘學費 ×1.15');}],
-        ['免費派俾同學',function(){ty.repBonus=(ty.repBonus||0)+0.3;showToast('⭐ 全班好開心，聲譽 +0.3');}]]
-    };
-    var ev=E[st.event]||['🎓 新學生','【'+st.rarityLabel+'】'+st.name+' 入學喇！'+st.desc,
-      ['歡迎！',function(){}],null];
-    title.textContent=ev[0];text.textContent=ev[1];
-    choice(ev[2][0],false,ev[2][1]);
-    if(ev[3])choice(ev[3][0],true,ev[3][1]);
-    ov.classList.add('show');ov.setAttribute('aria-hidden','false');
-  }
-  function renderMissions(){
-    var grid=document.getElementById('tyMissions');
-    if(!grid)return;
-    grid.innerHTML='';
-    MISSIONS.forEach(function(m){
-      var done=!!ty.missionsDone[m.id];
-      var cur=Math.min(m.target(),m.goal);
-      var ready=!done&&cur>=m.goal;
-      var card=document.createElement('button');
-      card.className='weapon-card '+(done?'rar-common':ready?'rar-legend':'rar-rare');
-      if(done)card.style.filter='saturate(.3) brightness(.8)';
-      card.innerHTML='<div class="ico">'+m.icon+'</div><b>'+m.name+'</b><small>'+
-        (done?'完成 ✓':cur+' / '+m.goal+'<br>'+(ready?'撳嚟領 $'+m.reward:'獎勵 $'+m.reward))+'</small>';
-      card.addEventListener('click',function(){
-        if(done||m.target()<m.goal){showToast('未完成：'+cur+' / '+m.goal);return;}
-        ty.missionsDone[m.id]=1; ty.coins+=m.reward;
-        document.getElementById('tyMissionCoins').textContent=ty.coins;
-        showToast('任務完成！+$'+m.reward+' 🎉');
-        renderTy();
-      });
-      grid.appendChild(card);
-    });
-  }
-  /* missions live in the 校簿 missions tab (openBook) */
-  var recruitReadyAt=0;
-  document.getElementById('tyRecruit').addEventListener('click',function(){
-    var now=Date.now();
-    if(now<recruitReadyAt){
-      showToast('招生日冷卻中，仲有 '+Math.ceil((recruitReadyAt-now)/1000)+' 秒');return;}
-    recruitReadyAt=now+180000;
-    var n=0;
-    for(var i=0;i<4;i++)setTimeout(function(){spawnStudent();},i*700);
-    showToast('📣 招生日！一班新學生嚟緊');
-    updateRecruitBtn();
-  });
-  function updateRecruitBtn(){
-    var info=document.getElementById('tyRecruitInfo');
-    if(!info)return;
-    var left=Math.ceil((recruitReadyAt-Date.now())/1000);
-    info.textContent=left>0?'冷卻 '+left+' 秒':'即刻嚟一班學生';
-  }
-  setInterval(updateRecruitBtn,1000);
-  /* mood/payroll handled by staff payroll tick (60s) */
-
-  /* ---------- 補習街 v0.11.0：$500 解鎖後先入得 ---------- */
-  var streetEl=document.getElementById('street'), streetFrom='home',
-      stEnteredCount=0, stBonusWindowStart=0, stBonusThisMinute=0, stRanking=[];
-  function playerName(){
-    if(window.AcmeAuth&&window.AcmeAuth.username)return window.AcmeAuth.username;
-    try{return localStorage.getItem('acme-player-name')||'';}catch(e){return '';}
-  }
-  function fmt(n){return Number(n||0).toLocaleString('en-US');}
-  function renderStreetHud(){
-    document.getElementById('stCoins').textContent=fmt(ty.coins);
-    document.getElementById('stMyLv').textContent=ty.buildingLv;
-    document.getElementById('stEntered').textContent=stEnteredCount;
-    var info=document.getElementById('stUpgradeInfo');
-    info.textContent=ty.buildingLv>=15?'已經係帝國 👑':
-      'Lv'+ty.buildingLv+' → Lv'+(ty.buildingLv+1)+' · $'+fmt(BUILDINGS[ty.buildingLv].cost);
-  }
-  function ownStreetStats(){
-    var types={};
-    (ty.staff||[]).forEach(function(inst){types[inst.type]=(types[inst.type]||0)+1;});
-    return {seats:ty.seatsOwned||0,teachers:(ty.staff||[]).length,
-      students:ty.pendingStudents||0,stars:+reputation().toFixed(1),
-      fee:fee(0),teacherTypes:types};
-  }
-  function flyerCost(){return 40+ty.buildingLv*10;}
-  function stFeed(text,own){
-    var feed=document.getElementById('stFeed'); if(!feed)return;
-    var item=document.createElement('div');
-    item.className='st-feed-item'+(own?' own':'');
-    item.textContent=text;
-    feed.appendChild(item);
-    while(feed.children.length>4)feed.firstChild.remove();
-    setTimeout(function(){item.classList.add('out');},4200);
-    setTimeout(function(){item.remove();},4800);
-  }
-  function updateFlyerBtn(){
-    var btn=document.getElementById('stFlyerBtn'),
-        info=document.getElementById('stFlyerInfo');
-    if(!btn||!window.AcmeStreet)return;
-    var boost=window.AcmeStreet.boostLeftMs(), cd=window.AcmeStreet.flyerCooldownMs();
-    btn.classList.toggle('boosting',boost>0);
-    btn.classList.toggle('cant',boost<=0&&(cd>0||ty.coins<flyerCost()));
-    info.textContent=boost>0?('🔥 吸引力 x1.8 · 剩 '+Math.ceil(boost/1000)+' 秒'):
-      cd>0?('冷卻 '+Math.ceil(cd/1000)+' 秒'):
-      ('$'+flyerCost()+' · 吸引力 x1.8 一分鐘');
-  }
-  setInterval(function(){
-    if(streetEl.classList.contains('show'))updateFlyerBtn();
-  },500);
-  function closeStSheets(){
-    document.querySelectorAll('.st-sheet').forEach(function(sh){
-      sh.classList.remove('show'); sh.setAttribute('aria-hidden','true');});
-  }
-  function openStSheet(id){
-    closeStSheets();
-    var sh=document.getElementById(id);
-    sh.classList.add('show'); sh.setAttribute('aria-hidden','false');
-  }
-  document.querySelectorAll('[data-st-close]').forEach(function(b){
-    b.addEventListener('click',closeStSheets);
-  });
-  document.querySelectorAll('.st-sheet').forEach(function(sh){
-    sh.addEventListener('click',function(e){if(e.target===sh&&sh.id!=='stNameSheet')closeStSheets();});
-  });
-  function startStreet(from){
-    if(!ty.streetUnlocked){
-      showToast('🔒 補習街未解鎖：累積賺夠 $500 先搬得入去（而家 $'+ty.earned+'）');
-      return;
-    }
-    streetFrom=from||'home';
-    if(!playerName()){
-      streetEl.classList.add('show'); streetEl.setAttribute('aria-hidden','false');
-      openStSheet('stNameSheet');
-      setTimeout(function(){document.getElementById('stNameInput').focus();},350);
-      return;
-    }
-    enterStreet();
-  }
-  function enterStreet(){
-    closeStSheets();
-    stopTycoonTimers();
-    streetEl.classList.add('show'); streetEl.setAttribute('aria-hidden','false');
-    renderStreetHud();
-    var tries=0;
-    (function waitStreet(){
-      if(window.AcmeStreet){
-        window.AcmeStreet.start(document.getElementById('stCanvas'),{
-          buildings:BUILDINGS,
-          getOwn:function(){
-            return {name:playerName()||'學生',level:ty.buildingLv,coins:ty.coins,
-              stats:ownStreetStats()};
-          },
-          onStatus:function(text){
-            document.getElementById('stStatus').textContent=text;
-          },
-          onRanking:function(list){
-            stRanking=list; renderRanking();
-          },
-          onTapPlot:function(i){showPlotInfo(i);},
-          onStudentEnter:function(){
-            stEnteredCount++;
             var now=Date.now();
             if(now-stBonusWindowStart>60000){stBonusWindowStart=now;stBonusThisMinute=0;}
             var bonus=0;
             if(stBonusThisMinute<30){bonus=3;stBonusThisMinute+=3;
-              ty.coins+=bonus;ty.earned+=bonus;saveTy();}
+              ty.coins+=bonus;ty.earned+=bonus;}
+            ty.pendingStudents=Math.min(ty.seatsOwned||0,(ty.pendingStudents||0)+1);
+            saveTy();
             var pop=document.createElement('div');pop.className='st-pop';
-            pop.textContent=bonus?'🎓 新學生入舖 +$3':'🎓 新學生入舖！';
+            pop.textContent=bonus?'🎓 '+(w&&w.studentName?w.studentName:'新學生')+' 入學 +$3':'🎓 新學生入舖！';
             pop.style.left=(38+Math.random()*24)+'%';pop.style.top='30%';
             streetEl.appendChild(pop);
             setTimeout(function(){pop.remove();},1250);
+            stFeed('✅ '+(w&&w.studentName?w.studentName:'新學生')+' 正式入學'+
+              '（等入課室：'+ty.pendingStudents+'/'+ty.seatsOwned+' 位）',true);
             renderStreetHud();
+            if(window.AcmeStreet)window.AcmeStreet.refreshOwn();
           }
         });
       }else if(++tries<40){setTimeout(waitStreet,150);}
@@ -4636,8 +3736,9 @@
     },right?650:1100);
     if(right){
       actStreak++;
-      var reward=window.AcmeActive.answerReward(ty.buildingLv,fee(tyCurrentFloor),
-        q.difficulty,actStreak);
+      ty.answerCount=(ty.answerCount||0)+1;
+      var reward=Math.round(window.AcmeActive.answerReward(ty.buildingLv,fee(tyCurrentFloor),
+        q.difficulty,actStreak)*window.AcmeModes.modeMults(modeState()).answer);
       if(window.AcmeTycoon)window.AcmeTycoon.boostStudent(uid,0.3);
       actHearts(pos.x,pos.y,'💖');
       if(actStreak===3||actStreak===6||actStreak===10){
@@ -4692,7 +3793,8 @@
     var right=saysRight===actMarking.paper.isRight;
     if(right){
       actMarking.correct++;
-      var coin=window.AcmeActive.markingCoinPerCorrect(ty.buildingLv)+
+      ty.markCorrect=(ty.markCorrect||0)+1;
+      var coin=window.AcmeActive.markingCoinPerCorrect(ty.buildingLv)+lv('printer')*2+
         Math.floor(actMarking.correct/5)*2;
       actMarking.coins+=coin;
       actGain(coin,50,42,'✓');
@@ -4848,7 +3950,7 @@
       if(!actNextHandAt)actNextHandAt=now+5000;
       if(now>=actNextHandAt){
         actSpawnHand();
-        actNextHandAt=now+window.AcmeActive.handIntervalMs(seated)*(0.75+Math.random()*0.5);
+        actNextHandAt=now+window.AcmeActive.handIntervalMs(seated)*window.AcmeModes.modeMults(modeState()).hand*(0.75+Math.random()*0.5);
       }
       if(!actNextGoldenAt)actNextGoldenAt=now+(180+Math.random()*120)*1000;
       if(now>=actNextGoldenAt&&seated>0)actSpawnGolden();
