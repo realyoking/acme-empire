@@ -135,6 +135,7 @@
   /* ---------- UI ---------- */
   var bridge = null;
   var root = null, sheet = null, toastEl = null, moveFrom = -1, selected = -1;
+  var dnState = null; /* v0.20 day/night */
   var walkers = [], rafId = null, lastTick = 0, incomeTimer = null;
   var lineIdx = {};
 
@@ -299,6 +300,8 @@
     'padding:11px 20px;font-weight:800;font-size:15px;opacity:0;visibility:hidden;transition:.25s;',
     'max-width:92vw;text-align:center;pointer-events:none}',
     '.sc-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}',
+    '.sc-stars{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s;',
+    'background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 32% 8%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 22%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 74% 12%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 88% 28%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 45% 34%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 22% 40%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 66% 40%,#fff 50%,transparent 51%)}',
     '.sc-move-banner{position:absolute;z-index:7;top:calc(96px + env(safe-area-inset-top));left:50%;',
     'transform:translateX(-50%);background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;',
     'border:3px solid #8a5a00;border-radius:999px;padding:9px 18px;font-weight:900;font-size:15px;cursor:pointer}',
@@ -339,6 +342,7 @@
     root.setAttribute('aria-label', SCHOOL_NAME);
     root.setAttribute('aria-hidden', 'true');
     root.innerHTML =
+      '<div class="sc-stars" aria-hidden="true"></div>' +
       '<div class="sc-campus">' +
       '<div class="sc-path"></div>' +
       '<div class="sc-main">' + mainBuildingSvg() + '<img class="sc-main-logo" src="assets/school-logo-shield.webp" alt=""></div>' +
@@ -368,6 +372,7 @@
       renderMap();
     });
     makeWalkers();
+    if (dnState) setDayNight(dnState);
   }
 
   function makeWalkers() {
@@ -642,13 +647,28 @@
     }, 60000);
   }
 
+
+  /* v0.20 全服日夜: sky gradient + stars follow game time */
+  function setDayNight(t) {
+    dnState = t;
+    if (!root || !t) return;
+    function css(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+    var sky = css(t.sky);
+    var ground = t.stars > 0.5 ? '#2c5a34' : (t.stars > 0.05 ? '#6a9a52' : '#8fd07a');
+    var ground2 = t.stars > 0.5 ? '#1e4025' : (t.stars > 0.05 ? '#4e7a3c' : '#5da84e');
+    root.style.background = 'linear-gradient(180deg,' + sky + ' 0%,' + sky +
+      ' 34%,' + css(t.overlay) + ' 46%,' + ground + ' 47%,' + ground2 + ' 100%)';
+    var stars = root.querySelector('.sc-stars');
+    if (stars) stars.style.opacity = String(t.stars);
+  }
+
   var api = {
     SCHOOL_NAME: SCHOOL_NAME, BUILDINGS: BUILDINGS, CLASSMATES: CLASSMATES,
     MAX_LV: MAX_LV, PLOTS: PLOTS,
     normalize: normalize, costFor: costFor, totalCostTo: totalCostTo,
     bonuses: bonuses, buildOn: buildOn, upgrade: upgrade,
     demolish: demolish, move: move,
-    init: init, open: open, close: close, isOpen: isOpen
+    init: init, open: open, close: close, isOpen: isOpen, setDayNight: setDayNight
   };
   if (typeof window !== 'undefined') window.AcmeSchool = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
