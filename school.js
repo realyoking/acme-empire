@@ -1,4 +1,4 @@
-/* 《補習社帝國 Acme Empire》v0.18.0 — 唐子深紀念書院學校地圖
+/* 《補習社帝國 Acme Empire》v0.18.1 — 唐子深紀念書院學校地圖（+校徽 logo）
    SimCity-like but easy: 6 plots, build 圖書館/操場/小食部 (Lv1-5),
    move/swap freely, demolish = full refund, no upkeep, no penalties.
    Pure logic (bonuses/prices/ops) is DOM-free and unit-tested in
@@ -217,7 +217,8 @@
     '#school.show{opacity:1;visibility:visible}',
     '.sc-hud{position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;',
     'display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-    '.sc-title{background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;border:3px solid #10234d;',
+    '.sc-title{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;border:3px solid #10234d;',
+    '.sc-title img{height:36px;width:auto;display:block;margin:-6px 0 -6px -6px}',
     'border-radius:999px;padding:8px 16px;font-weight:900;font-size:17px;letter-spacing:.06em;',
     'box-shadow:0 4px 0 #0b1e47,0 10px 24px rgba(0,0,0,.3)}',
     '.sc-pill{background:rgba(255,255,255,.94);border:3px solid #10234d;border-radius:999px;',
@@ -254,6 +255,10 @@
     '@keyframes scPulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}',
     '.sc-gate{position:absolute;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);',
     'z-index:4;text-align:center;pointer-events:none}',
+    '.sc-gate-logo{display:block;width:min(30vw,128px);height:auto;margin:0 auto -4px;',
+    'filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}',
+    '.sc-main-logo{position:absolute;left:50%;top:31%;transform:translateX(-50%);width:17%;height:auto;',
+    'pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}',
     '.sc-gate-sign{display:inline-block;background:linear-gradient(180deg,#8a3b12,#6e2c0c);color:#ffe9a8;',
     'border:3px solid #4a1e06;border-radius:10px;padding:6px 22px;font-weight:900;font-size:clamp(17px,4.6vw,26px);',
     'letter-spacing:.28em;text-indent:.28em;box-shadow:0 6px 0 #3c1804,0 14px 28px rgba(0,0,0,.35)}',
@@ -336,17 +341,17 @@
     root.innerHTML =
       '<div class="sc-campus">' +
       '<div class="sc-path"></div>' +
-      '<div class="sc-main">' + mainBuildingSvg() + '</div>' +
+      '<div class="sc-main">' + mainBuildingSvg() + '<img class="sc-main-logo" src="assets/school-logo-shield.webp" alt=""></div>' +
       '<div class="sc-tree" style="left:2%;top:30%">🌳</div>' +
       '<div class="sc-tree" style="right:2%;top:30%">🌳</div>' +
       '<div class="sc-tree" style="left:6%;top:82%">🌲</div>' +
       '<div class="sc-tree" style="right:6%;top:82%">🌲</div>' +
       '<div id="scPlots"></div>' +
       '<div id="scWalkers"></div>' +
-      '<div class="sc-gate"><span class="sc-gate-sign">' + SCHOOL_NAME + '</span></div>' +
+      '<div class="sc-gate"><img class="sc-gate-logo" src="assets/school-logo.webp" alt="' + SCHOOL_NAME + '校徽"><span class="sc-gate-sign">' + SCHOOL_NAME + '</span></div>' +
       '</div>' +
       '<div class="sc-hud">' +
-      '<span class="sc-title">🏫 ' + SCHOOL_NAME + '</span>' +
+      '<span class="sc-title"><img src="assets/school-logo-shield.webp" alt="">' + SCHOOL_NAME + '</span>' +
       '<span class="sc-pill"><img src="assets/coins.webp" alt="">$<span id="scCoins">0</span></span>' +
       '<button class="sc-back" id="scBack">返補習社 ⌂</button>' +
       '</div>' +
