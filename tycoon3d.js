@@ -368,6 +368,37 @@ function buildFurniture() {
   scene.add(items.sofa);
   items.speaker = placeModel('speaker', 4.95, 0, 0.4, 2.2, -0.5);
   if (items.speaker) items.speaker.visible = false;
+
+  /* v0.17.0 new shop props (simple clay-style boxes, hidden until bought) */
+  const prop = (name, x, y, z, parts) => {
+    const g = new THREE.Group();
+    parts.forEach((pt) => g.add(pt));
+    g.position.set(x, y, z); g.visible = false;
+    scene.add(g); items[name] = g;
+  };
+  prop('printer', -5.0, 0, -0.6, [box(0.95, 0.55, 0.8, 0xe8edf5, 0, 0.55, 0),
+    box(0.8, 0.1, 0.6, 0x33415c, 0, 0.88, 0), box(0.62, 0.04, 0.45, 0xffffff, 0, 0.36, 0.45),
+    box(0.9, 0.3, 0.75, 0x9a6a38, 0, 0.15, 0)]);
+  prop('smartboard', 1.9, 2.6, -3.86, [box(2.3, 1.45, 0.1, 0x1c2340, 0, 0, 0),
+    box(2.1, 1.25, 0.12, 0xbfe8ff, 0, 0, 0.01), box(1.6, 0.16, 0.13, 0x2b5cc4, -0.15, 0.32, 0.02),
+    box(1.2, 0.16, 0.13, 0xff8fab, -0.35, -0.05, 0.02)]);
+  prop('soundproof', -5.35, 2.3, 1.4, [box(0.14, 2.6, 2.6, 0x7a6fd0, 0, 0, 0),
+    box(0.16, 2.2, 0.5, 0x9b8ff0, 0, 0, -0.7), box(0.16, 2.2, 0.5, 0x5a4fb0, 0, 0, 0.1),
+    box(0.16, 2.2, 0.5, 0x9b8ff0, 0, 0, 0.9)]);
+  prop('bus', 4.9, 0, 4.15, [box(1.5, 0.85, 0.8, 0xffc400, 0, 0.62, 0),
+    box(1.3, 0.38, 0.84, 0xbfe8ff, 0, 0.82, 0), ball(0.19, 0x222222, -0.48, 0.19, 0.42),
+    ball(0.19, 0x222222, 0.48, 0.19, 0.42), box(0.3, 0.18, 0.06, 0xd64550, 0, 1.16, 0)]);
+  prop('billboard', -3.4, 3.6, -3.84, [box(2.0, 0.85, 0.12, 0x1c2340, 0, 0, 0),
+    box(1.8, 0.65, 0.14, 0xffe45e, 0, 0, 0.01), ball(0.11, 0xff5d8f, -0.75, 0, 0.1),
+    ball(0.11, 0x35c759, 0, 0, 0.1), ball(0.11, 0x2b5cc4, 0.75, 0, 0.1)]);
+  prop('scholarship', 5.05, 0, -2.9, [box(0.75, 1.15, 0.55, 0x2b5cc4, 0, 0.58, 0),
+    box(0.6, 0.5, 0.06, 0xffffff, 0, 0.78, 0.3), ball(0.2, 0xffc400, 0, 1.38, 0)]);
+  prop('drink', 5.1, 0, 0.9, [box(0.8, 1.7, 0.7, 0xd64550, 0, 0.85, 0),
+    box(0.58, 0.95, 0.06, 0xbfe8ff, -0.05, 1.05, 0.37), box(0.5, 0.28, 0.06, 0x33415c, 0, 0.32, 0.37)]);
+  prop('notes', -4.95, 0, 2.6, [box(0.9, 1.25, 0.45, 0x9a6a38, 0, 0.63, 0),
+    box(0.16, 0.62, 0.34, 0xd64550, -0.28, 0.92, 0.05), box(0.16, 0.62, 0.34, 0x2b5cc4, -0.08, 0.92, 0.05),
+    box(0.16, 0.62, 0.34, 0x35c759, 0.12, 0.92, 0.05), box(0.16, 0.5, 0.34, 0xffc400, -0.18, 0.38, 0.05),
+    box(0.16, 0.5, 0.34, 0xff8fab, 0.04, 0.38, 0.05)]);
 }
 
 function showItem(name) {
