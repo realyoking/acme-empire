@@ -531,6 +531,95 @@
   .book-sheet #tyShop .ty-btn small{font-size:16px;color:#d62839;font-weight:900;margin-top:5px}
   .book-sheet .ty-btn.cant{filter:grayscale(.5) brightness(.85) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
   .book-sheet .ty-btn.owned{filter:grayscale(.35) brightness(.92) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
+  /* ---------- 多人街道 v0.9.0 ---------- */
+  .street-btn{height:60px;border-radius:20px;border:3px solid #10234d;width:100%;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    font-size:21px;font-weight:900;letter-spacing:.1em;color:#06351a;
+    background:linear-gradient(180deg,#a7f3c0,#35c759 55%,#1f9d4d);
+    box-shadow:0 7px 0 #146c35,0 20px 38px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.7);
+    transition:transform .08s,box-shadow .08s}
+  .street-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #146c35,0 12px 24px rgba(0,0,0,.4)}
+  .street-btn small{display:block;font-size:11px;font-weight:800;color:#0d5c2a;letter-spacing:.05em}
+  #tyStreet{margin-left:auto;height:42px;padding:0 16px;border-radius:999px;border:2.5px dashed #1c2340;
+    background:#7ee787;color:#1c2340;font-weight:900;font-size:15px;cursor:pointer;
+    box-shadow:3px 3px 0 rgba(28,35,64,.85);transform:rotate(1deg)}
+  #tyStreet:active{transform:translateY(2px) rotate(1deg)}
+  #tyBack{margin-left:0}
+  #street{position:fixed;inset:0;z-index:33;overflow:hidden;background:#8fd3f4;
+    opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s}
+  #street.show{opacity:1;visibility:visible}
+  #stCanvas{position:absolute;inset:0}
+  .st-hud{position:absolute;z-index:4;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .st-title{background:#ffe45e;border:2.5px dashed #1c2340;color:#1c2340;border-radius:14px;
+    padding:7px 14px;font-weight:900;font-size:17px;box-shadow:3px 3px 0 rgba(28,35,64,.85);
+    transform:rotate(-1.5deg)}
+  .st-pill{background:rgba(255,248,231,.95);border:2.5px solid #1c2340;color:#1c2340;border-radius:999px;
+    padding:7px 13px;font-weight:900;font-size:14px;box-shadow:3px 3px 0 rgba(28,35,64,.8)}
+  .st-pill img{width:20px;height:20px;vertical-align:-4px}
+  #stBack{margin-left:auto;width:44px;height:44px;border-radius:50%;border:3px solid #1c2340;
+    background:#ff9db1;color:#1c2340;font-size:19px;font-weight:900;cursor:pointer;
+    box-shadow:3px 3px 0 rgba(28,35,64,.85)}
+  #stStatus{position:absolute;z-index:4;top:calc(64px + env(safe-area-inset-top));left:50%;
+    transform:translateX(-50%) rotate(-.5deg);background:rgba(255,248,231,.94);
+    border:2.5px solid #1c2340;color:#1c2340;border-radius:12px;padding:6px 16px;
+    font-weight:900;font-size:14px;box-shadow:3px 3px 0 rgba(28,35,64,.8);white-space:nowrap;
+    max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+  .st-actions{position:absolute;z-index:4;right:14px;bottom:calc(22px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:11px;align-items:flex-end}
+  .st-act{border:2.5px solid #1c2340;border-radius:16px;padding:11px 18px;cursor:pointer;
+    font-weight:900;font-size:16px;color:#1c2340;box-shadow:4px 4px 0 rgba(28,35,64,.85);
+    display:flex;align-items:center;gap:8px;font-family:inherit}
+  .st-act:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(28,35,64,.85)}
+  .st-act small{display:block;font-size:11px;color:#5a6a8a;font-weight:800;text-align:left}
+  #stUpgradeBtn{background:#ffd34d;transform:rotate(-1deg)}
+  #stRankBtn{background:#a5d8ff;transform:rotate(1deg)}
+  #stMineBtn{background:#b2f2bb;transform:rotate(-.5deg)}
+  #stJoy{position:absolute;z-index:4;left:22px;bottom:calc(30px + env(safe-area-inset-bottom));
+    width:128px;height:128px;border-radius:50%;border:3px dashed rgba(28,35,64,.75);
+    background:rgba(255,248,231,.38);touch-action:none}
+  #stJoyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
+    border:3px solid #1c2340;background:radial-gradient(circle at 35% 30%,#fff,#ffe45e 70%);
+    box-shadow:3px 3px 0 rgba(28,35,64,.7);transform:translate(-50%,-50%);pointer-events:none}
+  .st-sheet{position:absolute;inset:0;z-index:6;background:rgba(4,10,26,.55);
+    opacity:0;visibility:hidden;transition:.3s;display:flex;align-items:flex-end;justify-content:center}
+  .st-sheet.show{opacity:1;visibility:visible}
+  .st-card{width:min(96vw,560px);max-height:82dvh;overflow-y:auto;color:#1c2340;
+    border:3px solid #1c2340;border-radius:20px 20px 0 0;
+    padding:18px 18px calc(20px + env(safe-area-inset-bottom)) 40px;
+    background:url(assets/paper.webp) center top/cover no-repeat #fff8e7;
+    box-shadow:0 -20px 60px rgba(0,0,0,.5);transform:translateY(30px);transition:.3s}
+  .st-sheet.show .st-card{transform:none}
+  .st-card h2{font-size:23px;font-weight:900;display:inline-block;padding:1px 12px;transform:rotate(-1deg);
+    background:linear-gradient(100deg,transparent 2%,rgba(255,228,94,.95) 6%,rgba(255,228,94,.95) 94%,transparent 98%)}
+  .st-close{float:right;width:38px;height:38px;border-radius:50%;border:3px solid #d62839;color:#d62839;
+    background:transparent;font-size:16px;font-weight:900;cursor:pointer;transform:rotate(-6deg)}
+  .st-sub{color:#42506e;font-size:14px;font-weight:700;margin:10px 0 6px;line-height:1.55}
+  .st-bigbtn{display:block;width:100%;margin-top:14px;border:3px solid #1c2340;border-radius:16px;
+    padding:15px;font-size:18px;font-weight:900;cursor:pointer;font-family:inherit;color:#1c2340;
+    background:linear-gradient(180deg,#ffe98a,#ffc400);box-shadow:4px 4px 0 rgba(28,35,64,.85)}
+  .st-bigbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(28,35,64,.85)}
+  .st-bigbtn.green{background:linear-gradient(180deg,#a7f3c0,#35c759)}
+  .st-bigbtn.cant{filter:grayscale(.55) brightness(.88)}
+  .st-rank-row{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;
+    border:2.5px solid #1c2340;border-radius:14px;background:rgba(255,255,255,.65);font-weight:900}
+  .st-rank-row.own{background:#ffe45e;transform:rotate(-.5deg)}
+  .st-rank-row .no{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+    background:#1c2340;color:#ffd34d;font-size:16px}
+  .st-rank-row small{display:block;color:#5a6a8a;font-size:12px;font-weight:800}
+  .st-rank-row .coins{margin-left:auto;color:#b57a00;white-space:nowrap}
+  .st-lv-compare{display:flex;align-items:stretch;gap:10px;margin-top:12px}
+  .st-lv-box{flex:1;border:2.5px solid #1c2340;border-radius:16px;padding:12px;text-align:center;
+    background:rgba(255,255,255,.65)}
+  .st-lv-box.next{background:#ffe45e;transform:rotate(.6deg)}
+  .st-lv-box b{font-size:17px;display:block}
+  .st-lv-box small{color:#5a6a8a;font-weight:800;font-size:12px;display:block;margin-top:3px}
+  .st-arrow{align-self:center;font-size:26px;font-weight:900;color:#d62839}
+  #stNameInput{width:100%;margin-top:12px;padding:14px 16px;font-size:19px;font-weight:900;
+    border:3px solid #1c2340;border-radius:16px;background:#fff;color:#1c2340;font-family:inherit;
+    text-align:center;outline:none}
+  .st-pop{position:absolute;z-index:5;font-weight:900;color:#1f9d4d;font-size:21px;pointer-events:none;
+    text-shadow:0 2px 0 #fff,0 4px 14px rgba(0,0,0,.35);animation:tyPop 1.2s ease-out both}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -564,6 +653,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15c0 .8.9 1.3 1.6.9l12-7.5c.6-.4.6-1.4 0-1.8l-12-7.5C7.9 3.2 7 3.7 7 4.5z"/></svg>
       <span>開始遊戲</span>
     </button>
+    <button class="street-btn" id="streetBtn">
+      <span>🏙️ 多人街道<small>同其他校長一齊搶學生 · 起到 Lv15 帝國</small></span>
+    </button>
     <div class="row">
       <button class="sub dim" id="continueBtn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L6 7l6 6V9a5 5 0 1 1-5 5H5a7 7 0 1 0 7-9z"/></svg>
@@ -583,7 +675,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.8.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.9.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -614,6 +706,7 @@
     <span class="ty-pill">🎓 <span id="tyStudents">0</span><small>學生</small></span>
     <span class="ty-pill">Lv.<span id="tyLevel">1</span><small>課室</small></span>
     <span class="ty-pill">⭐<span id="tyRep">1.0</span></span>
+    <button id="tyStreet">🏙️ 街道</button>
     <button id="tyBack" aria-label="返主畫面">⌂</button>
   </div>
   <div class="ty-goal">
@@ -672,6 +765,58 @@
   </div>
 </section>
 
+<section id="street" aria-label="多人街道" aria-hidden="true">
+  <div id="stCanvas"></div>
+  <div class="st-hud">
+    <span class="st-title">🏙️ 補習街</span>
+    <span class="st-pill"><img src="assets/coins.webp" alt="">$<span id="stCoins">0</span></span>
+    <span class="st-pill">🏢 Lv<span id="stMyLv">1</span></span>
+    <span class="st-pill">🎓 入舖 <span id="stEntered">0</span></span>
+    <button id="stBack" aria-label="返主畫面">⌂</button>
+  </div>
+  <div id="stStatus">連線緊…</div>
+  <div id="stJoy"><div id="stJoyKnob"></div></div>
+  <div class="st-actions">
+    <button class="st-act" id="stMineBtn">📍<span>我間補習社<small>返去自己門口</small></span></button>
+    <button class="st-act" id="stRankBtn">🏆<span>排行榜<small>邊個起得最高</small></span></button>
+    <button class="st-act" id="stUpgradeBtn">🏗️<span>升級大廈<small id="stUpgradeInfo">Lv1 → Lv2</small></span></button>
+  </div>
+  <div class="st-sheet" id="stInfoSheet" aria-hidden="true">
+    <div class="st-card">
+      <button class="st-close" data-st-close aria-label="閂">✕</button>
+      <h2 id="stInfoTitle">補習社</h2>
+      <p class="st-sub" id="stInfoBody"></p>
+      <div id="stInfoBtns"></div>
+    </div>
+  </div>
+  <div class="st-sheet" id="stUpgradeSheet" aria-hidden="true">
+    <div class="st-card">
+      <button class="st-close" data-st-close aria-label="閂">✕</button>
+      <h2>🏗️ 升級大廈</h2>
+      <p class="st-sub">向上起，唔向外擴。每升一級，學生位同學費都升，成條街都睇到你起高咗。</p>
+      <div class="st-lv-compare" id="stLvCompare"></div>
+      <p class="st-sub" id="stUpgradeNote"></p>
+      <button class="st-bigbtn" id="stDoUpgrade">升級</button>
+    </div>
+  </div>
+  <div class="st-sheet" id="stRankSheet" aria-hidden="true">
+    <div class="st-card">
+      <button class="st-close" data-st-close aria-label="閂">✕</button>
+      <h2>🏆 補習街排行榜</h2>
+      <p class="st-sub" id="stRankSub">跟大廈等級排，等級一樣就跟金幣。</p>
+      <div id="stRankList"></div>
+    </div>
+  </div>
+  <div class="st-sheet" id="stNameSheet" aria-hidden="true">
+    <div class="st-card">
+      <h2>👋 你叫咩名？</h2>
+      <p class="st-sub">其他校長會喺你間補習社招牌同頭頂見到呢個名。之後唔使再入。</p>
+      <input id="stNameInput" maxlength="12" placeholder="例如：阿明" autocomplete="off">
+      <button class="st-bigbtn green" id="stNameOk">入補習街！</button>
+    </div>
+  </div>
+</section>
+
 <section id="boss" aria-label="Billy Au Boss 戰" aria-hidden="true">
   <div id="bossArena"></div>
   <div id="hurtFlash"></div>
@@ -714,6 +859,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="tycoon3d.js"></script>
 <script type="module" src="boss3d.js"></script>
+<script type="module" src="street.js"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -940,11 +1086,12 @@
 
 
   /* ---------- tycoon v2: 2.5D 經營課室 ---------- */
-  var ty={coins:30,earned:0,desks:2,board:1,flyer:0,served:0,items:{},
+  var ty={coins:30,earned:0,desks:2,board:1,flyer:0,served:0,items:{},buildingLv:1,
           chapter1:false,billyVisit:false,mrsCall:false,goalDone:false};
   try{var saved=JSON.parse(localStorage.getItem('acme-tycoon')||'null');
       if(saved){for(var k in saved)ty[k]=saved[k];}}catch(e){}
   if(!ty.items)ty.items={};
+  ty.buildingLv=Math.min(15,Math.max(1,ty.buildingLv||1));
   if(!ty.itemLv){ty.itemLv={};Object.keys(ty.items).forEach(function(k){if(ty.items[k])ty.itemLv[k]=1;});}
   function lv(id){return ty.itemLv[id]||0;}
   function upCost(base,id){var l=lv(id);return l>=10?null:Math.round(base*Math.pow(1.9,l)/10)*10;}
@@ -960,9 +1107,28 @@
   function boardCost(){return 400*ty.board;}
   function flyerCost(){return 250*(ty.flyer+1);}
   function itemCount(){return Object.keys(ty.items).filter(function(k){return ty.items[k];}).length;}
-  function fee(){return 25+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.billyHired?20+ty.billyLv*15+Math.round(ty.billyMorale/5):0);}
+  /* 大廈 15 級（2026-12-30 用戶批准設計圖）：容量/價錢跟圖，floors/color 俾 street.js 起樓 */
+  var BUILDINGS=[
+    {level:1,name:'破舊細課室',cap:8,cost:0,perk:'起步',floors:1,color:0xcbb59a},
+    {level:2,name:'整潔課室',cap:12,cost:800,perk:'新招牌',floors:1,color:0xd8c39a},
+    {level:3,name:'正式補習社',cap:20,cost:2000,perk:'接待處',floors:2,color:0x5aa7d6},
+    {level:4,name:'雙課室',cap:32,cost:4500,perk:'容量翻倍',floors:2,color:0x3dbb9c},
+    {level:5,name:'兩層小樓',cap:48,cost:9000,perk:'數學專層',floors:3,color:0xf2a33c},
+    {level:6,name:'分科中心',cap:72,cost:18000,perk:'中英數科學',floors:4,color:0x6aa8e0},
+    {level:7,name:'三層補習樓',cap:100,cost:35000,perk:'自修室+小食部',floors:4,color:0x7ec850},
+    {level:8,name:'旗艦店',cap:140,cost:65000,perk:'LED 大招牌',floors:5,color:0xf28c28},
+    {level:9,name:'五層大廈',cap:200,cost:120000,perk:'電梯 · 有錢學生',floors:6,color:0x5b8def},
+    {level:10,name:'集團大樓',cap:280,cost:220000,perk:'辦公室+休息室',floors:7,color:0x9b6dd6},
+    {level:11,name:'Acme Tower',cap:400,cost:400000,perk:'天台大 Logo',floors:8,color:0x3a7bd5},
+    {level:12,name:'智能校園',cap:560,cost:750000,perk:'實驗室+圖書館',floors:9,color:0x38b6c9},
+    {level:13,name:'帝國總部',cap:800,cost:1400000,perk:'夜晚成棟發光',floors:10,color:0x2b4c9b},
+    {level:14,name:'摩天大樓',cap:1100,cost:2600000,perk:'直升機坪 · VIP',floors:11,color:0x35477d},
+    {level:15,name:'補習社帝國',cap:1600,cost:5000000,perk:'金冠+光柱地標',floors:12,color:0xf2b90d}
+  ];
+  function building(){return BUILDINGS[ty.buildingLv-1];}
+  function fee(){return 25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.billyHired?20+ty.billyLv*15+Math.round(ty.billyMorale/5):0);}
   function studySecs(){return Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-(ty.billyHired?0.8+ty.billyLv*0.35:0));}
-  function spawnMs(){return Math.max(1100,3600-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120);}
+  function spawnMs(){return Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120);}
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15);}
   function saveTy(){try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}}
 
@@ -1682,6 +1848,206 @@
         showToast('Billy 心情好差……請佢飲杯珍奶啦老闆 🧋');
     }
   },10000);
+
+  /* ---------- 多人街道 v0.9.0 ---------- */
+  var streetEl=document.getElementById('street'), streetFrom='home',
+      stEnteredCount=0, stBonusWindowStart=0, stBonusThisMinute=0, stRanking=[];
+  function playerName(){
+    try{return localStorage.getItem('acme-player-name')||'';}catch(e){return '';}
+  }
+  function fmt(n){return Number(n||0).toLocaleString('en-US');}
+  function renderStreetHud(){
+    document.getElementById('stCoins').textContent=fmt(ty.coins);
+    document.getElementById('stMyLv').textContent=ty.buildingLv;
+    document.getElementById('stEntered').textContent=stEnteredCount;
+    var info=document.getElementById('stUpgradeInfo');
+    info.textContent=ty.buildingLv>=15?'已經係帝國 👑':
+      'Lv'+ty.buildingLv+' → Lv'+(ty.buildingLv+1)+' · $'+fmt(BUILDINGS[ty.buildingLv].cost);
+  }
+  function closeStSheets(){
+    document.querySelectorAll('.st-sheet').forEach(function(sh){
+      sh.classList.remove('show'); sh.setAttribute('aria-hidden','true');});
+  }
+  function openStSheet(id){
+    closeStSheets();
+    var sh=document.getElementById(id);
+    sh.classList.add('show'); sh.setAttribute('aria-hidden','false');
+  }
+  document.querySelectorAll('[data-st-close]').forEach(function(b){
+    b.addEventListener('click',closeStSheets);
+  });
+  document.querySelectorAll('.st-sheet').forEach(function(sh){
+    sh.addEventListener('click',function(e){if(e.target===sh&&sh.id!=='stNameSheet')closeStSheets();});
+  });
+  function startStreet(from){
+    streetFrom=from||'home';
+    if(!playerName()){
+      streetEl.classList.add('show'); streetEl.setAttribute('aria-hidden','false');
+      openStSheet('stNameSheet');
+      setTimeout(function(){document.getElementById('stNameInput').focus();},350);
+      return;
+    }
+    enterStreet();
+  }
+  function enterStreet(){
+    closeStSheets();
+    stopTycoonTimers();
+    streetEl.classList.add('show'); streetEl.setAttribute('aria-hidden','false');
+    renderStreetHud();
+    var tries=0;
+    (function waitStreet(){
+      if(window.AcmeStreet){
+        window.AcmeStreet.start(document.getElementById('stCanvas'),{
+          buildings:BUILDINGS,
+          getOwn:function(){
+            return {name:playerName()||'學生',level:ty.buildingLv,coins:ty.coins};
+          },
+          onStatus:function(text){
+            document.getElementById('stStatus').textContent=text;
+          },
+          onRanking:function(list){
+            stRanking=list; renderRanking();
+          },
+          onTapPlot:function(i){showPlotInfo(i);},
+          onStudentEnter:function(){
+            stEnteredCount++;
+            var now=Date.now();
+            if(now-stBonusWindowStart>60000){stBonusWindowStart=now;stBonusThisMinute=0;}
+            var bonus=0;
+            if(stBonusThisMinute<30){bonus=3;stBonusThisMinute+=3;
+              ty.coins+=bonus;ty.earned+=bonus;saveTy();}
+            var pop=document.createElement('div');pop.className='st-pop';
+            pop.textContent=bonus?'🎓 新學生入舖 +$3':'🎓 新學生入舖！';
+            pop.style.left=(38+Math.random()*24)+'%';pop.style.top='30%';
+            streetEl.appendChild(pop);
+            setTimeout(function(){pop.remove();},1250);
+            renderStreetHud();
+          }
+        });
+      }else if(++tries<40){setTimeout(waitStreet,150);}
+      else{showToast('街道載入唔到，check 下網絡再試');}
+    })();
+  }
+  function stopStreet(){
+    closeStSheets();
+    streetEl.classList.remove('show'); streetEl.setAttribute('aria-hidden','true');
+    if(window.AcmeStreet)window.AcmeStreet.stop();
+  }
+  function showPlotInfo(i){
+    if(!window.AcmeStreet)return;
+    var info=window.AcmeStreet.plotInfo(i);
+    var title=document.getElementById('stInfoTitle'),
+        body=document.getElementById('stInfoBody'),
+        btns=document.getElementById('stInfoBtns');
+    btns.innerHTML='';
+    if(!info.owner){
+      title.textContent='🌱 待租空地';
+      body.innerHTML='呢塊地未有校長。等新玩家入嚟，佢就會喺度開補習社，同你搶學生！';
+    }else{
+      var b=BUILDINGS[info.owner.level-1];
+      title.textContent=(info.own?'★ ':'')+info.owner.name+'嘅補習社';
+      body.innerHTML='🏢 <b>Lv'+b.level+' '+b.name+'</b>（'+b.perk+'）<br>'+
+        '🎓 學生位：<b>'+fmt(b.cap)+' 位</b>　💰 金幣：<b>$'+fmt(info.owner.coins)+'</b>'+
+        (info.simulated?'<br>🟡 呢個係模擬對手，連到 server 之後會換成真玩家。':'')+
+        (info.own?'<br>呢間係你嘅帝國起點。入去經營，賺錢再返嚟起樓！':
+          '<br>佢起得越高，搶學生就越勁。唔好俾佢爬過你！');
+      if(info.own){
+        var enter=document.createElement('button');
+        enter.className='st-bigbtn green'; enter.textContent='🚪 入課室經營';
+        enter.addEventListener('click',function(){stopStreet();startTycoon(true);});
+        btns.appendChild(enter);
+        var up=document.createElement('button');
+        up.className='st-bigbtn'; up.textContent='🏗️ 升級大廈';
+        up.addEventListener('click',openUpgrade);
+        btns.appendChild(up);
+      }else{
+        var visit=document.createElement('button');
+        visit.className='st-bigbtn green'; visit.textContent='👀 參觀吓';
+        visit.addEventListener('click',function(){
+          closeStSheets();
+          showToast('參觀緊 '+info.owner.name+' 嘅 Lv'+b.level+' '+b.name+'，幾有氣勢喎 👀');
+        });
+        btns.appendChild(visit);
+      }
+    }
+    openStSheet('stInfoSheet');
+  }
+  function openUpgrade(){
+    var cur=building(), next=BUILDINGS[ty.buildingLv]||null;
+    var cmp=document.getElementById('stLvCompare'),
+        note=document.getElementById('stUpgradeNote'),
+        btn=document.getElementById('stDoUpgrade');
+    if(!next){
+      cmp.innerHTML='<div class="st-lv-box next"><b>👑 Lv15 補習社帝國</b><small>1,600 位學生</small></div>';
+      note.textContent='你已經起完帝國，成個 server 嘅地標就係你。';
+      btn.textContent='已經 MAX 👑'; btn.classList.add('cant');
+    }else{
+      cmp.innerHTML=
+        '<div class="st-lv-box"><b>Lv'+cur.level+' '+cur.name+'</b><small>'+fmt(cur.cap)+' 位 · '+cur.perk+'</small></div>'+
+        '<div class="st-arrow">➜</div>'+
+        '<div class="st-lv-box next"><b>Lv'+next.level+' '+next.name+'</b><small>'+fmt(next.cap)+' 位 · '+next.perk+'</small></div>';
+      var short=next.cost-ty.coins;
+      note.innerHTML='升級價 <b>$'+fmt(next.cost)+'</b>，你有 <b>$'+fmt(ty.coins)+'</b>。'+
+        (short>0?'<br>仲差 <b>$'+fmt(short)+'</b>，返課室經營賺多啲先啦。':
+          '<br>夠錢喇！升完學費每級 +$4，招生都快啲。');
+      btn.textContent=short>0?'金幣唔夠，仲差 $'+fmt(short):'🏗️ 用 $'+fmt(next.cost)+' 升級到 Lv'+next.level;
+      btn.classList.toggle('cant',short>0);
+    }
+    openStSheet('stUpgradeSheet');
+  }
+  document.getElementById('stDoUpgrade').addEventListener('click',function(){
+    var next=BUILDINGS[ty.buildingLv]||null;
+    if(!next){showToast('已經係 Lv15 補習社帝國 👑');return;}
+    if(ty.coins<next.cost){
+      showToast('金幣唔夠升級，仲差 $'+fmt(next.cost-ty.coins));return;
+    }
+    ty.coins-=next.cost; ty.buildingLv=next.level; ty.upgrades=(ty.upgrades||0)+1;
+    saveTy(); renderStreetHud();
+    if(window.AcmeStreet)window.AcmeStreet.refreshOwn();
+    closeStSheets();
+    showToast('🏗️ 升級完成！而家係 Lv'+next.level+' '+next.name+'！');
+  });
+  function renderRanking(){
+    var list=document.getElementById('stRankList');
+    if(!list)return;
+    list.innerHTML=stRanking.length?'':'<p class="st-sub">未有人，連線緊…</p>';
+    stRanking.forEach(function(r,i){
+      var row=document.createElement('div');
+      row.className='st-rank-row'+(r.own?' own':'');
+      var medal=['🥇','🥈','🥉'][i]||(i+1);
+      row.innerHTML='<span class="no">'+medal+'</span><span>'+r.name+(r.own?'（你）':'')+
+        '<small>Lv'+r.level+' '+BUILDINGS[r.level-1].name+' · '+fmt(BUILDINGS[r.level-1].cap)+' 位</small></span>'+
+        '<span class="coins">$'+fmt(r.coins)+'</span>';
+      list.appendChild(row);
+    });
+  }
+  document.getElementById('streetBtn').addEventListener('click',function(){startStreet('home');});
+  document.getElementById('tyStreet').addEventListener('click',function(){startStreet('tycoon');});
+  document.getElementById('stBack').addEventListener('click',function(){
+    stopStreet();
+    if(streetFrom==='tycoon')startTycoon(true);
+  });
+  document.getElementById('stUpgradeBtn').addEventListener('click',openUpgrade);
+  document.getElementById('stRankBtn').addEventListener('click',function(){
+    renderRanking(); openStSheet('stRankSheet');
+  });
+  document.getElementById('stMineBtn').addEventListener('click',function(){
+    if(window.AcmeStreet){
+      window.AcmeStreet.focusOwn();
+      showPlotInfo(window.AcmeStreet.ownPlotIndex());
+    }
+  });
+  document.getElementById('stNameOk').addEventListener('click',function(){
+    var input=document.getElementById('stNameInput');
+    var name=input.value.replace(/[<>&"']/g,'').trim().slice(0,12);
+    if(!name)name='學生'+Math.floor(100+Math.random()*900);
+    try{localStorage.setItem('acme-player-name',name);}catch(e){}
+    enterStreet();
+    showToast('歡迎嚟到補習街，'+name+' 校長！🏙️');
+  });
+  document.getElementById('stNameInput').addEventListener('keydown',function(e){
+    if(e.key==='Enter')document.getElementById('stNameOk').click();
+  });
 
   var toast=document.getElementById('toast'), toastTimer;
   function showToast(msg){
