@@ -4,7 +4,7 @@
 // WebSocket (acme-street worker); if the socket cannot connect, clearly
 // labelled simulated rivals fill a few plots so the street still works.
 import * as THREE from 'three';
-import { ROSTER, bustCanvas } from './students.js?v=0.14.0';
+import { ROSTER, bustCanvas } from './students.js?v=0.15.0';
 
 const WS_BASE = 'wss://acme-street.mrchicken14pp-3ef.workers.dev/ws';
 const PLOTS = 16;
@@ -14,12 +14,43 @@ const PLOT_Z = i => PLOT_SIDE(i) * 10.5;
 const AVATAR_SPRITES = ['assets/char-student.webp', 'assets/student-girl1.webp',
   'assets/student-boy2.webp', 'assets/student-girl2.webp'];
 const SIM_RIVALS = [
-  { name: '阿軒（模擬對手）', level: 3, coins: 2400 },
-  { name: 'Mia（模擬對手）', level: 5, coins: 8600 },
-  { name: '小晴（模擬對手）', level: 2, coins: 900 },
-  { name: '阿傑（模擬對手）', level: 7, coins: 31000 },
-  { name: '子朗（模擬對手）', level: 4, coins: 5200 },
+  { name: '阿軒（模擬對手）', level: 3, coins: 2400,
+    stats: { seats: 14, teachers: 2, students: 6, stars: 2.2, fee: 38, teacherTypes: { assistant: 2 } } },
+  { name: 'Mia（模擬對手）', level: 5, coins: 8600,
+    stats: { seats: 30, teachers: 4, students: 18, stars: 3.4, fee: 55, teacherTypes: { billy: 1, assistant: 3 } } },
+  { name: '小晴（模擬對手）', level: 2, coins: 900,
+    stats: { seats: 8, teachers: 1, students: 3, stars: 1.6, fee: 30, teacherTypes: { assistant: 1 } } },
+  { name: '阿傑（模擬對手）', level: 7, coins: 31000,
+    stats: { seats: 60, teachers: 7, students: 40, stars: 4.1, fee: 72, teacherTypes: { billy: 1, windson: 1, assistant: 5 } } },
+  { name: '子朗（模擬對手）', level: 4, coins: 5200,
+    stats: { seats: 20, teachers: 3, students: 11, stars: 2.8, fee: 45, teacherTypes: { zhou: 1, assistant: 2 } } },
 ];
+const WALKER_NAMES = ['阿明','小晴','阿軒','Mia','子朗','阿傑','樂樂','阿Dee','梵仔','小夜',
+  '阿飛','凱琳','子謙','阿朗','阿晴','俊傑','詠詩','浩然','嘉欣','天佑','芷晴','朗軒','思穎','卓賢'];
+export const FLYER_BOOST_MS = 60000, FLYER_COOLDOWN_MS = 90000;
+// Same attractiveness formula as the street server (server is authoritative
+// online; this copy drives the offline simulated street).
+export function attractiveness(stats, spawnX, plotX) {
+  const free = Math.max(0, (stats.seats || 0) - (stats.students || 0));
+  if (free <= 0) return 0;
+  let score = 10 + Math.pow(Math.max(1, stats.level || 1), 1.35) * 4
+    + Math.min(5, Math.max(0, stats.stars == null ? 1 : stats.stars)) * 6
+    + Math.min(20, stats.teachers || 0) * 5
+    + Math.min(30, free) * 0.8
+    - Math.min(300, stats.fee || 25) * 0.05
+    + Math.max(0, 12 - Math.abs((plotX || 0) - (spawnX || 0)) * 0.25);
+  if (stats.boost) score *= 1.8;
+  return Math.max(0.1, score);
+}
+export function chooseCentre(centres, spawnX, rand = Math.random) {
+  const scored = centres.map(c => ({ c, w: attractiveness(c.stats, spawnX, c.plotX) }))
+    .filter(o => o.w > 0);
+  if (!scored.length) return null;
+  let total = 0; for (const o of scored) total += o.w;
+  let roll = rand() * total;
+  for (const o of scored) { roll -= o.w; if (roll <= 0) return o.c; }
+  return scored[scored.length - 1].c;
+}
 
 let renderer, scene, camera, clock, raf = null, built = false, running = false;
 let opts = null;              // callbacks + building data from index.html
@@ -27,7 +58,8 @@ let plots = [];               // {group, owner|null, buildingGroup}
 let ownPlot = -1, ownId = null;
 let avatar, avatarLabel, avatarPos = new THREE.Vector3(0, 0, 4.5), avatarDir = 1, moving = false;
 let remotes = new Map();      // id -> {sprite,label,target:Vector3,dir,plot}
-let npcs = [];
+let npcs = [];               // walking students （搶學生）
+let walkerTimer = 3, localBoostUntil = 0, lastFlyerAt = 0;
 let joyVec = { x: 0, y: 0 }, keys = {};
 let camPan = { x: 0, z: 0 };
 let ws = null, wsStreet = 1, wsTries = 0, wsOnline = false, simulated = false;
@@ -87,9 +119,9 @@ function facadeTexture(b, ownerName, isOwn) {
     g.lineWidth = 6; g.strokeStyle = b.level >= 8 ? '#ffc400' : '#1c2340'; g.stroke();
     g.textAlign = 'center';
     g.fillStyle = b.level >= 8 ? '#ffd34d' : '#1c2340';
-    g.font = '900 44px "PingFang TC","Microsoft JhengHei",sans-serif';
-    const title = (isOwn ? '★ ' : '') + ownerName;
-    g.fillText(title.slice(0, 10), w / 2, 62, w - 90);
+    const title = ((isOwn ? '★ ' : '') + ownerName).slice(0, 13);
+    g.font = `900 ${title.length > 8 ? 34 : 44}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+    g.fillText(title, w / 2, 62, w - 80);
     g.font = '800 30px "PingFang TC","Microsoft JhengHei",sans-serif';
     g.fillStyle = b.level >= 8 ? '#fff' : '#d62839';
     g.fillText(`Lv${b.level} ${b.name}`, w / 2, 94, w - 90);
@@ -160,8 +192,9 @@ function labelSprite(text, own) {
     rr(g, 34, 10, w - 68, 62, 30); g.fill();
     g.lineWidth = 5; g.strokeStyle = '#1c2340'; g.stroke();
     g.fillStyle = '#1c2340'; g.textAlign = 'center';
-    g.font = '900 38px "PingFang TC","Microsoft JhengHei",sans-serif';
-    g.fillText(text.slice(0, 10), w / 2, 54, w - 90);
+    const label = text.slice(0, 12);
+    g.font = `900 ${label.length > 8 ? 30 : 38}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+    g.fillText(label, w / 2, 54, w - 84);
   });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   sp.scale.set(2.6, 0.65, 1);
@@ -325,12 +358,11 @@ function buildScene(container) {
   });
 
   // own avatar
-  avatar = charSprite(AVATAR_SPRITES[0], 2.0);
+  avatar = charSprite(AVATAR_SPRITES[0], 2.35);
   avatar.position.copy(avatarPos);
   scene.add(avatar);
   avatarLabel = null;
 
-  spawnNpcs();
   bindInput(container);
   resize();
   window.addEventListener('resize', resize);
@@ -483,75 +515,110 @@ function shadeNum(c, f) {
   return (r << 16) | (g << 8) | b;
 }
 
-// ---------- NPC students ----------
-function spawnNpcs() {
-  npcs.forEach(n => scene.remove(n.sprite));
-  npcs = [];
-  for (let i = 0; i < 11; i++) {
-    const sprite = studentSprite(ROSTER[(i * 9 + 4) % ROSTER.length], 1.55);
-    const npc = {
-      sprite, state: 'walk', t: Math.random() * 4,
-      pos: new THREE.Vector3(-56 + Math.random() * 112, 0, (Math.random() < 0.5 ? -1 : 1) * (4.6 + Math.random() * 1.4)),
-      dir: Math.random() < 0.5 ? -1 : 1, target: null, speed: 2.1 + Math.random() * 1.1,
-      phase: Math.random() * 9,
-    };
-    sprite.position.copy(npc.pos);
-    scene.add(sprite);
-    npcs.push(npc);
+// ---------- walking students （搶學生 v0.15.0） ----------
+// Students spawn at either end of the street, walk the pavement and enrol
+// at ONE centre chosen by attractiveness. Online the server decides and
+// broadcasts; offline the same formula runs locally vs simulated rivals.
+// Only new walkers are contested — nobody's enrolled students get stolen.
+function centreStats(plotIdx) {
+  const owner = plots[plotIdx].owner;
+  if (!owner) return null;
+  const st = owner.stats || {};
+  return {
+    level: owner.level, stars: st.stars, teachers: st.teachers,
+    seats: st.seats, students: st.students, fee: st.fee,
+    boost: !!st.boost || (plotIdx === ownPlot && Date.now() < localBoostUntil),
+  };
+}
+function spawnWalkerVisual(msg) {
+  const student = ROSTER[Math.abs(msg.studentId || 0) % ROSTER.length];
+  const sprite = studentSprite(student, 1.7);
+  const label = labelSprite(msg.studentName || student.name, false);
+  label.scale.set(1.7, 0.43, 1);
+  const npc = {
+    sprite, label, name: msg.studentName || student.name,
+    studentId: msg.studentId, target: msg.plot,
+    ownerId: msg.ownerId, ownerName: msg.ownerName,
+    pos: new THREE.Vector3(msg.spawnX, 0, -5.9),
+    dir: msg.dir || (msg.spawnX < 0 ? 1 : -1),
+    speed: 3.4 + Math.random() * 0.9, phase: Math.random() * 9,
+    state: msg.plot == null ? 'pass' : 'walk', counted: false,
+  };
+  sprite.position.copy(npc.pos);
+  scene.add(sprite); scene.add(label);
+  npcs.push(npc);
+  if (npc.target != null && opts.onWalkerChosen) {
+    opts.onWalkerChosen({
+      studentName: npc.name, plot: npc.target, ownerId: npc.ownerId,
+      ownerName: npc.ownerName, own: npc.target === ownPlot,
+    });
   }
 }
-function pickCentre() {
-  const occupied = plots.map((p, i) => ({ p, i })).filter(o => o.p.owner);
-  if (!occupied.length) return -1;
-  let total = 0;
-  const weights = occupied.map(o => {
-    const w = Math.pow(o.p.owner.level, 1.45) + 1.2;
-    total += w; return w;
+function spawnLocalWalker() {
+  const fromLeft = Math.random() < 0.5;
+  const spawnX = fromLeft ? -58 : 58;
+  const centres = plots.map((p, i) => p.owner ? {
+    plot: i, plotX: PLOT_X(i), ownerId: p.owner.id, ownerName: p.owner.name,
+    stats: centreStats(i),
+  } : null).filter(Boolean);
+  const chosen = chooseCentre(centres, spawnX);
+  spawnWalkerVisual({
+    studentId: Math.floor(Math.random() * ROSTER.length),
+    studentName: WALKER_NAMES[Math.floor(Math.random() * WALKER_NAMES.length)],
+    spawnX, dir: fromLeft ? 1 : -1,
+    plot: chosen ? chosen.plot : null,
+    ownerId: chosen ? chosen.ownerId : null,
+    ownerName: chosen ? chosen.ownerName : null,
   });
-  let roll = Math.random() * total;
-  for (let k = 0; k < occupied.length; k++) {
-    roll -= weights[k];
-    if (roll <= 0) return occupied[k].i;
-  }
-  return occupied[occupied.length - 1].i;
 }
 function updateNpcs(dt, time) {
-  for (const npc of npcs) {
-    npc.t -= dt;
+  // offline / simulated street: spawn walkers locally on a timer
+  if (!wsOnline) {
+    walkerTimer -= dt;
+    if (walkerTimer <= 0) {
+      walkerTimer = (Date.now() < localBoostUntil ? 4.5 : 7) + Math.random() * 4;
+      if (plots.some(p => p.owner)) spawnLocalWalker();
+    }
+  }
+  for (let i = npcs.length - 1; i >= 0; i--) {
+    const npc = npcs[i];
+    let done = false;
     if (npc.state === 'walk') {
-      npc.pos.x += npc.dir * npc.speed * dt;
-      if (npc.pos.x > 62) npc.dir = -1;
-      if (npc.pos.x < -62) npc.dir = 1;
-      if (npc.t <= 0) {
-        const target = pickCentre();
-        if (target >= 0) {
-          npc.state = 'enter'; npc.target = target;
-        } else npc.t = 2;
+      const doorX = PLOT_X(npc.target);
+      const dx = doorX - npc.pos.x;
+      if (Math.abs(dx) < 0.35) npc.state = 'enter';
+      else {
+        npc.dir = dx >= 0 ? 1 : -1;
+        npc.pos.x += npc.dir * Math.min(Math.abs(dx), npc.speed * dt);
+        npc.pos.z += (-5.9 - npc.pos.z) * Math.min(1, dt * 3);
       }
     } else if (npc.state === 'enter') {
-      const door = new THREE.Vector3(PLOT_X(npc.target), 0, PLOT_SIDE(npc.target) * 7.6);
-      const to = door.clone().sub(npc.pos); to.y = 0;
-      const dist = to.length();
-      if (dist < 0.45) {
-        if (npc.target === ownPlot && opts.onStudentEnter) opts.onStudentEnter();
-        npc.state = 'inside'; npc.t = 2.5 + Math.random() * 3;
-        npc.sprite.visible = false;
-      } else {
-        to.normalize();
-        npc.pos.addScaledVector(to, npc.speed * 1.25 * dt);
-        npc.dir = to.x >= 0 ? 1 : -1;
+      npc.pos.z -= npc.speed * 0.85 * dt; // up the step to the door
+      if (npc.pos.z <= PLOT_SIDE(npc.target) * 7.7) {
+        if (!npc.counted) {
+          npc.counted = true;
+          if (npc.target === ownPlot && opts.onStudentEnter)
+            opts.onStudentEnter({ studentName: npc.name, studentId: npc.studentId });
+          // simulated rival actually gains the student (fills their seats)
+          const owner = plots[npc.target] && plots[npc.target].owner;
+          if (owner && owner.simulated && owner.stats)
+            owner.stats.students = Math.min(owner.stats.seats, (owner.stats.students || 0) + 1);
+        }
+        done = true;
       }
-    } else if (npc.state === 'inside') {
-      if (npc.t <= 0) {
-        npc.sprite.visible = true;
-        npc.pos.set(PLOT_X(npc.target), 0, PLOT_SIDE(npc.target) * 7.4);
-        npc.state = 'walk'; npc.t = 5 + Math.random() * 8;
-        npc.dir = Math.random() < 0.5 ? -1 : 1;
-      }
+    } else { // pass: every centre full, walk through and leave
+      npc.pos.x += npc.dir * npc.speed * dt;
+      if (Math.abs(npc.pos.x) > 64) done = true;
+    }
+    if (done) {
+      scene.remove(npc.sprite); scene.remove(npc.label);
+      npcs.splice(i, 1);
+      continue;
     }
     npc.sprite.position.set(npc.pos.x,
-      Math.abs(Math.sin(time * 7 + npc.phase)) * (npc.state === 'inside' ? 0 : 0.13), npc.pos.z);
-    npc.sprite.scale.x = 1.55 * (npc.dir >= 0 ? 1 : -1);
+      Math.abs(Math.sin(time * 7.5 + npc.phase)) * 0.13, npc.pos.z);
+    npc.sprite.scale.x = 1.7 * 0.74 * (npc.dir >= 0 ? 1 : -1);
+    npc.label.position.set(npc.pos.x, 2.05, npc.pos.z);
   }
 }
 
@@ -638,6 +705,7 @@ function emitRanking() {
   const list = plots.map((p, i) => p.owner ? {
     plot: i, name: p.owner.name, level: p.owner.level, coins: p.owner.coins || 0,
     own: i === ownPlot, simulated: !!p.owner.simulated,
+    stats: p.owner.stats || null,
   } : null).filter(Boolean)
     .sort((a, b) => b.level - a.level || b.coins - a.coins);
   opts.onRanking(list);
@@ -648,7 +716,8 @@ function applyPlayers(players) {
     seen.add(p.id);
     const isOwn = p.id === ownId;
     const prev = plots[p.plot].owner;
-    plots[p.plot].owner = { id: p.id, name: p.name || '學生', level: p.level || 1, coins: p.coins || 0 };
+    plots[p.plot].owner = { id: p.id, name: p.name || '學生', level: p.level || 1,
+      coins: p.coins || 0, stats: p.stats || (prev && prev.stats) || null };
     if (!prev || prev.id !== p.id || prev.level !== p.level || prev.name !== p.name) renderPlot(p.plot);
     if (!isOwn) upsertRemote(p);
   }
@@ -669,7 +738,7 @@ function applyPlayers(players) {
 function upsertRemote(p) {
   let r = remotes.get(p.id);
   if (!r) {
-    const sprite = charSprite(AVATAR_SPRITES[(p.plot + 1) % AVATAR_SPRITES.length], 1.9);
+    const sprite = charSprite(AVATAR_SPRITES[(p.plot + 1) % AVATAR_SPRITES.length], 2.15);
     sprite.position.set(p.x || 0, 0, p.z || 4.5);
     scene.add(sprite);
     r = { sprite, label: null, target: new THREE.Vector3(p.x || 0, 0, p.z || 4.5), dir: p.dir || 1, name: '' };
@@ -698,7 +767,7 @@ function connect(street) {
     const own = ownData();
     socket.send(JSON.stringify({
       type: 'join', name: own.name, level: own.level, coins: own.coins,
-      x: avatarPos.x, z: avatarPos.z,
+      x: avatarPos.x, z: avatarPos.z, stats: own.stats || null,
     }));
   });
   socket.addEventListener('message', e => {
@@ -709,7 +778,8 @@ function connect(street) {
       ownId = msg.id; ownPlot = msg.plot;
       clearSimulated();
       const own = ownData();
-      plots[ownPlot].owner = { id: ownId, name: own.name, level: own.level, coins: own.coins };
+      plots[ownPlot].owner = { id: ownId, name: own.name, level: own.level,
+        coins: own.coins, stats: own.stats || null };
       avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
       renderPlot(ownPlot);
       applyPlayers(msg.players || []);
@@ -735,7 +805,21 @@ function connect(street) {
         } else if (plot && plot.owner) {
           plot.owner.coins = msg.coins;
         }
+        if (plot && plot.owner && msg.stats) plot.owner.stats = msg.stats;
       }
+    } else if (msg.type === 'walker') {
+      spawnWalkerVisual(msg);
+    } else if (msg.type === 'flyer') {
+      const plot = plots[msg.plot];
+      if (plot && plot.owner && plot.owner.id === msg.id) {
+        plot.owner.stats = Object.assign({}, plot.owner.stats, { boost: true });
+        setTimeout(() => {
+          if (plot.owner && plot.owner.stats) plot.owner.stats.boost = false;
+        }, Math.max(0, (msg.boostUntil || 0) - Date.now()));
+      }
+      if (opts.onFlyer) opts.onFlyer(msg);
+    } else if (msg.type === 'flyerDenied') {
+      if (opts.onFlyerDenied) opts.onFlyerDenied(msg.retryMs || 0);
     } else if (msg.type === 'leave') {
       const r = remotes.get(msg.id);
       if (r) { scene.remove(r.sprite); if (r.label) scene.remove(r.label); remotes.delete(msg.id); }
@@ -776,7 +860,8 @@ function connectFailed() {
   if (ownPlot < 0) {
     ownPlot = 2;
     const own = ownData();
-    plots[ownPlot].owner = { id: 'own', name: own.name, level: own.level, coins: own.coins };
+    plots[ownPlot].owner = { id: 'own', name: own.name, level: own.level,
+      coins: own.coins, stats: own.stats || null };
     avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
     renderPlot(ownPlot);
   }
@@ -784,7 +869,8 @@ function connectFailed() {
   SIM_RIVALS.forEach((r, k) => {
     const i = spots[k];
     if (i === ownPlot || plots[i].owner) return;
-    plots[i].owner = { id: 'sim' + k, name: r.name, level: r.level, coins: r.coins, simulated: true };
+    plots[i].owner = { id: 'sim' + k, name: r.name, level: r.level, coins: r.coins,
+      simulated: true, stats: JSON.parse(JSON.stringify(r.stats)) };
     renderPlot(i);
   });
   setStatus('🟡 離線模式 · 模擬對手（連唔到 server）');
@@ -802,12 +888,14 @@ function sendPos(force) {
   ws.send(JSON.stringify({
     type: 'pos', x: +avatarPos.x.toFixed(2), z: +avatarPos.z.toFixed(2),
     dir: avatarDir, name: own.name, level: own.level, coins: own.coins,
+    stats: own.stats || null,
   }));
 }
 function sendUpdate() {
   if (!ws || !wsOnline || ws.readyState !== 1) return;
   const own = ownData();
-  ws.send(JSON.stringify({ type: 'update', name: own.name, level: own.level, coins: own.coins }));
+  ws.send(JSON.stringify({ type: 'update', name: own.name, level: own.level,
+    coins: own.coins, stats: own.stats || null }));
 }
 
 // ---------- main loop ----------
@@ -834,8 +922,8 @@ function animate() {
   }
   avatar.position.set(avatarPos.x,
     moving ? Math.abs(Math.sin(time * 9)) * 0.16 : Math.sin(time * 2.2) * 0.04, avatarPos.z);
-  avatar.scale.x = 2.0 * avatarDir;
-  if (avatarLabel) avatarLabel.position.set(avatarPos.x, 2.55, avatarPos.z);
+  avatar.scale.x = 2.35 * avatarDir;
+  if (avatarLabel) avatarLabel.position.set(avatarPos.x, 2.95, avatarPos.z);
   sendPos(false);
 
   // remote avatars smooth toward targets
@@ -844,8 +932,8 @@ function animate() {
     r.sprite.position.lerp(new THREE.Vector3(r.target.x, 0, r.target.z), Math.min(1, dt * 9));
     const dist = before.distanceTo(r.sprite.position);
     r.sprite.position.y = dist > 0.004 ? Math.abs(Math.sin(time * 9)) * 0.15 : 0;
-    r.sprite.scale.x = 1.9 * (r.dir >= 0 ? 1 : -1);
-    if (r.label) r.label.position.set(r.sprite.position.x, 2.45, r.sprite.position.z);
+    r.sprite.scale.x = 2.15 * (r.dir >= 0 ? 1 : -1);
+    if (r.label) r.label.position.set(r.sprite.position.x, 2.8, r.sprite.position.z);
   }
 
   updateNpcs(dt, time);
@@ -897,11 +985,13 @@ window.AcmeStreet = {
     // the server welcome may move it to the assigned plot.
     if (ownPlot < 0) {
       ownPlot = 2;
-      plots[ownPlot].owner = { id: 'own', name: own.name, level: own.level, coins: own.coins };
+      plots[ownPlot].owner = { id: 'own', name: own.name, level: own.level,
+        coins: own.coins, stats: own.stats || null };
       avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
       renderPlot(ownPlot);
     } else {
-      plots[ownPlot].owner = { id: ownId || 'own', name: own.name, level: own.level, coins: own.coins };
+      plots[ownPlot].owner = { id: ownId || 'own', name: own.name, level: own.level,
+        coins: own.coins, stats: own.stats || null };
       renderPlot(ownPlot);
     }
     camera.position.set(avatarPos.x, 30, avatarPos.z + 27);
@@ -922,7 +1012,8 @@ window.AcmeStreet = {
   refreshOwn() {
     if (!built || ownPlot < 0) return;
     const own = ownData();
-    plots[ownPlot].owner = { id: ownId || 'own', name: own.name, level: own.level, coins: own.coins };
+    plots[ownPlot].owner = { id: ownId || 'own', name: own.name, level: own.level,
+      coins: own.coins, stats: own.stats || null };
     renderPlot(ownPlot);
     if (avatarLabel) scene.remove(avatarLabel);
     avatarLabel = labelSprite(own.name, true);
@@ -940,6 +1031,21 @@ window.AcmeStreet = {
   ownPlotIndex() { return ownPlot; },
   isOnline() { return wsOnline; },
   isSimulated() { return simulated; },
+  // 派傳單: returns {ok} or {ok:false, retryMs}; caller pays the coins.
+  flyer() {
+    const now = Date.now();
+    if (now - lastFlyerAt < FLYER_COOLDOWN_MS)
+      return { ok: false, retryMs: FLYER_COOLDOWN_MS - (now - lastFlyerAt) };
+    lastFlyerAt = now;
+    localBoostUntil = now + FLYER_BOOST_MS;
+    if (wsOnline && ws && ws.readyState === 1)
+      ws.send(JSON.stringify({ type: 'flyer' }));
+    return { ok: true, boostUntil: localBoostUntil };
+  },
+  boostLeftMs() { return Math.max(0, localBoostUntil - Date.now()); },
+  flyerCooldownMs() {
+    return Math.max(0, FLYER_COOLDOWN_MS - (Date.now() - lastFlyerAt));
+  },
   focusOwn() {
     if (ownPlot >= 0) avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
   },
