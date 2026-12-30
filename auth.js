@@ -3,6 +3,9 @@
 // ★★★ 貼 firebaseConfig 喺下面呢行，成個登入系統就會自動開通 ★★★
 // 未貼（null）嗰陣：完全跳過登入，game 照舊行，唔會壞。
 // 設定步驟見同資料夾嘅 FIREBASE-SETUP.md
+// v0.19.0: 登入、雲端存檔、多人補習街、presence 同全服排行榜全部用
+// 同一個 Firebase app（street.js 經 window.AcmeAuth 拎 session，唔開第二個 app）。
+import { profileFromSave } from './street-core.js?v=0.19.0';
 export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAynUO84P44wfAZcWRjfxK469FnsaU7i20",
   authDomain: "acme-c16fc.firebaseapp.com",
@@ -100,11 +103,48 @@ const state = {
   pendingSave: null,
   entered: false,
   offline: false,
+  offlineMode: false,    // 玩家撳咗「離線模式」入 game（未登入）
+  presenceUid: null,     // 已登記 onDisconnect 嘅 uid
+  presenceDisconnect: null,
+  publicDenied: false,   // acmePublic rules 未 publish（唔影響私人存檔）
 };
 
 function game() { return (typeof window !== 'undefined' && window.AcmeGame) || null; }
 function toast(msg) { const g = game(); if (g && g.toast) g.toast(msg); }
 function el(id) { return document.getElementById(id); }
+
+/* ---------- session 俾 street.js 用（同一個 Firebase app） ---------- */
+const sessionListeners = new Set();
+let readyResolvers = [];
+function sessionSnapshot() {
+  return {
+    enabled: state.enabled,
+    ready: state.ready,
+    signedIn: !!state.user,
+    offlineMode: state.offlineMode,
+    user: state.user ? { uid: state.user.uid, email: state.user.email || '' } : null,
+    uid: state.user ? state.user.uid : null,
+    username: state.user ? state.username : '',
+    db: state.fb ? state.fb.db : null,
+    dbFns: state.fb ? state.fb.dbFns : null,
+    auth: state.fb ? state.fb.auth : null,
+    authFns: state.fb ? state.fb.authFns : null,
+  };
+}
+function notifySession() {
+  const snap = sessionSnapshot();
+  for (const cb of [...sessionListeners]) {
+    try { cb(snap); } catch (e) {}
+  }
+  if (state.ready && readyResolvers.length) {
+    const rs = readyResolvers; readyResolvers = [];
+    rs.forEach(r => r(snap));
+  }
+}
+function markReady() {
+  state.ready = true;
+  notifySession();
+}
 
 function showLogin(show) {
   const s = el('authScreen'); if (!s) return;
@@ -143,6 +183,80 @@ function persistLocalFor(username, save) {
 function stashCurrentSave(owner) {
   const g = game(); if (!g || !owner) return;
   if (g.hasSave()) lsSet(saveCacheKey(owner), JSON.stringify(g.getSave()));
+}
+
+/* 公開 profile + presence（v0.19.0 全服排行榜 / 離線都睇到） */
+// Merge update（唔係 set）：只寫基本欄位，唔會冚走 street.js 寫嘅
+// street/plot/position/boost。Rules 未 publish 嗰陣靜靜失敗，
+// 絕對唔影響私人存檔，唔會將 state.offline 標錯。
+async function publishPublicProfile(save, uid, username) {
+  if (!state.fb || !uid) return false;
+  if (!state.user || state.user.uid !== uid) return false;
+  await armPresence(state.user);
+  try {
+    const { ref, update } = state.fb.dbFns;
+    await update(ref(state.fb.db, 'acmePublic/profiles/' + uid),
+      profileFromSave(save, username || state.username));
+    state.publicDenied = false;
+    return true;
+  } catch (e) {
+    state.publicDenied = true;
+    return false;
+  }
+}
+// 先登記 onDisconnect（斷線/閂 app 自動 offline + lastSeen），
+// 之後先 mark online，唔會出現 online 但冇 onDisconnect 嘅空窗。
+async function armPresence(user) {
+  if (!state.fb || !user) return;
+  const { ref, onDisconnect, serverTimestamp } = state.fb.dbFns;
+  if (state.presenceUid === user.uid && state.presenceDisconnect) return;
+  if (state.presenceDisconnect) {
+    try { await state.presenceDisconnect.cancel(); } catch (e) {}
+    state.presenceDisconnect = null; state.presenceUid = null;
+  }
+  try {
+    const disc = onDisconnect(ref(state.fb.db, 'acmePublic/profiles/' + user.uid));
+    await disc.update({
+      online: false,
+      lastSeen: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    state.presenceDisconnect = disc;
+    state.presenceUid = user.uid;
+  } catch (e) {
+    state.publicDenied = true;
+  }
+}
+async function setPresenceOnline(user) {
+  if (!state.fb || !user || !state.user || state.user.uid !== user.uid) return;
+  await armPresence(user);
+  try {
+    const { ref, update, serverTimestamp } = state.fb.dbFns;
+    await update(ref(state.fb.db, 'acmePublic/profiles/' + user.uid), {
+      online: true,
+      lastSeen: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    state.publicDenied = false;
+  } catch (e) {
+    state.publicDenied = true;
+  }
+}
+// 登出/切換帳號：先取消 onDisconnect，再明確寫 offline（仲登入緊先寫到）。
+async function markPresenceOffline(user) {
+  if (!state.fb || !user) return;
+  if (state.presenceDisconnect && state.presenceUid === user.uid) {
+    try { await state.presenceDisconnect.cancel(); } catch (e) {}
+  }
+  state.presenceDisconnect = null; state.presenceUid = null;
+  try {
+    const { ref, update, serverTimestamp } = state.fb.dbFns;
+    await update(ref(state.fb.db, 'acmePublic/profiles/' + user.uid), {
+      online: false,
+      lastSeen: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (e) { /* rules 未開通就由 onDisconnect/下次登入修正 */ }
 }
 
 /* 雲端存檔 */
@@ -211,6 +325,9 @@ async function cloudLoadAndMerge(user) {
   }
   persistLocalFor(username, g.getSave());
   updateAccountUI();
+  // 登入即發布公開 profile：未入過補習街都上到全服排行榜。
+  // （cloudPush 分支已經 publish 過嘅話，呢次 merge 係 idempotent。）
+  await publishPublicProfile(g.getSave(), user.uid, username);
 }
 
 async function cloudPush(save, expectedUid) {
@@ -231,6 +348,9 @@ async function cloudPush(save, expectedUid) {
   } catch (e) {
     if (state.user && state.user.uid === uid) state.offline = true;
   }
+  // 公開 profile 同步：獨立 try/catch（publishPublicProfile 入面），
+  // acmePublic rules 未 publish 都唔會影響上面私人存檔嘅成敗判斷。
+  await publishPublicProfile(payload, uid, username);
 }
 
 // saveTy() 每次改存檔都叫呢個；2 秒 debounce 先上雲
@@ -292,7 +412,7 @@ async function submitAuth() {
 
 async function init() {
   // 未貼 config：完全唔開登入，game 照舊
-  if (!FIREBASE_CONFIG) { state.ready = true; return; }
+  if (!FIREBASE_CONFIG) { markReady(); return; }
 
   // UI 綁定
   el('authToggle').addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
@@ -306,6 +426,8 @@ async function init() {
   });
   el('authOffline').addEventListener('click', () => {
     state.offline = true;
+    state.offlineMode = true;
+    notifySession();
     toast('📴 離線模式：用本地存檔玩住先');
     enterHome();
   });
@@ -317,8 +439,13 @@ async function init() {
       const g0 = game();
       if (g0) persistLocalFor(state.username, g0.getSave());
     }
+    // 仲登入緊先寫到自己 profile：明確 offline，唔好等 onDisconnect。
+    // street.js 經 session change 會即刻拆 listeners / reset ownPlot。
+    if (state.user) await markPresenceOffline(state.user);
     try { await state.fb.authFns.signOut(state.fb.auth); } catch (e) {}
     state.user = null; state.username = ''; state.entered = false;
+    state.offlineMode = false;
+    notifySession();
     try { localStorage.removeItem('acme-account-name'); } catch (e) {}
     updateAccountUI();
     const g = game(); if (g && g.backToLogin) g.backToLogin();
@@ -340,7 +467,7 @@ async function init() {
     ]);
   } catch (e) {
     // CDN 俾網絡擋住：唔好卡死，俾離線入去
-    state.ready = true;
+    markReady();
     showLogin(true);
     el('authError').textContent = '連唔到登入伺服器（網絡問題）';
     el('authOffline').style.display = '';
@@ -351,23 +478,35 @@ async function init() {
   const auth = authMod.getAuth(app);
   const db = dbMod.getDatabase(app);
   state.fb = { auth, db, authFns: authMod, dbFns: dbMod };
+  notifySession();
   try { await authMod.setPersistence(auth, authMod.browserLocalPersistence); } catch (e) {}
 
   let first = true;
   authMod.onAuthStateChanged(auth, async user => {
+    const prevUid = state.user ? state.user.uid : null;
     state.user = user || null;
     if (user) {
-      if (!state.username) {
+      state.offlineMode = false;
+      if (!state.username || (prevUid && prevUid !== user.uid)) {
         const prefix = (user.email || '').split('@')[0];
-        state.username = prefix && !prefix.startsWith('u-') ? prefix : state.username;
+        if (prefix && !prefix.startsWith('u-')) state.username = prefix;
+        else if (prevUid && prevUid !== user.uid) state.username = '';
       }
       updateAccountUI();
+      notifySession();
+      // 先 arm onDisconnect，再載存檔 + 發布 profile（online:true）。
+      await armPresence(user);
       await cloudLoadAndMerge(user);
-      state.ready = true;
+      if (state.user && state.user.uid === user.uid)
+        await setPresenceOnline(user);
+      markReady();
       enterHome();
       setBusy(false);
     } else {
-      state.ready = true;
+      // 登出/ session 失效：presence 已喺登出掣明確寫 offline；
+      // 呢度只清本地狀態，street.js 收到 session change 會 reset。
+      state.presenceDisconnect = null; state.presenceUid = null;
+      markReady();
       updateAccountUI();
       if (!state.entered) showLogin(true);
       setBusy(false);
@@ -377,7 +516,7 @@ async function init() {
   // 保底：10 秒都未有 auth 狀態（網絡死）→ 出登入畫面 + 離線掣，唔好白畫面
   setTimeout(() => {
     if (!state.ready) {
-      state.ready = true;
+      markReady();
       if (!state.entered) {
         showLogin(true);
         el('authError').textContent = '網絡好慢，連唔到登入伺服器';
@@ -394,6 +533,31 @@ if (typeof window !== 'undefined') {
     get username() { return state.user ? state.username : ''; },
     refreshAccountUI() { updateAccountUI(); },
     get signedIn() { return !!state.user; },
+    get uid() { return state.user ? state.user.uid : null; },
+    get offlineMode() { return state.offlineMode; },
+    get publicDenied() { return state.publicDenied; },
+    // street.js 用：同一個 Firebase app，唔好再 initializeApp。
+    // db 未載入好就回 null；whenReady 等 auth 狀態確定（登入或未登入都 resolve）。
+    getFirebase() {
+      if (!state.fb) return null;
+      return sessionSnapshot();
+    },
+    getSession() { return sessionSnapshot(); },
+    whenReady() {
+      if (state.ready || !state.enabled)
+        return Promise.resolve(sessionSnapshot());
+      return new Promise(resolve => readyResolvers.push(resolve));
+    },
+    onSessionChange(cb) {
+      sessionListeners.add(cb);
+      try { cb(sessionSnapshot()); } catch (e) {}
+      return () => sessionListeners.delete(cb);
+    },
+    // street 入口叫：確保 onDisconnect 已登記 + profile online。
+    ensurePresence() {
+      if (state.user) return setPresenceOnline(state.user);
+      return Promise.resolve();
+    },
     // loading 完嗰陣叫：要登入就等，唔使就即入 Home
     requestEnter() {
       if (!state.enabled) { enterHome(); return; }
