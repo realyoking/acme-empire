@@ -298,6 +298,7 @@ if (typeof window !== 'undefined') {
     get enabled() { return state.enabled; },
     get ready() { return state.ready; },
     get username() { return state.user ? state.username : ''; },
+    refreshAccountUI() { updateAccountUI(); },
     get signedIn() { return !!state.user; },
     // loading 完嗰陣叫：要登入就等，唔使就即入 Home
     requestEnter() {
