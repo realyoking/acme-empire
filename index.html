@@ -653,6 +653,39 @@
     font-family:inherit;color:#1c2340;background:linear-gradient(180deg,#a7f3c0,#35c759);
     box-shadow:4px 4px 0 rgba(28,35,64,.85)}
   #studentEvent .ev-choice.alt{background:#fff}
+
+  /* ---------- Firebase 登入（校簿風，config 未貼嗰陣永遠唔顯示） ---------- */
+  #authScreen{position:fixed;inset:0;z-index:25;background:rgba(4,10,26,.45);
+    opacity:0;visibility:hidden;transition:.3s;display:flex;align-items:center;justify-content:center;padding:18px}
+  #authScreen.show{opacity:1;visibility:visible}
+  #authScreen .auth-card{width:min(94vw,440px);color:#1c2340;border:3px solid #1c2340;
+    border-radius:20px;padding:22px 22px 18px 42px;transform:rotate(-.5deg);
+    background:url(assets/paper.webp) center top/cover no-repeat #fff8e7;
+    box-shadow:6px 6px 0 rgba(28,35,64,.85)}
+  #authScreen .auth-logo{display:block;width:min(62vw,260px);margin:0 auto 4px}
+  #authTitle{font-size:24px;font-weight:900;text-align:center;display:block;
+    background:linear-gradient(100deg,transparent 2%,rgba(255,228,94,.95) 6%,rgba(255,228,94,.95) 94%,transparent 98%)}
+  #authScreen .auth-sub{text-align:center;color:#42506e;font-size:13px;font-weight:700;margin:6px 0 14px}
+  #authScreen label{display:block;font-size:14px;font-weight:900;margin:12px 0 5px}
+  #authScreen input{width:100%;box-sizing:border-box;padding:13px 15px;font-size:18px;font-weight:800;
+    border:3px solid #1c2340;border-radius:14px;background:#fff;color:#1c2340;font-family:inherit;outline:none}
+  #authScreen input:focus{border-color:#1f9d4d;box-shadow:3px 3px 0 rgba(31,157,77,.45)}
+  .auth-pwrow{display:flex;gap:8px}
+  .auth-pwrow input{flex:1;min-width:0}
+  #authShowPw{flex:0 0 auto;width:52px;border:3px solid #1c2340;border-radius:14px;background:#ffe45e;
+    font-size:20px;cursor:pointer;box-shadow:3px 3px 0 rgba(28,35,64,.85)}
+  #authError{min-height:22px;color:#d62839;font-weight:900;font-size:14px;text-align:center;margin-top:10px}
+  #authSubmit{display:block;width:100%;margin-top:6px;border:3px solid #1c2340;border-radius:16px;
+    padding:15px;font-size:19px;font-weight:900;cursor:pointer;font-family:inherit;color:#1c2340;
+    background:linear-gradient(180deg,#a7f3c0,#35c759);box-shadow:4px 4px 0 rgba(28,35,64,.85)}
+  #authSubmit:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(28,35,64,.85)}
+  #authSubmit.cant{filter:grayscale(.55) brightness(.88)}
+  #authToggle,#authOffline{display:block;width:100%;margin-top:10px;border:0;background:transparent;
+    color:#2b5cc4;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;padding:8px}
+  #authOffline{color:#5a6a8a}
+  #logoutBtn{display:none;width:100%;margin-top:12px;border:3px solid #1c2340;border-radius:14px;
+    padding:12px;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit;color:#fff;
+    background:linear-gradient(180deg,#ff7a85,#d62839);box-shadow:3px 3px 0 rgba(28,35,64,.85)}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -673,6 +706,28 @@
       <img id="barFill" src="assets/pencil-bar.webp" alt="" aria-hidden="true">
     </div>
     <p class="load-tip">小貼士：唔好俾老師捉到，經營補習社，挑戰老師 Boss！</p>
+  </div>
+</section>
+
+
+<section id="authScreen" aria-label="登入" aria-hidden="true">
+  <div class="auth-card">
+    <img class="auth-logo" src="assets/logo.webp" alt="補習社帝國 Acme Empire">
+    <span id="authTitle">校長登入</span>
+    <p class="auth-sub">登入之後存檔跟帳號走，換機都玩得返</p>
+    <label for="authUser">用戶名</label>
+    <input id="authUser" type="text" autocomplete="username" maxlength="16"
+      placeholder="2–16 字，中文都得" autocapitalize="none" autocorrect="off">
+    <label for="authPass">密碼</label>
+    <div class="auth-pwrow">
+      <input id="authPass" type="password" autocomplete="current-password"
+        placeholder="至少 6 位">
+      <button id="authShowPw" type="button" aria-label="顯示密碼">👁️</button>
+    </div>
+    <p id="authError" role="alert"></p>
+    <button id="authSubmit" type="button">登入</button>
+    <button id="authToggle" type="button">未有帳號？註冊</button>
+    <button id="authOffline" type="button" style="display:none">📴 離線模式繼續（本地存檔）</button>
   </div>
 </section>
 
@@ -705,12 +760,14 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.11.0</span></div>
+    <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.12.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
       <span class="v">@ByYKStudio</span>
     </a>
+    <button id="logoutBtn" type="button">登出</button>
     <p class="settings-foot">© 2026 ByYKStudio</p>
   </div>
 </div>
@@ -926,6 +983,7 @@
 <script type="module" src="tycoon3d.js"></script>
 <script type="module" src="boss3d.js"></script>
 <script type="module" src="street.js"></script>
+<script type="module" src="auth.js"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -980,7 +1038,14 @@
         clearInterval(timer);
         setTimeout(function(){
           document.getElementById('loading').classList.add('done');
-          document.getElementById('home').classList.add('show');
+          // Firebase 登入閘：auth.js 未載入就等一等（最多 3 秒），
+          // config 未貼嗰陣 AcmeAuth 會即刻放行入 Home，唔影響而家玩法。
+          var gateTries=0;
+          (function gate(){
+            if(window.AcmeAuth){window.AcmeAuth.requestEnter();}
+            else if(++gateTries<30){setTimeout(gate,100);}
+            else{document.getElementById('home').classList.add('show');}
+          })();
         },320);
       }
     },40);
@@ -1205,7 +1270,8 @@
   function spawnMs(){var sb=(ty.spawnBuffUntil&&Date.now()<ty.spawnBuffUntil)?0.6:1;
     return Math.max(800,sb*Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120));}
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15+(ty.repBonus||0));}
-  function saveTy(){hadSave=true;try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}}
+  function saveTy(){hadSave=true;try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}
+    if(window.AcmeAuth&&window.AcmeAuth.queueCloudSync)window.AcmeAuth.queueCloudSync(JSON.parse(JSON.stringify(ty)));}
 
   var SHOP=[
     /* 座位由大廈容量決定（升級大廈加位），唔再另外賣枱櫈 */
@@ -2103,6 +2169,7 @@
   var streetEl=document.getElementById('street'), streetFrom='home',
       stEnteredCount=0, stBonusWindowStart=0, stBonusThisMinute=0, stRanking=[];
   function playerName(){
+    if(window.AcmeAuth&&window.AcmeAuth.username)return window.AcmeAuth.username;
     try{return localStorage.getItem('acme-player-name')||'';}catch(e){return '';}
   }
   function fmt(n){return Number(n||0).toLocaleString('en-US');}
@@ -2367,6 +2434,32 @@
   document.getElementById('settingsClose').addEventListener('click',closeSettings);
   settings.addEventListener('click',function(e){if(e.target===settings)closeSettings();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSettings();});
+
+  /* ---------- Firebase 登入橋（auth.js 用） ---------- */
+  window.AcmeGame={
+    enterHome:function(){document.getElementById('home').classList.add('show');refreshContinue();},
+    backToLogin:function(){
+      closeSettings(); stopStreet(); stopTycoonTimers();
+      document.getElementById('home').classList.remove('show');
+      var b=document.getElementById('boss'); if(b){b.classList.remove('show');b.setAttribute('aria-hidden','true');}
+      closeDialogue();
+    },
+    toast:showToast,
+    hasSave:function(){return hadSave;},
+    getSave:function(){return JSON.parse(JSON.stringify(ty));},
+    applySave:function(save){
+      if(!save||typeof save!=='object')return;
+      for(var k in save)ty[k]=save[k];
+      ty.streetUnlocked=!!ty.streetUnlocked;
+      if(!Array.isArray(ty.studentsCollected))ty.studentsCollected=[];
+      if(!ty.items)ty.items={};
+      ty.buildingLv=Math.min(15,Math.max(1,ty.buildingLv||1));
+      if(!ty.itemLv){ty.itemLv={};Object.keys(ty.items).forEach(function(k){if(ty.items[k])ty.itemLv[k]=1;});}
+      hadSave=true;
+      try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}
+      renderTy(); refreshContinue(); applyBuildingInterior();
+    }
+  };
 })();
 </script>
 </body>
