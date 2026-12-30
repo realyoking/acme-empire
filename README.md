@@ -12,7 +12,7 @@
 
 ## Status
 
-v0.10.0 — The multiplayer street is part of the main game: earn $500 in your classroom to unlock moving into 補習街 (no separate multiplayer menu), then continuing goes straight to the street with other players. One street, 16 tutorial centres, real-time presence/position sync (Cloudflare Durable Object WebSocket), compete for students, upgrade your building through 15 levels — and the interior upgrades too, with viewable floors and seat counts matching capacity. Plus 2.5D classroom tycoon, 校簿 shop/missions/weapons, and the Billy Au FPS boss fight.
+v0.11.0 — The multiplayer street is part of the main game: earn $500 in your classroom to unlock moving into 補習街 (no separate multiplayer menu), then continuing goes straight to the street with other players. One street, 16 tutorial centres, real-time presence/position sync (Cloudflare Durable Object WebSocket), compete for students, upgrade your building through 15 levels — and the interior upgrades too, with viewable floors and seat counts matching capacity. Plus a 100-student collection book (rarities, special students triggering story events), 2.5D classroom tycoon, 校簿 shop/missions/weapons, and the Billy Au FPS boss fight.
 
 ## Studio
 
