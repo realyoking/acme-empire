@@ -816,7 +816,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.14.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.14.1</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -1058,11 +1058,11 @@
 <div id="toast" role="status"></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="students.js?v=0.14.0"></script>
-<script type="module" src="tycoon3d.js?v=0.14.0"></script>
-<script type="module" src="boss3d.js?v=0.14.0"></script>
-<script type="module" src="street.js?v=0.14.0"></script>
-<script type="module" src="auth.js?v=0.14.0"></script>
+<script type="module" src="students.js?v=0.14.1"></script>
+<script type="module" src="tycoon3d.js?v=0.14.1"></script>
+<script type="module" src="boss3d.js?v=0.14.1"></script>
+<script type="module" src="street.js?v=0.14.1"></script>
+<script type="module" src="auth.js?v=0.14.1"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -1301,9 +1301,10 @@
 
 
   /* ---------- tycoon v2: 2.5D 經營課室 ---------- */
-  var ty={coins:30,earned:0,desks:2,board:1,flyer:0,served:0,items:{},buildingLv:1,
+  function defaultTy(){return {coins:30,earned:0,desks:2,board:1,flyer:0,served:0,items:{},buildingLv:1,
           chapter1:false,billyVisit:false,mrsCall:false,goalDone:false,streetUnlocked:false,
-          studentsCollected:[],repBonus:0};
+          studentsCollected:[],repBonus:0};}
+  var ty=defaultTy();
   var hadSave=false;
   try{var saved=JSON.parse(localStorage.getItem('acme-tycoon')||'null');
       if(saved){hadSave=true;for(var k in saved)ty[k]=saved[k];}}catch(e){}
@@ -1575,7 +1576,11 @@
   },1000);
   normalizeStaff();
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15+(ty.repBonus||0));}
-  function saveTy(){hadSave=true;try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}
+  function saveTy(){hadSave=true;try{var json=JSON.stringify(ty);
+      localStorage.setItem('acme-tycoon',json);
+      var owner=localStorage.getItem('acme-save-owner');
+      if(owner)localStorage.setItem('acme-tycoon:'+owner,json);
+    }catch(e){}
     if(window.AcmeAuth&&window.AcmeAuth.queueCloudSync)window.AcmeAuth.queueCloudSync(JSON.parse(JSON.stringify(ty)));}
 
   function buySeat(){
@@ -3157,6 +3162,8 @@
     getSave:function(){return JSON.parse(JSON.stringify(ty));},
     applySave:function(save){
       if(!save||typeof save!=='object')return;
+      // 整份取代（唔係 merge）：切換帳號嗰陣唔會留低上一個帳號嘅欄位
+      ty=defaultTy();
       for(var k in save)ty[k]=save[k];
       ty.streetUnlocked=!!ty.streetUnlocked;
       if(!Array.isArray(ty.studentsCollected))ty.studentsCollected=[];
@@ -3167,6 +3174,15 @@
       hadSave=true;
       try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}
       renderTy(); refreshContinue(); applyBuildingInterior();
+    },
+    freshSave:function(){
+      // 新帳號全新開始：重置所有進度，唔繼承上一個帳號
+      ty=defaultTy();
+      normalizeTy();
+      hadSave=false;
+      try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}
+      renderTy(); refreshContinue(); applyBuildingInterior();
+      return JSON.parse(JSON.stringify(ty));
     }
   };
 })();
