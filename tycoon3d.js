@@ -1,4 +1,4 @@
-// 《補習社帝國》經營課室 v2 — 2.5D isometric classroom
+// 《補習社帝國》經營課室 v0.10.0 — 2.5D isometric, interior floors/seats match building level
 // Real furniture models (Kenney Furniture Kit, CC0) + cartoon student sprites
 // matching the game's poster art. Drag to orbit.
 import * as THREE from 'three';
@@ -7,17 +7,54 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
 let desks = [], students = [], items = {}, fanBlades = null;
-let boardStars, posterMesh, teacherSprite, billyTeacher=null;
+let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null;
+let billyShown = false;
+/* Interior mirrors building level: floors + real seat counts (v0.10.0).
+   Visible desk cap per floor for phone perf; seat counts stay honest in UI. */
+const MAX_VISIBLE_DESKS = 36;
+const MAX_STUDENTS = 16;
+let buildingInfo = { level: 1, cap: 8, interiorFloors: 1, name: '破舊細課室' };
+let currentFloor = 0;
+let floorSeats = [8];        // actual seats per floor; sum = cap
+let floorDeskState = [[{busy:false,broken:false}]]; // per floor, per seat
+const FLOOR_SUBJECTS = ['綜合課室','數學專層','英文專層','中文專層','科學專層','自修室',
+  '電腦室','圖書館','VIP 課室','實驗室','空中課室','帝國課室'];
+const FLOOR_TRIMS = [0x9fd8f2,0xffc400,0x7ee787,0xff9db1,0xa5d8ff,0xd0bfff,
+  0xffd8a8,0x99e9f2,0xffe066,0xb2f2bb,0xfcc2d7,0xffe45e];
+function floorLabel(f){ return f===0 ? '地下' : f+'樓'; }
+function floorSubject(f){
+  if (buildingInfo.level===4) return f===0?'課室 A':'課室 B';
+  if (buildingInfo.level===5) return f===0?'綜合課室':'數學專層';
+  if (buildingInfo.level===6) return ['中文專層','英文專層','數學 · 科學'][f]||FLOOR_SUBJECTS[f%12];
+  return FLOOR_SUBJECTS[f%FLOOR_SUBJECTS.length];
+}
+function distributeSeats(cap, floors){
+  const base=Math.floor(cap/floors), rem=cap-base*floors, out=[];
+  for(let f=0;f<floors;f++) out.push(base+(f<rem?1:0));
+  return out;
+}
+function deskLayout(n){
+  const cols=Math.max(2,Math.ceil(Math.sqrt(n*1.55)));
+  const rows=Math.ceil(n/cols);
+  const xSpan=Math.min(8.9, Math.max(3.4,(cols-1)*1.95));
+  const zSpan=Math.min(5.4, Math.max(0,(rows-1)*1.72));
+  const xStep=cols>1?xSpan/(cols-1):0, zStep=rows>1?zSpan/(rows-1):0;
+  const scale=Math.max(0.52, Math.min(1, (xStep||2)/2.05, (zStep||1.9)/1.85));
+  const pos=[];
+  for(let i=0;i<n;i++){
+    const r=Math.floor(i/cols), c=i%cols;
+    const rowCount=Math.min(cols,n-r*cols);
+    const rowSpan=(rowCount-1)*xStep;
+    pos.push({x:-rowSpan/2+c*xStep, z:-1.15+r*zStep+(rows===1?1.2:0), scale});
+  }
+  return pos;
+}
 let camAngle = Math.PI / 4, camTargetAngle = Math.PI / 4;
 let dragging = false, lastX = 0, dragMoved = 0;
 let callbacks = { onPay: () => {}, onTapStudent: () => {} };
 const models = {};
 const studentTextures = [];
 
-const DESK_GRID = [
-  [-3.4, -0.7], [-1.15, -0.7], [1.15, -0.7], [3.4, -0.7],
-  [-3.4, 1.65], [-1.15, 1.65], [1.15, 1.65], [3.4, 1.65],
-];
 const MODEL_FILES = ['desk', 'chair', 'bookcaseOpen', 'books', 'pottedPlant', 'plantSmall1',
   'rugRectangle', 'lampRoundFloor', 'computerScreen', 'laptop', 'ceilingFan', 'trashcan',
   'coatRackStanding', 'sideTableDrawers', 'loungeChair', 'bear', 'cardboardBoxOpen', 'speaker'];
@@ -68,14 +105,14 @@ function floorTexture() {
     }
   });
 }
-function boardTexture() {
+function boardTexture(subject, label) {
   return canvasTexture(1024, 420, (g, w, h) => {
     g.fillStyle = '#23513e'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,.05)';
     for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 90, 22);
     g.fillStyle = '#f7f7ea';
     g.font = 'bold 64px "PingFang TC","Microsoft JhengHei",sans-serif';
-    g.fillText('數學補習班', 48, 92);
+    g.fillText((label?label+' · ':'')+(subject||'數學補習班'), 48, 92);
     g.font = '52px "PingFang TC","Microsoft JhengHei",sans-serif';
     g.fillText('先除後乘', 48, 190);
     g.fillText('SSS · SAS · ASA', 48, 272);
@@ -156,16 +193,19 @@ function buildRoom() {
   const left = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.8, 9), mat(0xf0dcba));
   left.position.set(-5.5, 2.4, 0.4); left.receiveShadow = true;
   room.add(back, left);
-  room.add(box(11, 0.5, 0.34, 0x9fd8f2, 0, 4.55, -4.08));   // top trim stripe
-  room.add(box(0.34, 0.5, 9, 0x9fd8f2, -5.48, 4.55, 0.4));
+  const trim1 = box(11, 0.5, 0.34, 0x9fd8f2, 0, 4.55, -4.08);   // top trim stripe (floor theme)
+  const trim2 = box(0.34, 0.5, 9, 0x9fd8f2, -5.48, 4.55, 0.4);
+  trimMats = [trim1.material, trim2.material];
+  room.add(trim1, trim2);
   room.add(box(11, 0.35, 0.36, 0xd9b98a, 0, 0.17, -4.08));
   room.add(box(0.36, 0.35, 9, 0xd9b98a, -5.48, 0.17, 0.4));
 
   // blackboard with real chalk writing
   const board = new THREE.Group();
   board.add(box(6.6, 2.7, 0.16, 0x9a6a38, 0, 0, 0));
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(6.25, 2.38),
-    new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: 0.9 }));
+  boardFace = new THREE.Mesh(new THREE.PlaneGeometry(6.25, 2.38),
+    new THREE.MeshStandardMaterial({ map: boardTexture(floorSubject(0), floorLabel(0)), roughness: 0.9 }));
+  const face = boardFace;
   face.position.z = 0.1;
   board.add(face);
   board.add(box(6.6, 0.14, 0.42, 0x9a6a38, 0, -1.42, 0.12));
@@ -379,12 +419,12 @@ function shadowBlob(r = 0.55) {
   return m;
 }
 
-function buildDeskUnit() {
+function buildDeskUnit(shadows = true) {
   const g = new THREE.Group();
   const desk = models.desk?.clone(true);
   if (desk) {
     desk.scale.setScalar(2.35);
-    desk.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    desk.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.receiveShadow = true; } });
     g.add(desk);
   }
   const chair = models.chair?.clone(true);
@@ -392,7 +432,7 @@ function buildDeskUnit() {
     chair.position.set(0, 0, 0.98);
     chair.scale.setScalar(2.3);
     chair.rotation.y = Math.PI;
-    chair.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    chair.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.receiveShadow = true; } });
     g.add(chair);
   }
   // workbook + pencil on desk
@@ -484,6 +524,7 @@ async function init() {
   buildRoom();
   buildFurniture();
   ready = true;
+  setBuilding(buildingInfo);
 
   const el = renderer.domElement;
   el.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; dragMoved = 0; });
@@ -522,7 +563,7 @@ function onTap(e) {
     ((e.clientX - rect.left) / rect.width) * 2 - 1,
     -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(students.map((s) => s.sprite), false);
+  const hits = raycaster.intersectObjects(students.filter((s)=>s.floor===currentFloor).map((s) => s.sprite), false);
   if (hits.length) {
     const st = students.find((s) => s.sprite === hits[0].object);
     if (st && st.state === 'study') {
@@ -537,49 +578,124 @@ function project(pos, yOff = 0) {
   return { x: (v.x * 0.5 + 0.5) * 100, y: (-v.y * 0.5 + 0.5) * 100 };
 }
 
-function setDeskCount(n) {
+function rebuildDesks() {
+  desks.forEach((d) => scene.remove(d.group));
+  desks = [];
   if (!ready) return;
-  while (desks.length < n) {
-    const [x, z] = DESK_GRID[desks.length];
-    const g = buildDeskUnit();
+  const seats = floorSeats[currentFloor] || 0;
+  const visible = Math.min(seats, MAX_VISIBLE_DESKS);
+  const layout = deskLayout(visible);
+  const shadows = visible <= 16;
+  for (let i = 0; i < visible; i++) {
+    const g = buildDeskUnit(shadows);
+    const { x, z, scale } = layout[i];
     g.position.set(x, 0, z);
     g.scale.setScalar(0.01);
+    const st = floorDeskState[currentFloor][i];
+    if (st && st.broken) { g.rotation.z = 0.14; g.position.y = -0.06; }
     scene.add(g);
-    desks.push({ group: g, x, z, busy: false, broken: false, pop: 0 });
+    desks.push({ group: g, x, z, index: i, targetScale: scale, pop: 0 });
   }
 }
-function setDeskBroken(index, broken) {
-  const d = desks[index];
-  if (!d) return;
-  d.broken = broken;
-  d.group.rotation.z = broken ? 0.14 : 0;
-  d.group.position.y = broken ? -0.06 : 0;
+function updateFloorTheme() {
+  if (boardFace) {
+    const old = boardFace.material.map;
+    boardFace.material.map = boardTexture(floorSubject(currentFloor), floorLabel(currentFloor));
+    boardFace.material.needsUpdate = true;
+    if (old) old.dispose();
+  }
+  trimMats.forEach((m) => m.color.setHex(FLOOR_TRIMS[currentFloor % FLOOR_TRIMS.length]));
+  if (billyTeacher) billyTeacher.visible = billyShown &&
+    (buildingInfo.interiorFloors === 1 || currentFloor === 1);
+  students.forEach((st) => {
+    const vis = st.floor === currentFloor;
+    st.group.visible = vis;
+    st.bar.visible = vis && st.state === 'study';
+  });
+}
+function interiorState() {
+  return {
+    level: buildingInfo.level, name: buildingInfo.name,
+    currentFloor, floorCount: buildingInfo.interiorFloors,
+    floorLabel: floorLabel(currentFloor), subject: floorSubject(currentFloor),
+    seatsThisFloor: floorSeats[currentFloor] || 0,
+    visibleDesks: Math.min(floorSeats[currentFloor] || 0, MAX_VISIBLE_DESKS),
+    seatsPerFloor: floorSeats.slice(),
+    totalSeats: floorSeats.reduce((a, b) => a + b, 0),
+    students: students.length,
+  };
+}
+function setBuilding(info) {
+  if (info) buildingInfo = Object.assign({}, buildingInfo, info);
+  buildingInfo.interiorFloors = Math.max(1, buildingInfo.interiorFloors || 1);
+  floorSeats = distributeSeats(buildingInfo.cap, buildingInfo.interiorFloors);
+  const prev = floorDeskState;
+  floorDeskState = floorSeats.map((seats, f) => {
+    const arr = [];
+    for (let i = 0; i < seats; i++)
+      arr.push(prev[f] && prev[f][i] ? prev[f][i] : { busy: false, broken: false });
+    return arr;
+  });
+  currentFloor = Math.min(currentFloor, buildingInfo.interiorFloors - 1);
+  if (ready) { rebuildDesks(); updateFloorTheme(); }
+  return interiorState();
+}
+function setFloor(f) {
+  currentFloor = Math.max(0, Math.min(buildingInfo.interiorFloors - 1, f | 0));
+  if (ready) { rebuildDesks(); updateFloorTheme(); }
+  return interiorState();
+}
+function setDeskCount(n) {
+  // Legacy: seats now come from building capacity; keep harmless.
+  return interiorState();
+}
+function setDeskBroken(encoded, broken) {
+  const f = Math.floor(encoded / 1000), i = encoded % 1000;
+  const st = floorDeskState[f] && floorDeskState[f][i];
+  if (!st) return;
+  st.broken = broken;
+  if (f === currentFloor) rebuildDesks();
 }
 function brokenDeskIndex() {
-  const ok = desks.map((d, i) => (d.broken ? -1 : i)).filter((i) => i >= 0);
+  const ok = [];
+  floorDeskState.forEach((arr, f) => arr.forEach((d, i) => {
+    if (!d.broken && !d.busy) ok.push(f * 1000 + i);
+  }));
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : -1;
 }
 
 function spawnStudent(studySeconds) {
-  if (!ready || !studentTextures.length) return false;
-  const free = desks.filter((d) => !d.busy && !d.broken);
-  if (!free.length) return false;
-  const desk = free[Math.floor(Math.random() * free.length)];
-  desk.busy = true;
+  if (!ready || !studentTextures.length || students.length >= MAX_STUDENTS) return false;
+  const freeFloors = [];
+  floorDeskState.forEach((arr, f) => {
+    if (arr.some((d) => !d.busy && !d.broken)) freeFloors.push(f);
+  });
+  if (!freeFloors.length) return false;
+  const floor = (freeFloors.includes(currentFloor) && Math.random() < 0.65)
+    ? currentFloor : freeFloors[Math.floor(Math.random() * freeFloors.length)];
+  const freeIdx = floorDeskState[floor]
+    .map((d, i) => (!d.busy && !d.broken) ? i : -1).filter((i) => i >= 0);
+  const deskIndex = freeIdx[Math.floor(Math.random() * freeIdx.length)];
+  floorDeskState[floor][deskIndex].busy = true;
+  const visible = Math.min(floorSeats[floor], MAX_VISIBLE_DESKS);
+  const layout = deskLayout(visible);
+  const seat = layout[Math.min(deskIndex, visible - 1)];
   const tex = studentTextures[Math.floor(Math.random() * studentTextures.length)];
   const group = new THREE.Group();
-  const sprite = spritePlane(tex, 1.95);
-  sprite.position.y = 0.98;
-  group.add(sprite, shadowBlob(0.48));
+  const spriteH = 1.95 * Math.max(0.72, seat.scale);
+  const sprite = spritePlane(tex, spriteH);
+  sprite.position.y = spriteH / 2;
+  group.add(sprite, shadowBlob(0.48 * seat.scale));
   group.position.set(4.6, 0, -3.25);
+  group.visible = floor === currentFloor;
   scene.add(group);
   const bar = progressBar();
   bar.visible = false;
   scene.add(bar);
   students.push({
-    group, sprite, desk, bar, state: 'walk-in', progress: 0,
+    group, sprite, spriteH, floor, deskIndex, bar, state: 'walk-in', progress: 0,
     studySeconds, t: Math.random() * 10, hop: 0,
-    to: new THREE.Vector3(desk.x, 0, desk.z + 0.98),
+    to: new THREE.Vector3(seat.x, 0, seat.z + 0.98 * seat.scale),
   });
   return true;
 }
@@ -596,17 +712,17 @@ function animateStudent(st, dt) {
       if (st.state === 'walk-in') {
         st.state = 'study';
         st.group.position.copy(st.to);
-        st.bar.visible = true;
+        st.bar.visible = st.floor === currentFloor;
       } else st.dead = true;
     } else {
       dir.normalize();
       st.group.position.addScaledVector(dir, dt * 2.7);
-      st.sprite.position.y = 0.98 + Math.abs(Math.sin(st.t * 10)) * 0.09;
+      st.sprite.position.y = st.spriteH/2 + Math.abs(Math.sin(st.t * 10)) * 0.09;
       st.sprite.rotation.z = Math.sin(st.t * 10) * 0.05;
     }
   } else if (st.state === 'study') {
     // seated behind desk: lower body hidden by desk, gentle writing bob
-    st.sprite.position.y = 0.62 + Math.sin(st.t * 2.4) * 0.025;
+    st.sprite.position.y = st.spriteH*0.34 + Math.sin(st.t * 2.4) * 0.025;
     st.sprite.rotation.z = Math.sin(st.t * 2.4) * 0.02;
     if (st.hop > 0) {
       st.hop = Math.max(0, st.hop - dt * 3);
@@ -621,9 +737,10 @@ function animateStudent(st, dt) {
     if (st.progress >= 1) {
       st.state = 'walk-out';
       st.bar.visible = false;
-      st.sprite.position.y = 0.98;
-      callbacks.onPay(project(st.group.position, 2.4));
-      st.desk.busy = false;
+      st.sprite.position.y = st.spriteH / 2;
+      callbacks.onPay(project(st.group.position, 2.4), st.floor);
+      if (floorDeskState[st.floor] && floorDeskState[st.floor][st.deskIndex])
+        floorDeskState[st.floor][st.deskIndex].busy = false;
     }
   }
 }
@@ -649,7 +766,7 @@ function loop() {
     if (d.pop < 1) {
       d.pop = Math.min(1, d.pop + dt * 2.4);
       const e = 1 - Math.pow(1 - d.pop, 3);
-      d.group.scale.setScalar(0.01 + e * 0.99);
+      d.group.scale.setScalar(0.01 + e * ((d.targetScale||1) - 0.01));
     }
   });
   students = students.filter((st) => {
@@ -673,8 +790,11 @@ window.AcmeTycoon = {
     raf = null;
   },
   setDeskCount,
+  setBuilding,
+  setFloor,
+  interiorState,
   spawnStudent,
-  showBilly() { if (billyTeacher) billyTeacher.visible = true; },
+  showBilly() { billyShown = true; updateFloorTheme(); },
   showItem,
   setDeskBroken,
   brokenDeskIndex,
