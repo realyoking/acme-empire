@@ -1,4 +1,4 @@
-// 《補習社帝國》多人街道 v0.9.0 — Roblox-tycoon style server street.
+// 《補習社帝國》補習街 v0.10.0（賺夠 $500 解鎖） — Roblox-tycoon style server street.
 // 16 plots along one street, each player owns a centre, buildings grow
 // upward through 15 levels. Real multiplayer via Cloudflare Durable Object
 // WebSocket (acme-street worker); if the socket cannot connect, clearly
