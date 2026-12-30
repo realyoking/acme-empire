@@ -1,4 +1,5 @@
-// 《補習社帝國》經營課室 v0.11.0 — 2.5D isometric, interior floors/seats match building level
+// 《補習社帝國》經營課室 v0.13.0 — building = space only; desks/chairs bought,
+// placed by player (custom layout), chair levels, multiple teachers.
 // Real furniture models (Kenney Furniture Kit, CC0) + cartoon student sprites
 // matching the game's poster art. Drag to orbit.
 import * as THREE from 'three';
@@ -16,8 +17,38 @@ const MAX_VISIBLE_DESKS = 36;
 const MAX_STUDENTS = 16;
 let buildingInfo = { level: 1, cap: 8, interiorFloors: 1, name: '破舊細課室' };
 let currentFloor = 0;
-let floorSeats = [8];        // actual seats per floor; sum = cap
-let floorDeskState = [[{busy:false,broken:false}]]; // per floor, per seat
+let floorSeats = [8];        // SPACE (max seats) per floor; sum = cap. Not owned seats.
+let layoutData = {};         // floor -> [{x,z,rot,chairLv,broken}] placed desk+chair sets
+let seatsOwned = 0;
+let busySeats = new Set();   // "floor:index" transient
+let editMode = false, selectedIdx = -1, dragDesk = null, dragValid = true;
+let editCallbacks = { onLayoutChange: () => {}, onSelect: () => {}, onTapCell: () => {} };
+let gridHelper = null, selectRing = null;
+let teacherFigures = [], teacherList = [], assistantsCount = 0;
+let mrsLeeTex = null;
+/* Layout grid: desk+chair footprint = 1 cell. 7 cols x 4 rows = 28 placed/floor max. */
+const GRID_X = [-4.5, -3, -1.5, 0, 1.5, 3, 4.5];
+const GRID_Z = [-1.7, 0, 1.7, 3.4];
+const DESK_SCALE = 0.82;
+function placedOn(f) { return (layoutData[f] || []).length; }
+function placedTotal() { return Object.values(layoutData).reduce((a, arr) => a + arr.length, 0); }
+function cellFree(f, x, z, exceptIdx) {
+  return !(layoutData[f] || []).some((s, i) => i !== exceptIdx && s.x === x && s.z === z);
+}
+function snapCell(x, z) {
+  const gx = GRID_X.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+  const gz = GRID_Z.reduce((a, b) => Math.abs(b - z) < Math.abs(a - z) ? b : a);
+  return { x: gx, z: gz };
+}
+function cleanLayout() {
+  const out = {};
+  Object.keys(layoutData).forEach((f) => {
+    out[f] = (layoutData[f] || []).map((s) => ({
+      x: s.x, z: s.z, rot: s.rot || 0, chairLv: s.chairLv || 1, broken: !!s.broken,
+    }));
+  });
+  return out;
+}
 const FLOOR_SUBJECTS = ['綜合課室','數學專層','英文專層','中文專層','科學專層','自修室',
   '電腦室','圖書館','VIP 課室','實驗室','空中課室','帝國課室'];
 const FLOOR_TRIMS = [0x9fd8f2,0xffc400,0x7ee787,0xff9db1,0xa5d8ff,0xd0bfff,
@@ -428,7 +459,8 @@ function shadowBlob(r = 0.55) {
   return m;
 }
 
-function buildDeskUnit(shadows = true) {
+const CHAIR_TINTS = [null, 0x8a5a2b, 0x2b9d8f, 0x33415c, 0xd62839, 0x7a4fd0, 0xffc400];
+function buildDeskUnit(shadows = true, chairLv = 1) {
   const g = new THREE.Group();
   const desk = models.desk?.clone(true);
   if (desk) {
@@ -441,8 +473,47 @@ function buildDeskUnit(shadows = true) {
     chair.position.set(0, 0, 0.98);
     chair.scale.setScalar(2.3);
     chair.rotation.y = Math.PI;
-    chair.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.receiveShadow = true; } });
+    const tint = new THREE.Color(CHAIR_TINTS[chairLv] || 0x8a5a2b);
+    chair.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = shadows; o.receiveShadow = true;
+        o.material = o.material.clone();
+        if (o.material.color) o.material.color.lerp(tint, chairLv >= 6 ? 0.85 : 0.55);
+        if (chairLv >= 6) { o.material.metalness = 0.7; o.material.roughness = 0.3; }
+      }
+    });
     g.add(chair);
+  }
+  // chair level dressing: cushion (Lv2+), tall back (Lv3+), gaming wings (Lv4+),
+  // massage pads (Lv5+), gold crown (Lv6)
+  if (chairLv >= 2) {
+    const cushion = box(0.72, 0.14, 0.66, CHAIR_TINTS[chairLv], 0, 0.62, 0.98);
+    g.add(cushion);
+  }
+  if (chairLv >= 3) {
+    g.add(box(0.74, 0.95, 0.14, CHAIR_TINTS[chairLv], 0, 1.25, 1.32));
+  }
+  if (chairLv >= 4) {
+    g.add(box(0.14, 0.8, 0.5, 0x1c2340, -0.44, 1.2, 1.18));
+    g.add(box(0.14, 0.8, 0.5, 0x1c2340, 0.44, 1.2, 1.18));
+  }
+  if (chairLv >= 5) {
+    g.add(ball(0.16, 0xb79ced, -0.2, 1.35, 1.24));
+    g.add(ball(0.16, 0xb79ced, 0.2, 1.35, 1.24));
+  }
+  if (chairLv >= 6) {
+    const crown = new THREE.Group();
+    const gold = new THREE.MeshStandardMaterial({ color: 0xffc400, metalness: 0.8, roughness: 0.25 });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.22, 18, 1, true), gold);
+    crown.add(band);
+    for (let i = 0; i < 5; i++) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 8), gold);
+      const a = i / 5 * Math.PI * 2;
+      spike.position.set(Math.cos(a) * 0.34, 0.26, Math.sin(a) * 0.34);
+      crown.add(spike);
+    }
+    crown.position.set(0, 1.95, 1.32);
+    g.add(crown);
   }
   // workbook + pencil on desk
   const book = box(0.55, 0.06, 0.42, 0xffffff, -0.08, 0.98, 0.02);
@@ -530,21 +601,65 @@ async function init() {
     billyTeacher.visible = false;
     scene.add(billyTeacher);
   }
+  mrsLeeTex = await texLoader.loadAsync('assets/char-mrslee.webp').catch(() => null);
+  if (mrsLeeTex) mrsLeeTex.colorSpace = THREE.SRGBColorSpace;
   buildRoom();
   buildFurniture();
+  buildEditHelpers();
   ready = true;
   setBuilding(buildingInfo);
 
   const el = renderer.domElement;
-  el.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; dragMoved = 0; });
+  el.addEventListener('pointerdown', (e) => {
+    dragMoved = 0; lastX = e.clientX;
+    if (editMode) {
+      const hit = pickDesk(e);
+      if (hit >= 0) {
+        selectDesk(hit);
+        const seat = layoutData[currentFloor][hit];
+        dragDesk = { idx: hit, fromX: seat.x, fromZ: seat.z };
+        dragValid = true;
+        return;
+      }
+    }
+    dragging = true;
+  });
   window.addEventListener('pointermove', (e) => {
+    if (dragDesk) {
+      dragMoved += 1;
+      const p = floorPoint(e);
+      if (p) {
+        const cell = snapCell(p.x, p.z);
+        dragValid = cellFree(currentFloor, cell.x, cell.z, dragDesk.idx);
+        const d = desks[dragDesk.idx];
+        if (d) {
+          d.group.position.x = cell.x; d.group.position.z = cell.z;
+          d.group.position.y = 0.18;
+        }
+        moveSelectRing(cell.x, cell.z, dragValid);
+        dragDesk.cell = cell;
+      }
+      return;
+    }
     if (!dragging) return;
     dragMoved += Math.abs(e.clientX - lastX);
     camTargetAngle = THREE.MathUtils.clamp(
       camTargetAngle - (e.clientX - lastX) * 0.004, Math.PI / 4 - 0.6, Math.PI / 4 + 0.6);
     lastX = e.clientX;
   });
-  window.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('pointerup', (e) => {
+    if (dragDesk) {
+      const seat = layoutData[currentFloor][dragDesk.idx];
+      if (dragValid && dragDesk.cell) { seat.x = dragDesk.cell.x; seat.z = dragDesk.cell.z; }
+      else { seat.x = dragDesk.fromX; seat.z = dragDesk.fromZ; }
+      dragDesk = null;
+      rebuildDesks();
+      selectDesk(selectedIdx);
+      editCallbacks.onLayoutChange(cleanLayout());
+      return;
+    }
+    dragging = false;
+  });
   el.addEventListener('click', onTap);
   resize();
   window.addEventListener('resize', resize);
@@ -567,6 +682,17 @@ function resize() {
 const raycaster = new THREE.Raycaster();
 function onTap(e) {
   if (dragMoved > 8) return;
+  if (editMode) {
+    if (pickDesk(e) >= 0) return; // selection handled on pointerdown
+    const p = floorPoint(e);
+    if (p) {
+      const cell = snapCell(p.x, p.z);
+      if (cellFree(currentFloor, cell.x, cell.z, -1))
+        editCallbacks.onTapCell(cell.x, cell.z);
+      else selectDesk(-1);
+    }
+    return;
+  }
   const rect = renderer.domElement.getBoundingClientRect();
   const pointer = new THREE.Vector2(
     ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -587,24 +713,133 @@ function project(pos, yOff = 0) {
   return { x: (v.x * 0.5 + 0.5) * 100, y: (-v.y * 0.5 + 0.5) * 100 };
 }
 
+function buildEditHelpers() {
+  gridHelper = new THREE.Group();
+  const matLine = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+  GRID_X.forEach((x) => {
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(x, 0.04, GRID_Z[0] - 0.85), new THREE.Vector3(x, 0.04, GRID_Z[3] + 0.85)]);
+    gridHelper.add(new THREE.Line(geo, matLine));
+  });
+  GRID_Z.forEach((z) => {
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(GRID_X[0] - 0.75, 0.04, z), new THREE.Vector3(GRID_X[6] + 0.75, 0.04, z)]);
+    gridHelper.add(new THREE.Line(geo, matLine));
+  });
+  GRID_X.forEach((x) => GRID_Z.forEach((z) => {
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.8 }));
+    dot.rotation.x = -Math.PI / 2; dot.position.set(x, 0.045, z);
+    gridHelper.add(dot);
+  }));
+  gridHelper.visible = false;
+  scene.add(gridHelper);
+  selectRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 36),
+    new THREE.MeshBasicMaterial({ color: 0x35c759, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+  selectRing.rotation.x = -Math.PI / 2;
+  selectRing.position.y = 0.06;
+  selectRing.visible = false;
+  scene.add(selectRing);
+}
+function moveSelectRing(x, z, valid) {
+  if (!selectRing) return;
+  selectRing.visible = true;
+  selectRing.position.x = x; selectRing.position.z = z;
+  selectRing.material.color.setHex(valid ? 0x35c759 : 0xd62839);
+}
+function selectDesk(idx) {
+  selectedIdx = idx;
+  const seat = (layoutData[currentFloor] || [])[idx];
+  if (seat && editMode) moveSelectRing(seat.x, seat.z, true);
+  else if (selectRing) selectRing.visible = false;
+  editCallbacks.onSelect(idx, seat ? { ...seat } : null);
+}
+function pointerNDC(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  return new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1);
+}
+function pickDesk(e) {
+  raycaster.setFromCamera(pointerNDC(e), camera);
+  const hits = raycaster.intersectObjects(desks.map((d) => d.group), true);
+  if (!hits.length) return -1;
+  let obj = hits[0].object;
+  while (obj && !desks.some((d) => d.group === obj)) obj = obj.parent;
+  return obj ? desks.findIndex((d) => d.group === obj) : -1;
+}
+function floorPoint(e) {
+  raycaster.setFromCamera(pointerNDC(e), camera);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const out = new THREE.Vector3();
+  return raycaster.ray.intersectPlane(plane, out) ? out : null;
+}
+function nameplateTexture(text, bg) {
+  return canvasTexture(512, 128, (g, w, h) => {
+    g.fillStyle = bg || '#1c2340';
+    g.beginPath(); g.roundRect(6, 18, w - 12, h - 36, 34); g.fill();
+    g.strokeStyle = '#ffd34d'; g.lineWidth = 6; g.stroke();
+    g.fillStyle = '#fff'; g.textAlign = 'center';
+    g.font = 'bold 52px "PingFang TC","Microsoft JhengHei",sans-serif';
+    g.fillText(text, w / 2, h / 2 + 19);
+  });
+}
+function teacherFigure(t, x) {
+  const g = new THREE.Group();
+  let tex = null;
+  if (t.id === 'mrslee') tex = mrsLeeTex;
+  if (!tex) {
+    const fake = { id: t.seed || 901, expr: t.expr || 'happy', hair: t.hair || 'short',
+      accessory: t.accessory || 'none', rarity: 'rare' };
+    tex = new THREE.CanvasTexture(bustCanvas(fake));
+    tex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const sp = spritePlane(tex, 2.05);
+  sp.position.y = 1.04;
+  g.add(sp, shadowBlob(0.5));
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42),
+    new THREE.MeshBasicMaterial({ map: nameplateTexture(t.name), transparent: true, side: THREE.DoubleSide }));
+  plate.position.y = 2.42;
+  g.add(plate);
+  g.position.set(x, 0, -2.85);
+  g.userData = { floor: t.floor || 0, sprite: sp, plate };
+  scene.add(g);
+  return g;
+}
+function renderTeachers() {
+  teacherFigures.forEach((g) => scene.remove(g));
+  teacherFigures = [];
+  if (!ready) return;
+  const xs = [-3.4, -1.2, 1.0, 3.2, 4.6];
+  teacherList.forEach((t, i) => teacherFigures.push(teacherFigure(t, xs[i % xs.length])));
+  for (let i = 0; i < Math.min(assistantsCount, 6); i++) {
+    const t = { id: 'assistant' + i, name: '助教', floor: i % buildingInfo.interiorFloors,
+      seed: 950 + i * 7, expr: 'focused', hair: ['short', 'ponytail', 'bob', 'fringe'][i % 4],
+      accessory: i % 2 ? 'glasses' : 'none' };
+    const fig = teacherFigure(t, -4.6 + (i % 3) * 0.9);
+    fig.position.z = -0.6 + Math.floor(i / 3) * 2.2;
+    fig.scale.setScalar(0.82);
+    teacherFigures.push(fig);
+  }
+  updateFloorTheme();
+}
 function rebuildDesks() {
   desks.forEach((d) => scene.remove(d.group));
   desks = [];
   if (!ready) return;
-  const seats = floorSeats[currentFloor] || 0;
-  const visible = Math.min(seats, MAX_VISIBLE_DESKS);
-  const layout = deskLayout(visible);
-  const shadows = visible <= 16;
-  for (let i = 0; i < visible; i++) {
-    const g = buildDeskUnit(shadows);
-    const { x, z, scale } = layout[i];
-    g.position.set(x, 0, z);
+  const seats = layoutData[currentFloor] || [];
+  const shadows = seats.length <= 16;
+  seats.forEach((seat, i) => {
+    const g = buildDeskUnit(shadows, seat.chairLv || 1);
+    g.position.set(seat.x, 0, seat.z);
+    g.rotation.y = (seat.rot || 0) * Math.PI / 180;
     g.scale.setScalar(0.01);
-    const st = floorDeskState[currentFloor][i];
-    if (st && st.broken) { g.rotation.z = 0.14; g.position.y = -0.06; }
+    if (seat.broken) { g.rotation.z = 0.14; g.position.y = -0.06; }
     scene.add(g);
-    desks.push({ group: g, x, z, index: i, targetScale: scale, pop: 0 });
-  }
+    desks.push({ group: g, x: seat.x, z: seat.z, index: i, targetScale: DESK_SCALE, pop: 0 });
+  });
+  if (editMode && selectedIdx >= 0 && seats[selectedIdx])
+    moveSelectRing(seats[selectedIdx].x, seats[selectedIdx].z, true);
 }
 function updateFloorTheme() {
   if (boardFace) {
@@ -621,32 +856,39 @@ function updateFloorTheme() {
     st.group.visible = vis;
     st.bar.visible = vis && st.state === 'study';
   });
+  teacherFigures.forEach((g) => { g.visible = g.userData.floor === currentFloor; });
 }
 function interiorState() {
   return {
     level: buildingInfo.level, name: buildingInfo.name,
     currentFloor, floorCount: buildingInfo.interiorFloors,
     floorLabel: floorLabel(currentFloor), subject: floorSubject(currentFloor),
-    seatsThisFloor: floorSeats[currentFloor] || 0,
-    visibleDesks: Math.min(floorSeats[currentFloor] || 0, MAX_VISIBLE_DESKS),
+    seatsThisFloor: placedOn(currentFloor),
+    spaceThisFloor: floorSeats[currentFloor] || 0,
+    visibleDesks: placedOn(currentFloor),
     seatsPerFloor: floorSeats.slice(),
-    totalSeats: floorSeats.reduce((a, b) => a + b, 0),
+    placedPerFloor: Array.from({ length: buildingInfo.interiorFloors }, (_, f) => placedOn(f)),
+    totalSeats: placedTotal(),
+    seatsOwned, cap: buildingInfo.cap,
+    warehouse: Math.max(0, seatsOwned - placedTotal()),
     students: students.length,
   };
 }
 function setBuilding(info) {
-  if (info) buildingInfo = Object.assign({}, buildingInfo, info);
+  if (info) {
+    if (info.layout) layoutData = JSON.parse(JSON.stringify(info.layout));
+    if (info.seatsOwned !== undefined) seatsOwned = info.seatsOwned;
+    if (info.teachers) teacherList = info.teachers;
+    if (info.assistants !== undefined) assistantsCount = info.assistants;
+    buildingInfo = Object.assign({}, buildingInfo, info);
+    delete buildingInfo.layout; delete buildingInfo.teachers;
+  }
   buildingInfo.interiorFloors = Math.max(1, buildingInfo.interiorFloors || 1);
   floorSeats = distributeSeats(buildingInfo.cap, buildingInfo.interiorFloors);
-  const prev = floorDeskState;
-  floorDeskState = floorSeats.map((seats, f) => {
-    const arr = [];
-    for (let i = 0; i < seats; i++)
-      arr.push(prev[f] && prev[f][i] ? prev[f][i] : { busy: false, broken: false });
-    return arr;
-  });
+  for (let f = 0; f < buildingInfo.interiorFloors; f++)
+    if (!Array.isArray(layoutData[f])) layoutData[f] = [];
   currentFloor = Math.min(currentFloor, buildingInfo.interiorFloors - 1);
-  if (ready) { rebuildDesks(); updateFloorTheme(); }
+  if (ready) { rebuildDesks(); renderTeachers(); updateFloorTheme(); }
   return interiorState();
 }
 function setFloor(f) {
@@ -660,42 +902,43 @@ function setDeskCount(n) {
 }
 function setDeskBroken(encoded, broken) {
   const f = Math.floor(encoded / 1000), i = encoded % 1000;
-  const st = floorDeskState[f] && floorDeskState[f][i];
-  if (!st) return;
-  st.broken = broken;
+  const seat = (layoutData[f] || [])[i];
+  if (!seat) return;
+  seat.broken = broken;
   if (f === currentFloor) rebuildDesks();
+  editCallbacks.onLayoutChange(cleanLayout());
 }
 function brokenDeskIndex() {
   const ok = [];
-  floorDeskState.forEach((arr, f) => arr.forEach((d, i) => {
-    if (!d.broken && !d.busy) ok.push(f * 1000 + i);
+  Object.keys(layoutData).forEach((f) => (layoutData[f] || []).forEach((s, i) => {
+    if (!s.broken && !busySeats.has(f + ':' + i)) ok.push(Number(f) * 1000 + i);
   }));
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : -1;
 }
 
 function spawnStudent(studySeconds, student) {
-  if (!ready || !studentTextures.length || students.length >= MAX_STUDENTS) return false;
+  if (!ready || editMode || !studentTextures.length || students.length >= MAX_STUDENTS) return false;
   const freeFloors = [];
-  floorDeskState.forEach((arr, f) => {
-    if (arr.some((d) => !d.busy && !d.broken)) freeFloors.push(f);
-  });
+  for (let f = 0; f < buildingInfo.interiorFloors; f++) {
+    if ((layoutData[f] || []).some((s, i) => !s.broken && !busySeats.has(f + ':' + i)))
+      freeFloors.push(f);
+  }
   if (!freeFloors.length) return false;
   const floor = (freeFloors.includes(currentFloor) && Math.random() < 0.65)
     ? currentFloor : freeFloors[Math.floor(Math.random() * freeFloors.length)];
-  const freeIdx = floorDeskState[floor]
-    .map((d, i) => (!d.busy && !d.broken) ? i : -1).filter((i) => i >= 0);
+  const freeIdx = (layoutData[floor] || [])
+    .map((s, i) => (!s.broken && !busySeats.has(floor + ':' + i)) ? i : -1).filter((i) => i >= 0);
   const deskIndex = freeIdx[Math.floor(Math.random() * freeIdx.length)];
-  floorDeskState[floor][deskIndex].busy = true;
-  const visible = Math.min(floorSeats[floor], MAX_VISIBLE_DESKS);
-  const layout = deskLayout(visible);
-  const seat = layout[Math.min(deskIndex, visible - 1)];
+  busySeats.add(floor + ':' + deskIndex);
+  const seat = layoutData[floor][deskIndex];
+  const chairLv = seat.chairLv || 1;
   const tex = student ? bustTexture(student)
     : studentTextures[Math.floor(Math.random() * studentTextures.length)];
   const group = new THREE.Group();
-  const spriteH = (student ? 1.78 : 1.95) * Math.max(0.72, seat.scale);
+  const spriteH = (student ? 1.78 : 1.95) * DESK_SCALE;
   const sprite = spritePlane(tex, spriteH);
   sprite.position.y = spriteH / 2;
-  group.add(sprite, shadowBlob(0.48 * seat.scale));
+  group.add(sprite, shadowBlob(0.48 * DESK_SCALE));
   group.position.set(4.6, 0, -3.25);
   group.visible = floor === currentFloor;
   scene.add(group);
@@ -704,9 +947,12 @@ function spawnStudent(studySeconds, student) {
   scene.add(bar);
   students.push({
     group, sprite, spriteH, floor, deskIndex, bar, state: 'walk-in', progress: 0,
-    studentId: student ? student.id : -1,
-    studySeconds, t: Math.random() * 10, hop: 0,
-    to: new THREE.Vector3(seat.x, 0, seat.z + 0.98 * seat.scale),
+    studentId: student ? student.id : -1, chairLv,
+    studySeconds: studySeconds * Math.pow(0.92, chairLv - 1),
+    t: Math.random() * 10, hop: 0,
+    to: new THREE.Vector3(
+      seat.x + Math.sin((seat.rot || 0) * Math.PI / 180) * 0.98 * DESK_SCALE, 0,
+      seat.z + Math.cos((seat.rot || 0) * Math.PI / 180) * 0.98 * DESK_SCALE),
   });
   return true;
 }
@@ -749,9 +995,8 @@ function animateStudent(st, dt) {
       st.state = 'walk-out';
       st.bar.visible = false;
       st.sprite.position.y = st.spriteH / 2;
-      callbacks.onPay(project(st.group.position, 2.4), st.floor, st.studentId);
-      if (floorDeskState[st.floor] && floorDeskState[st.floor][st.deskIndex])
-        floorDeskState[st.floor][st.deskIndex].busy = false;
+      callbacks.onPay(project(st.group.position, 2.4), st.floor, st.studentId, st.chairLv || 1);
+      busySeats.delete(st.floor + ':' + st.deskIndex);
     }
   }
 }
@@ -773,6 +1018,15 @@ function loop() {
     billyTeacher.userData.sprite.position.y = 1.16 + Math.sin(t * 1.6 + 2) * 0.03;
   }
   if (items.fan && items.fan.visible) items.fan.rotation.y += dt * 7;
+  teacherFigures.forEach((g, i) => {
+    g.rotation.y = camAngle;
+    if (g.userData.sprite)
+      g.userData.sprite.position.y = 1.04 + Math.sin(t * 1.7 + i * 1.3) * 0.03;
+  });
+  if (selectRing && selectRing.visible) {
+    const s = 1 + Math.sin(t * 5) * 0.06;
+    selectRing.scale.set(s, s, 1);
+  }
   desks.forEach((d) => {
     if (d.pop < 1) {
       d.pop = Math.min(1, d.pop + dt * 2.4);
@@ -804,6 +1058,73 @@ window.AcmeTycoon = {
   setBuilding,
   setFloor,
   interiorState,
+  getLayout: cleanLayout,
+  setLayout(layout, owned) {
+    layoutData = JSON.parse(JSON.stringify(layout || {}));
+    if (owned !== undefined) seatsOwned = owned;
+    busySeats.clear();
+    if (ready) rebuildDesks();
+    return interiorState();
+  },
+  setEditMode(on, cbs) {
+    editMode = !!on;
+    if (cbs) editCallbacks = Object.assign(editCallbacks, cbs);
+    if (gridHelper) gridHelper.visible = editMode;
+    if (!editMode) { selectedIdx = -1; if (selectRing) selectRing.visible = false; }
+    if (editMode) {
+      // pause students safely: clear sprites, free seats; spawner paused by caller
+      students.forEach((st) => { scene.remove(st.group); scene.remove(st.bar); });
+      students = []; busySeats.clear();
+    }
+    return editMode;
+  },
+  selectedInfo() {
+    const seat = (layoutData[currentFloor] || [])[selectedIdx];
+    return seat ? { index: selectedIdx, floor: currentFloor, ...seat } : null;
+  },
+  rotateSelected() {
+    const seat = (layoutData[currentFloor] || [])[selectedIdx];
+    if (!seat) return null;
+    seat.rot = ((seat.rot || 0) + 90) % 360;
+    rebuildDesks(); selectDesk(selectedIdx);
+    editCallbacks.onLayoutChange(cleanLayout());
+    return { ...seat };
+  },
+  removeSelected() {
+    const arr = layoutData[currentFloor] || [];
+    if (selectedIdx < 0 || !arr[selectedIdx]) return null;
+    const removed = arr.splice(selectedIdx, 1)[0];
+    selectedIdx = -1;
+    rebuildDesks();
+    if (selectRing) selectRing.visible = false;
+    editCallbacks.onLayoutChange(cleanLayout());
+    editCallbacks.onSelect(-1, null);
+    return removed;
+  },
+  placeAt(x, z, chairLv) {
+    if (!cellFree(currentFloor, x, z, -1)) return false;
+    if (!layoutData[currentFloor]) layoutData[currentFloor] = [];
+    layoutData[currentFloor].push({ x, z, rot: 0, chairLv: chairLv || 1, broken: false });
+    rebuildDesks();
+    if (editMode) selectDesk(layoutData[currentFloor].length - 1);
+    editCallbacks.onLayoutChange(cleanLayout());
+    return true;
+  },
+  setSelectedChairLv(lv) {
+    const seat = (layoutData[currentFloor] || [])[selectedIdx];
+    if (!seat) return false;
+    seat.chairLv = lv;
+    rebuildDesks(); selectDesk(selectedIdx);
+    editCallbacks.onLayoutChange(cleanLayout());
+    return true;
+  },
+  firstFreeCell(floor) {
+    const f = floor === undefined ? currentFloor : floor;
+    for (const z of GRID_Z) for (const x of GRID_X)
+      if (cellFree(f, x, z, -1)) return { x, z };
+    return null;
+  },
+  gridCells: { x: GRID_X.slice(), z: GRID_Z.slice() },
   spawnStudent,
   showBilly() { billyShown = true; updateFloorTheme(); },
   showItem,
