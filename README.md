@@ -4,7 +4,7 @@
 
 <h1 align="center">補習社帝國 Acme Empire</h1>
 
-<p align="center">2.5D 經營 × 第一身老師 Boss 戰</p>
+<p align="center">2.5D 經營 × 第一身老師 Boss 戰 × 多人補習街</p>
 
 <p align="center">
   <a href="https://realyoking.github.io/acme-empire/"><strong>▶ Play</strong></a>
@@ -12,7 +12,7 @@
 
 ## Status
 
-v0.1.8 — Splash + Loading screen (street-chase poster + 3D pencil image loading bar) + Home screen (own classroom poster, 3D game buttons). All posters responsive: phone / square / iPad / PC.
+v0.9.0 — Multiplayer street prototype: one street, 16 tutorial centres, real-time presence/position sync (Cloudflare Durable Object WebSocket), compete for students walking the street, visit other centres, upgrade your building through 15 levels up to the Lv15 補習社帝國 landmark. Plus 2.5D classroom tycoon, 校簿 shop/missions/weapons, and the Billy Au FPS boss fight.
 
 ## Studio
 
