@@ -1,15 +1,15 @@
-// 《補習社帝國》經營課室 v0.13.0 — building = space only; desks/chairs bought,
+// 《補習社帝國》經營課室 v0.13.1 — building = space only; desks/chairs bought,
 // placed by player (custom layout), chair levels, multiple teachers.
 // Real furniture models (Kenney Furniture Kit, CC0) + cartoon student sprites
 // matching the game's poster art. Drag to orbit.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { bustCanvas } from './students.js';
+import { bustCanvas } from './students.js?v=0.13.1';
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
 let desks = [], students = [], items = {}, fanBlades = null;
-let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null;
+let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null, billyTexGlobal=null;
 let billyShown = false;
 /* Interior mirrors building level: floors + real seat counts (v0.11.0).
    Visible desk cap per floor for phone perf; seat counts stay honest in UI. */
@@ -464,14 +464,18 @@ function buildDeskUnit(shadows = true, chairLv = 1) {
   const g = new THREE.Group();
   const desk = models.desk?.clone(true);
   if (desk) {
-    desk.scale.setScalar(2.35);
+    // Kenney desk origin is a corner (x 0..0.72, z -0.38..0.01): centre it
+    desk.scale.setScalar(1.7);
+    desk.position.set(-0.61, 0, 0.31);
     desk.traverse((o) => { if (o.isMesh) { o.castShadow = shadows; o.receiveShadow = true; } });
     g.add(desk);
   }
   const chair = models.chair?.clone(true);
   if (chair) {
-    chair.position.set(0, 0, 0.98);
-    chair.scale.setScalar(2.3);
+    // chair origin also corner (x 0..0.2, z -0.2..0), rotated PI: centre at z=0.58,
+    // tucked right behind the desk as ONE set
+    chair.position.set(0.19, 0, 0.39);
+    chair.scale.setScalar(1.9);
     chair.rotation.y = Math.PI;
     const tint = new THREE.Color(CHAIR_TINTS[chairLv] || 0x8a5a2b);
     chair.traverse((o) => {
@@ -487,19 +491,19 @@ function buildDeskUnit(shadows = true, chairLv = 1) {
   // chair level dressing: cushion (Lv2+), tall back (Lv3+), gaming wings (Lv4+),
   // massage pads (Lv5+), gold crown (Lv6)
   if (chairLv >= 2) {
-    const cushion = box(0.72, 0.14, 0.66, CHAIR_TINTS[chairLv], 0, 0.62, 0.98);
+    const cushion = box(0.56, 0.13, 0.52, CHAIR_TINTS[chairLv], 0, 0.52, 0.58);
     g.add(cushion);
   }
   if (chairLv >= 3) {
-    g.add(box(0.74, 0.95, 0.14, CHAIR_TINTS[chairLv], 0, 1.25, 1.32));
+    g.add(box(0.58, 0.85, 0.13, CHAIR_TINTS[chairLv], 0, 1.05, 0.82));
   }
   if (chairLv >= 4) {
-    g.add(box(0.14, 0.8, 0.5, 0x1c2340, -0.44, 1.2, 1.18));
-    g.add(box(0.14, 0.8, 0.5, 0x1c2340, 0.44, 1.2, 1.18));
+    g.add(box(0.13, 0.7, 0.42, 0x1c2340, -0.36, 1.0, 0.7));
+    g.add(box(0.13, 0.7, 0.42, 0x1c2340, 0.36, 1.0, 0.7));
   }
   if (chairLv >= 5) {
-    g.add(ball(0.16, 0xb79ced, -0.2, 1.35, 1.24));
-    g.add(ball(0.16, 0xb79ced, 0.2, 1.35, 1.24));
+    g.add(ball(0.14, 0xb79ced, -0.16, 1.12, 0.76));
+    g.add(ball(0.14, 0xb79ced, 0.16, 1.12, 0.76));
   }
   if (chairLv >= 6) {
     const crown = new THREE.Group();
@@ -512,14 +516,20 @@ function buildDeskUnit(shadows = true, chairLv = 1) {
       spike.position.set(Math.cos(a) * 0.34, 0.26, Math.sin(a) * 0.34);
       crown.add(spike);
     }
-    crown.position.set(0, 1.95, 1.32);
+    crown.position.set(0, 1.68, 0.82);
     g.add(crown);
   }
   // workbook + pencil on desk
-  const book = box(0.55, 0.06, 0.42, 0xffffff, -0.08, 0.98, 0.02);
+  const book = box(0.5, 0.06, 0.38, 0xffffff, -0.06, 0.69, 0);
   book.rotation.y = 0.16;
   g.add(book);
-  g.add(box(0.57, 0.025, 0.44, 0x2b5cc4, -0.08, 0.95, 0.02));
+  g.add(box(0.52, 0.025, 0.4, 0x2b5cc4, -0.06, 0.66, 0));
+  // invisible hit box so layout clicks/drags reliably select the set
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.9),
+    new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, 0.7, 0.25);
+  hit.name = 'deskHit';
+  g.add(hit);
   return g;
 }
 
@@ -590,6 +600,7 @@ async function init() {
   }
 
   const billyTex = await texLoader.loadAsync('assets/char-billy.webp').catch(() => null);
+  billyTexGlobal = billyTex;
   if (billyTex) {
     billyTex.colorSpace = THREE.SRGBColorSpace;
     billyTeacher = new THREE.Group();
@@ -763,10 +774,20 @@ function pointerNDC(e) {
 function pickDesk(e) {
   raycaster.setFromCamera(pointerNDC(e), camera);
   const hits = raycaster.intersectObjects(desks.map((d) => d.group), true);
-  if (!hits.length) return -1;
-  let obj = hits[0].object;
-  while (obj && !desks.some((d) => d.group === obj)) obj = obj.parent;
-  return obj ? desks.findIndex((d) => d.group === obj) : -1;
+  if (hits.length) {
+    let obj = hits[0].object;
+    while (obj && !desks.some((d) => d.group === obj)) obj = obj.parent;
+    if (obj) return desks.findIndex((d) => d.group === obj);
+  }
+  // fallback: nearest seat to the floor point (touch-friendly, overlay-proof)
+  const p = floorPoint(e);
+  if (!p) return -1;
+  let best = -1, bestD = 1.15;
+  (layoutData[currentFloor] || []).forEach((s, i) => {
+    const d = Math.hypot(s.x - p.x, s.z - p.z);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  return best;
 }
 function floorPoint(e) {
   raycaster.setFromCamera(pointerNDC(e), camera);
@@ -788,6 +809,7 @@ function teacherFigure(t, x) {
   const g = new THREE.Group();
   let tex = null;
   if (t.id === 'mrslee') tex = mrsLeeTex;
+  if (t.id === 'billy') tex = billyTexGlobal;
   if (!tex) {
     const fake = { id: t.seed || 901, expr: t.expr || 'happy', hair: t.hair || 'short',
       accessory: t.accessory || 'none', rarity: 'rare' };
@@ -798,7 +820,7 @@ function teacherFigure(t, x) {
   sp.position.y = 1.04;
   g.add(sp, shadowBlob(0.5));
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42),
-    new THREE.MeshBasicMaterial({ map: nameplateTexture(t.name), transparent: true, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ map: nameplateTexture(t.label || t.name), transparent: true, side: THREE.DoubleSide }));
   plate.position.y = 2.42;
   g.add(plate);
   g.position.set(x, 0, -2.85);
@@ -810,8 +832,12 @@ function renderTeachers() {
   teacherFigures.forEach((g) => scene.remove(g));
   teacherFigures = [];
   if (!ready) return;
-  const xs = [-3.4, -1.2, 1.0, 3.2, 4.6];
-  teacherList.forEach((t, i) => teacherFigures.push(teacherFigure(t, xs[i % xs.length])));
+  const xs = [-4.2, -2.6, -1.0, 0.6, 2.2, 3.8];
+  teacherList.forEach((t, i) => {
+    const fig = teacherFigure(t, xs[i % xs.length]);
+    fig.position.z = -2.85 + Math.floor(i / xs.length) * 1.1;
+    teacherFigures.push(fig);
+  });
   for (let i = 0; i < Math.min(assistantsCount, 6); i++) {
     const t = { id: 'assistant' + i, name: '助教', floor: i % buildingInfo.interiorFloors,
       seed: 950 + i * 7, expr: 'focused', hair: ['short', 'ponytail', 'bob', 'fringe'][i % 4],
@@ -951,8 +977,8 @@ function spawnStudent(studySeconds, student) {
     studySeconds: studySeconds * Math.pow(0.92, chairLv - 1),
     t: Math.random() * 10, hop: 0,
     to: new THREE.Vector3(
-      seat.x + Math.sin((seat.rot || 0) * Math.PI / 180) * 0.98 * DESK_SCALE, 0,
-      seat.z + Math.cos((seat.rot || 0) * Math.PI / 180) * 0.98 * DESK_SCALE),
+      seat.x + Math.sin((seat.rot || 0) * Math.PI / 180) * 0.62, 0,
+      seat.z + Math.cos((seat.rot || 0) * Math.PI / 180) * 0.62),
   });
   return true;
 }
