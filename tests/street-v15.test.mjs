@@ -1,6 +1,7 @@
-// v0.15.0 street logic: attractiveness / capacity / flyer / stats cleaning,
-// and client formula must match server formula exactly.
-import { attractiveness, chooseCentre, cleanStats } from '../../acme-street-server/src/index.js';
+// Street logic: attractiveness / capacity / flyer / stats cleaning.
+// v0.19.0: pure logic lives in street-core.js (Firebase-only multiplayer,
+// no external street server to stay in parity with).
+import { attractiveness, chooseCentre, cleanStats } from '../street-core.js';
 import { readFileSync } from 'node:fs';
 let fail = 0;
 const ok = (c, m) => { console.log((c ? 'ok - ' : 'FAIL - ') + m); if (!c) fail++; };
@@ -45,16 +46,11 @@ ok(cs.teacherTypes.billy === 2 && cs.teacherTypes.windson === 1 && !('hacker' in
 const cs2 = cleanStats(null, cs);
 ok(cs2.seats === 1600 && cs2.teacherTypes.billy === 2, 'missing stats keep previous');
 
-// client formula parity: extract attractiveness from street.js and compare
+// street.js must use the shared core formula, not a copy that can drift.
 const streetSrc = readFileSync(new URL('../street.js', import.meta.url), 'utf8');
-const m = streetSrc.match(/export function attractiveness[\s\S]*?\n}\n/);
-ok(!!m, 'client attractiveness found in street.js');
-const clientAttr = eval('(' + m[0].replace('export function attractiveness', 'function attractiveness') + ')');
-for (const [st, sx, px] of [[base, -58, -20], [{ ...base, boost: true }, 58, 30],
-    [{ level: 15, stars: 5, teachers: 30, seats: 100, students: 99, fee: 300 }, 0, 0],
-    [{ level: 1, stars: 1, teachers: 0, seats: 4, students: 4, fee: 25 }, 0, 0]]) {
-  ok(Math.abs(clientAttr(st, sx, px) - attractiveness(st, sx, px)) < 1e-9,
-    'client/server formula parity ' + JSON.stringify(st.level));
-}
+ok(streetSrc.includes("from './street-core.js?v=0.19.0'"),
+  'street.js imports shared street-core');
+ok(!/workers\.dev|WebSocket|Cloudflare/.test(streetSrc),
+  'street.js has no old realtime-server references');
 console.log(fail ? fail + ' FAIL' : 'ALL PASS');
 process.exit(fail ? 1 : 0);
