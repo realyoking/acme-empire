@@ -8,6 +8,7 @@ import { bustCanvas } from './students.js?v=0.15.0';
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
+let dnHemi = null, dnSun = null, dnFill = null, dnState = null; /* v0.20 day/night */
 let desks = [], students = [], items = {}, fanBlades = null;
 let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null, billyTexGlobal=null;
 let billyShown = false;
@@ -595,8 +596,9 @@ async function init() {
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   clock = new THREE.Clock();
 
-  scene.add(new THREE.HemisphereLight(0xfff6e6, 0x9a7a55, 1.15));
-  const sun = new THREE.DirectionalLight(0xfff0d6, 2.3);
+  dnHemi = new THREE.HemisphereLight(0xfff6e6, 0x9a7a55, 1.15);
+  scene.add(dnHemi);
+  const sun = new THREE.DirectionalLight(0xfff0d6, 2.3); dnSun = sun;
   sun.position.set(-8, 13, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -604,7 +606,7 @@ async function init() {
   sun.shadow.camera.top = 11; sun.shadow.camera.bottom = -11;
   sun.shadow.bias = -0.0004;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xd6e9ff, 0.6);
+  const fill = new THREE.DirectionalLight(0xd6e9ff, 0.6); dnFill = fill;
   fill.position.set(9, 7, 10);
   scene.add(fill);
 
@@ -1121,10 +1123,23 @@ function loop() {
   renderer.render(scene, camera);
 }
 
+function setDayNight(t) {
+  dnState = t;
+  if (!scene || !t) return;
+  const sky = new THREE.Color(t.sky[0]/255, t.sky[1]/255, t.sky[2]/255);
+  scene.background = sky;
+  if (scene.fog) scene.fog.color.copy(sky);
+  if (dnHemi) dnHemi.intensity = t.hemi;
+  if (dnSun) { dnSun.intensity = t.sun;
+    dnSun.color.setRGB(t.sunColor[0]/255, t.sunColor[1]/255, t.sunColor[2]/255); }
+  if (dnFill) dnFill.intensity = 0.25 + t.hemi * 0.3;
+}
 window.AcmeTycoon = {
+  setDayNight,
   async start(opts) {
     callbacks = Object.assign(callbacks, opts || {});
     await init();
+    if (dnState) setDayNight(dnState);
     resize();
     if (!raf) { clock.start(); loop(); }
     return ready;
