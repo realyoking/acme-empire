@@ -501,11 +501,11 @@
   #tyEditInfo{font-weight:900;font-size:15px;text-align:center;margin-bottom:9px;line-height:1.35}
   #tyEditInfo small{display:block;font-size:12px;color:#5a6a8a;font-weight:800}
   .ty-edit-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .ty-edit-row button{border:2.5px solid #1c2340;border-radius:13px;padding:10px 4px;
+  .ty-edit-row button{border:2.5px solid #1c2340;border-radius:13px;padding:10px 4px;color:#1c2340;
     font-family:inherit;font-weight:900;font-size:14px;cursor:pointer;background:#fff;
     box-shadow:2px 2px 0 rgba(28,35,64,.8)}
   .ty-edit-row button:active{transform:translateY(2px);box-shadow:none}
-  .ty-edit-row button:disabled{filter:grayscale(.7);opacity:.55;cursor:default}
+  .ty-edit-row button:disabled{filter:grayscale(.7);opacity:.6;color:#42506e;cursor:default}
   #tyEditDone{background:linear-gradient(180deg,#5ee08a,#1f9d55);color:#fff}
   #tyEditChair{background:linear-gradient(180deg,#ffd34d,#ff9500)}
   #tyEditPlace.on{background:#35c759;color:#fff}
@@ -782,7 +782,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.13.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.13.1</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -1012,11 +1012,11 @@
 <div id="toast" role="status"></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="students.js"></script>
-<script type="module" src="tycoon3d.js"></script>
-<script type="module" src="boss3d.js"></script>
-<script type="module" src="street.js"></script>
-<script type="module" src="auth.js"></script>
+<script type="module" src="students.js?v=0.13.1"></script>
+<script type="module" src="tycoon3d.js?v=0.13.1"></script>
+<script type="module" src="boss3d.js?v=0.13.1"></script>
+<script type="module" src="street.js?v=0.13.1"></script>
+<script type="module" src="auth.js?v=0.13.1"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -1318,6 +1318,15 @@
   function normalizeTy(){
     ty.buildingLv=Math.min(15,Math.max(1,ty.buildingLv||1));
     if(!ty.teachers||typeof ty.teachers!=='object')ty.teachers={};
+    // v0.13.1: all named teachers hireable multiple times -> counts (true -> 1)
+    ['windson','zhou','mrslee'].forEach(function(id){
+      var v=ty.teachers[id];
+      ty.teachers[id]=(v===true)?1:(typeof v==='number'&&v>0?Math.floor(v):0);
+    });
+    if(ty.billyCount===undefined||typeof ty.billyCount!=='number')
+      ty.billyCount=ty.billyHired?1:0;
+    ty.billyCount=Math.max(0,Math.floor(ty.billyCount));
+    if(ty.billyCount>0)ty.billyHired=true;
     if(ty.assistants===undefined)ty.assistants=0;
     if(ty.seatsOwned===undefined){
       // migrate: keep desks you already had (old ty.desks 2-8), minimum 4 starter sets
@@ -1345,25 +1354,37 @@
      expr:'confident',hair:'bob',accessory:'none',seed:933,gate:function(){return ty.buildingLv>=5;},
      gateText:'大廈 Lv5 解鎖',fx:'學費 +$80 · 溫書快好多'}
   ];
-  function teacherPrice(t){
-    var p=t.price;
-    if(ty.teacherLead&&(t.id==='windson'||t.id==='zhou'))p=Math.round(p*0.8);
+  function teacherCount(id){return ty.teachers[id]||0;}
+  function billyCount(){return ty.billyCount||0;}
+  // price escalates x1.8 per extra copy; lead discount applies every hire
+  function hirePrice(base,count,discount){
+    var p=Math.round(base*Math.pow(1.8,count)/100)*100;
+    if(discount)p=Math.round(p*0.8/100)*100;
     return p;
   }
+  function teacherPrice(t){
+    return hirePrice(t.price,teacherCount(t.id),
+      ty.teacherLead&&(t.id==='windson'||t.id==='zhou'));
+  }
+  function billyPrice(){return hirePrice(12000,billyCount(),false);}
+  // stacking with diminishing returns: copy k adds 0.7^(k-1) of first copy
+  function stackFactor(count){return count<=0?0:(1-Math.pow(0.7,count))/0.3;}
   function assistantCap(){return building().interiorFloors*2+2;}
   function assistantCost(){return Math.round(800*Math.pow(1.6,ty.assistants||0)/10)*10;}
   function teacherFeeBonus(){
-    return (ty.teachers.windson?30:0)+(ty.teachers.zhou?45:0)+(ty.teachers.mrslee?80:0)+
+    return Math.round(30*stackFactor(teacherCount('windson'))+
+      45*stackFactor(teacherCount('zhou'))+80*stackFactor(teacherCount('mrslee')))+
       (ty.assistants||0)*6;
   }
   function teacherStudyBonus(){
-    return (ty.teachers.windson?0.5:0)+(ty.teachers.zhou?0.4:0)+(ty.teachers.mrslee?0.8:0)+
+    return 0.5*stackFactor(teacherCount('windson'))+
+      0.4*stackFactor(teacherCount('zhou'))+0.8*stackFactor(teacherCount('mrslee'))+
       Math.min(0.8,(ty.assistants||0)*0.08);
   }
   function fee(){var buff=(ty.feeBuffUntil&&Date.now()<ty.feeBuffUntil)?(ty.feeBuffMult||1):1;
-    return Math.round(buff*(25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.billyHired?20+ty.billyLv*15+Math.round(ty.billyMorale/5):0)+(ty.mysteryCoin?15:0)+teacherFeeBonus()));}
+    return Math.round(buff*(25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.billyHired?Math.round((20+ty.billyLv*15+Math.round(ty.billyMorale/5))*stackFactor(billyCount())):0)+(ty.mysteryCoin?15:0)+teacherFeeBonus()));}
   function studySecs(){var sb=(ty.studyBuffUntil&&Date.now()<ty.studyBuffUntil)?0.75:1;
-    return Math.max(2.2,sb*Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-(ty.billyHired?0.8+ty.billyLv*0.35:0)-teacherStudyBonus()));}
+    return Math.max(2.2,sb*Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-((ty.billyHired?0.8+ty.billyLv*0.35:0)*stackFactor(billyCount()))-teacherStudyBonus()));}
   function spawnMs(){var sb=(ty.spawnBuffUntil&&Date.now()<ty.spawnBuffUntil)?0.6:1;
     return Math.max(800,sb*Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120-(ty.assistants||0)*60));}
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15+(ty.repBonus||0));}
@@ -1439,10 +1460,20 @@
     return out;
   }
   function teacherFiguresList(){
-    return TEACHERS.filter(function(t){return ty.teachers[t.id];}).map(function(t){
-      return {id:t.id,name:t.name,subject:t.subject,seed:t.seed,expr:t.expr,hair:t.hair,
-        accessory:t.accessory,floor:Math.min(t.floor,building().interiorFloors-1)};
+    var out=[];
+    TEACHERS.forEach(function(t){
+      var n=teacherCount(t.id);
+      for(var i=0;i<Math.min(n,4);i++)
+        out.push({id:t.id,name:t.name,label:t.name+(n>1?' ×'+n:''),
+          subject:t.subject,seed:t.seed,expr:t.expr,hair:t.hair,
+          accessory:t.accessory,floor:Math.min(t.floor,building().interiorFloors-1)});
     });
+    // extra Billy copies (first Billy is the original sprite figure)
+    for(var j=1;j<Math.min(billyCount(),4);j++)
+      out.push({id:'billy',name:'Billy Au',label:'Billy Au ×'+billyCount(),
+        subject:'數學',seed:900,expr:'focused',hair:'fringe',accessory:'glasses',
+        floor:Math.min(1,building().interiorFloors-1)});
+    return out;
   }
   function renderFloorHud(){
     var b=building(),seats=floorSeatsList();
@@ -1531,6 +1562,7 @@
   }
   function hideEvent(){tyEvent.classList.remove('show');tyEvent.innerHTML='';}
   function randomEvent(){
+    if(editModeOn)return; // queue: no popups while arranging layout
     if(brokenDesk>=0||tyEvent.classList.contains('show'))return;
     var roll=Math.random();
     if(roll<0.42&&window.AcmeTycoon){
@@ -1750,6 +1782,8 @@
     }else{
       saveTy(); renderTy(); armSpawner();
       spawnStudent(); setTimeout(spawnStudent,800);
+      if(pendingStudentEvents.length)scheduleStudentEvent(1600);
+      setTimeout(randomEvent,5000);
       showToast('✅ 佈置完成，開返工！');
     }
   }
@@ -2161,22 +2195,28 @@
     if(!grid)return;
     grid.innerHTML='';
     var card=document.createElement('button');
-    var state=ty.billyHired?'hired':(ty.bossWon?'available':'locked');
+    var bCount=billyCount(), bPrice=billyPrice();
+    var state=bCount>0?'hired':(ty.bossWon?'available':'locked');
     card.className='weapon-card rar-legend'+(state==='hired'?' sel':'');
     if(state==='locked')card.style.filter='saturate(.25) brightness(.75)';
-    card.innerHTML='<div class="ico">👨‍🏫</div><b>請 Billy Au</b><small>'+
-      (state==='hired'?'已加盟 ✓ Lv'+ty.billyLv+'<br>心情 '+Math.round(ty.billyMorale)+'/100':
-       state==='available'?'打贏咗佢，先請得到<br>🪙 $'+BILLY_HIRE_PRICE:
-       '🔒 打贏 Billy 先解鎖<br>🪙 $'+BILLY_HIRE_PRICE)+'</small>';
+    card.innerHTML='<div class="ico">👨‍🏫</div><b>請 Billy Au'+(bCount>0?'（已請 ×'+bCount+'）':'')+'</b><small>'+
+      (state==='hired'?'Billy 團隊 ×'+bCount+' · Lv'+ty.billyLv+' · 心情 '+Math.round(ty.billyMorale)+'/100<br>再請一位 🪙 $'+bPrice:
+       state==='available'?'打贏咗佢，先請得到<br>🪙 $'+bPrice:
+       '🔒 打贏 Billy 先解鎖<br>🪙 $'+bPrice)+'</small>';
     card.addEventListener('click',function(){
-      if(ty.billyHired){showToast('Billy 係你員工，你係老闆 😎');return;}
-      if(!ty.bossWon){showToast('要打贏 Billy Au，先可以請佢');return;}
-      if(ty.coins<BILLY_HIRE_PRICE){
-        showToast('請 Billy 要 $'+BILLY_HIRE_PRICE+'，仲差 $'+(BILLY_HIRE_PRICE-ty.coins));return;}
-      ty.coins-=BILLY_HIRE_PRICE; ty.billyHired=true; saveTy(); renderTy();
-      closeBook();
-      stopTycoonTimers();
-      startDialogue(HIRE_SCRIPT,'開工！',function(){startTycoon(true);});
+      if(!ty.bossWon&&billyCount()===0){showToast('要打贏 Billy Au，先可以請佢');return;}
+      var p=billyPrice();
+      if(ty.coins<p){
+        showToast('請 Billy 要 $'+p+'，仲差 $'+(p-ty.coins));return;}
+      var first=billyCount()===0;
+      ty.coins-=p; ty.billyCount=billyCount()+1; ty.billyHired=true;
+      saveTy(); renderTy(); applyBuildingInterior();
+      if(first){
+        closeBook(); stopTycoonTimers();
+        startDialogue(HIRE_SCRIPT,'開工！',function(){startTycoon(true);});
+      }else{
+        showToast('🎉 請咗第 '+ty.billyCount+' 位 Billy！團隊效果疊加');
+      }
     });
     grid.appendChild(card);
     var actions=!ty.billyHired?[]:[
@@ -2221,23 +2261,21 @@
     });
     /* v0.13 多老師：WindSon / 周老師 / Mrs Lee + 可重複請助教 */
     TEACHERS.forEach(function(t){
-      var hired=!!ty.teachers[t.id], unlocked=t.gate(), price=teacherPrice(t);
+      var count=teacherCount(t.id), unlocked=t.gate()||count>0, price=teacherPrice(t);
       var c=document.createElement('button');
-      c.className='weapon-card rar-legend'+(hired?' sel':'');
-      if(!hired&&!unlocked)c.style.filter='saturate(.25) brightness(.75)';
-      c.innerHTML='<div class="ico">'+t.icon+'</div><b>請 '+t.name+'</b><small>'+
-        (hired?'已加盟 ✓ · '+t.subject+'<br>'+t.fx:
-         !unlocked?'🔒 '+t.gateText+'<br>🪙 $'+price:
-         t.subject+' · '+t.fx+'<br>🪙 $'+price+
-           (price<t.price?'（老師介紹八折）':''))+'</small>';
+      c.className='weapon-card rar-legend'+(count>0?' sel':'');
+      if(count===0&&!unlocked)c.style.filter='saturate(.25) brightness(.75)';
+      c.innerHTML='<div class="ico">'+t.icon+'</div><b>請 '+t.name+(count>0?'（已請 ×'+count+'）':'')+'</b><small>'+
+        (!unlocked?'🔒 '+t.gateText+'<br>🪙 $'+price:
+         (count>0?'已請 ×'+count+' · ':'')+t.subject+' · '+t.fx+'<br>'+(count>0?'再請一位 ':'')+'🪙 $'+price+
+           (ty.teacherLead&&(t.id==='windson'||t.id==='zhou')?'（老師介紹八折）':''))+'</small>';
       c.addEventListener('click',function(){
-        if(ty.teachers[t.id]){showToast(t.name+' 已經係你員工喇 😎');return;}
-        if(!t.gate()){showToast('🔒 '+t.gateText);return;}
+        if(teacherCount(t.id)===0&&!t.gate()){showToast('🔒 '+t.gateText);return;}
         var p=teacherPrice(t);
         if(ty.coins<p){showToast('請 '+t.name+' 要 $'+p+'，仲差 $'+(p-ty.coins));return;}
-        ty.coins-=p; ty.teachers[t.id]=true;
+        ty.coins-=p; ty.teachers[t.id]=teacherCount(t.id)+1;
         saveTy(); renderTy(); applyBuildingInterior();
-        showToast('🎉 '+t.name+' 加盟！'+t.fx);
+        showToast('🎉 請咗第 '+ty.teachers[t.id]+' 位 '+t.name+'！效果疊加');
       });
       grid.appendChild(c);
     });
@@ -2302,7 +2340,7 @@
   function tryShowStudentEvent(){
     studentEventTimer=null;
     if(!pendingStudentEvents.length)return;
-    var blocked=!tyEl.classList.contains('show')||dlg.classList.contains('show')||
+    var blocked=editModeOn||!tyEl.classList.contains('show')||dlg.classList.contains('show')||
       document.getElementById('boss').classList.contains('show')||
       document.getElementById('street').classList.contains('show')||
       document.getElementById('streetUnlock').classList.contains('show')||
@@ -2668,7 +2706,7 @@
   function tryShowStreetUnlock(){
     streetUnlockTimer=null;
     if(ty.streetUnlocked||ty.earned<500)return;
-    var blocked=!tyEl.classList.contains('show')||
+    var blocked=editModeOn||!tyEl.classList.contains('show')||
       dlg.classList.contains('show')||
       document.getElementById('boss').classList.contains('show')||
       streetEl.classList.contains('show')||
@@ -2692,7 +2730,7 @@
     else showToast('未有存檔');
   });
   var settings=document.getElementById('settings');
-  function openSettings(){settings.classList.add('show');settings.setAttribute('aria-hidden','false');}
+  function openSettings(){if(window.AcmeAuth&&window.AcmeAuth.refreshAccountUI)window.AcmeAuth.refreshAccountUI();settings.classList.add('show');settings.setAttribute('aria-hidden','false');}
   function closeSettings(){settings.classList.remove('show');settings.setAttribute('aria-hidden','true');}
   document.getElementById('settingsBtn').addEventListener('click',openSettings);
   document.getElementById('settingsClose').addEventListener('click',closeSettings);
