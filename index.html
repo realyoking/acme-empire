@@ -688,6 +688,26 @@
   .mode-card .st{font-size:13px;font-weight:900;color:#d62839;margin-top:6px;display:block}
   .mode-card.on{background:#ffe45e;outline:3px solid #1f9d4d;outline-offset:-3px}
   .mode-card:disabled{opacity:.55;cursor:default}
+  /* v0.20 全服日夜 overlay + 時鐘 + 離線成長 */
+  #dnOverlay{position:fixed;inset:0;z-index:39;pointer-events:none;transition:background 1.2s linear}
+  #dnStars{position:fixed;inset:0;z-index:39;pointer-events:none;opacity:0;transition:opacity 1.2s linear;
+    background-image:radial-gradient(2px 2px at 8% 12%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 24% 6%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 41% 16%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 58% 8%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 72% 20%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 86% 10%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 16% 28%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 64% 32%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 93% 30%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 34% 36%,#fff 50%,transparent 51%)}
+  #gameClock{position:fixed;z-index:39;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    pointer-events:none;background:rgba(8,20,48,.82);color:#fff;border:2px solid rgba(255,255,255,.35);
+    border-radius:999px;padding:4px 14px 5px;font-weight:900;font-size:14px;white-space:nowrap;
+    box-shadow:0 4px 14px rgba(0,0,0,.35);text-align:center;line-height:1.25}
+  #gameClock small{display:block;font-size:10px;font-weight:700;color:#bcd2ff}
+  @media (max-width:640px){#gameClock{font-size:12.5px;padding:3px 10px 4px}}
+  #offlinePop{position:fixed;inset:0;z-index:41;display:none;place-items:center;padding:20px;background:rgba(4,10,26,.55)}
+  #offlinePop.show{display:grid}
+  .offline-card{background:#fff8e6;border:3.5px solid #1c2340;border-radius:20px;max-width:400px;width:100%;
+    padding:22px 20px;text-align:center;box-shadow:0 10px 0 rgba(10,20,50,.35);color:#1c2340}
+  .offline-card h2{margin:0 0 8px;font-size:24px}
+  .offline-card p{margin:6px 0;font-weight:700;color:#33415c}
+  .offline-card .big{font-size:34px;font-weight:900;color:#b57a00;margin:10px 0 2px}
+  .offline-card button{margin-top:14px;background:linear-gradient(180deg,#ffd34d,#ff9500);border:3px solid #1c2340;
+    border-radius:999px;padding:12px 34px;font-size:18px;font-weight:900;color:#3a2400;cursor:pointer;
+    box-shadow:0 5px 0 #1c2340;font-family:inherit}
   #modeHud{font-size:12px;font-weight:900;color:#ffe45e;text-align:center;margin-top:3px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
   /* ---------- 補習街 v0.11.0：賺夠 $500 解鎖，唔係 Home 模式選擇 ---------- */
   #tyStreet{margin-left:auto;height:42px;padding:0 16px;border-radius:999px;border:2.5px dashed #1c2340;
@@ -910,6 +930,19 @@
   </div>
 </section>
 
+<div id="dnOverlay" aria-hidden="true"></div>
+<div id="dnStars" aria-hidden="true"></div>
+<div id="gameClock" aria-label="全服遊戲時間">🕐 全服時間載入緊…<small>10 分鐘 = 遊戲 1 小時 · 全世界同一時間</small></div>
+<div id="offlinePop" role="dialog" aria-modal="true" aria-label="離線成長">
+  <div class="offline-card">
+    <h2>🌙 歡迎返嚟，校長！</h2>
+    <p id="offlineText">你唔喺度嗰陣，補習社照常運作…</p>
+    <div class="big" id="offlineCoins">+$0</div>
+    <p id="offlineSub"></p>
+    <button id="offlineClaim" type="button">領取 🎉</button>
+  </div>
+</div>
+
 <main id="home" aria-label="主畫面">
   <div class="poster poster-home" aria-hidden="true"></div>
   <div class="hero">
@@ -940,7 +973,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.18.1</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.20.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -1049,6 +1082,8 @@
             <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
           </div>
           <p class="book-sub">唔同玩法，唔同賺法：定價、夜間班、考試日，全部有取捨，揀啱你間補習社嘅打法。</p>
+          <h3 class="book-h">🕐 全服時間 · 日夜 · 離線成長</h3>
+          <div class="mode-grid" id="modeClock"></div>
           <h3 class="book-h">💰 學費定價</h3>
           <div class="mode-grid" id="modePricing"></div>
           <h3 class="book-h">🌙 夜間班</h3>
@@ -1158,8 +1193,8 @@
   <div class="st-sheet" id="stRankSheet" aria-hidden="true">
     <div class="st-card">
       <button class="st-close" data-st-close aria-label="閂">✕</button>
-      <h2>🏆 補習街排行榜</h2>
-      <p class="st-sub" id="stRankSub">跟大廈等級排，等級一樣就跟金幣。</p>
+      <h2>🏆 全服排行榜</h2>
+      <p class="st-sub" id="stRankSub">全服排行榜 · 所有玩家，離線都計。跟大廈等級排，等級一樣就跟金幣。</p>
       <div id="stRankList"></div>
     </div>
   </div>
@@ -1252,12 +1287,13 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="active-core.js?v=0.17.0"></script>
 <script src="expansion-core.js?v=0.17.0"></script>
-<script src="school.js?v=0.18.1"></script>
+<script src="daynight-core.js?v=0.20.0"></script>
+<script src="school.js?v=0.20.0"></script>
 <script type="module" src="students.js?v=0.16.0"></script>
-<script type="module" src="tycoon3d.js?v=0.17.0"></script>
+<script type="module" src="tycoon3d.js?v=0.20.0"></script>
 <script type="module" src="boss3d.js?v=0.17.0"></script>
-<script type="module" src="street.js?v=0.16.0"></script>
-<script type="module" src="auth.js?v=0.16.0"></script>
+<script type="module" src="street.js?v=0.20.0"></script>
+<script type="module" src="auth.js?v=0.19.0"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -1741,14 +1777,22 @@
       return s.type==='assistant'&&!s.resting&&!s.striking;}).length;
   }
   function modeState(){return {pricing:ty.pricing,nightClass:ty.nightClass,examUntil:ty.examUntil||0};}
+  /* v0.20 全服遊戲時間效果快取（clock tick 更新） */
+  var clockFx={fee:1,spawn:1,notes:[]}, clockParts=null, clockPeriodId='';
+  function refreshClockFx(){
+    clockParts=window.AcmeClock.parts(window.AcmeClock.gameNowMs(Date.now()));
+    clockFx=window.AcmeClock.effects(clockParts);
+    return clockParts;
+  }
+  refreshClockFx();
   function fee(floor){var buff=(ty.feeBuffUntil&&Date.now()<ty.feeBuffUntil)?(ty.feeBuffMult||1):1;
     var mm=window.AcmeModes.modeMults(modeState());
-    return Math.round(buff*mm.fee*(window.AcmeSchool?window.AcmeSchool.bonuses(ty).feeMult:1)*(25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+lv('smartboard')*10+lv('notes')*4+lv('drink')*3+(ty.mysteryCoin?15:0)+staffBonus(floor).fee));}
+    return Math.round(buff*mm.fee*clockFx.fee*(window.AcmeSchool?window.AcmeSchool.bonuses(ty).feeMult:1)*(25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+lv('smartboard')*10+lv('notes')*4+lv('drink')*3+(ty.mysteryCoin?15:0)+staffBonus(floor).fee));}
   function studySecs(floor){var sb=(ty.studyBuffUntil&&Date.now()<ty.studyBuffUntil)?0.75:1;
     return Math.max(2.2,sb*(window.AcmeSchool?window.AcmeSchool.bonuses(ty).studyMult:1)*Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-lv('soundproof')*0.25-lv('notes')*0.12-staffBonus(floor).study));}
   function spawnMs(){var sb=(ty.spawnBuffUntil&&Date.now()<ty.spawnBuffUntil)?0.6:1;
     var mm=window.AcmeModes.modeMults(modeState());
-    return Math.max(800,sb*mm.spawn*(window.AcmeSchool?window.AcmeSchool.bonuses(ty).spawnMult:1)*Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120-lv('bus')*180-lv('billboard')*160-workingAssistants()*60));}
+    return Math.max(800,sb*mm.spawn*clockFx.spawn*(window.AcmeSchool?window.AcmeSchool.bonuses(ty).spawnMult:1)*Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120-lv('bus')*180-lv('billboard')*160-workingAssistants()*60));}
   /* payroll every 60s while in tycoon */
   function processPayroll(){
     var total=totalPayroll();
@@ -1783,7 +1827,7 @@
   },1000);
   normalizeStaff();
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15+lv('scholarship')*0.06+(ty.repBonus||0));}
-  function saveTy(){hadSave=true;try{var json=JSON.stringify(ty);
+  function saveTy(){hadSave=true;ty.lastSeenMs=Date.now();try{var json=JSON.stringify(ty);
       localStorage.setItem('acme-tycoon',json);
       var owner=localStorage.getItem('acme-save-owner');
       if(owner)localStorage.setItem('acme-tycoon:'+owner,json);
@@ -3189,6 +3233,15 @@
       '<small>90 秒衝刺：學費 ×1.5、答題獎金 ×1.5、舉手密一倍，完咗按教咗幾多學生俾結算獎金。冷卻 10 分鐘。</small>'+
       '<span class="st">'+(left>0?'進行中，仲有 '+Math.ceil(left/1000)+' 秒':cd>0?'冷卻中，仲有 '+Math.ceil(cd/60000)+' 分鐘':'撳嚟開始考試日！')+'</span>',
       left>0,left>0||cd>0,startExam));
+    var cg=document.getElementById('modeClock');
+    if(cg){cg.innerHTML='';
+      var cp=refreshClockFx(),per=window.AcmeClock.periodOf(cp.hourFloat);
+      cg.appendChild(modeCard('<b>'+window.AcmeClock.formatClock(cp)+'</b>'+
+        '<small>全服時間：全世界所有玩家同一日、同一時間。現實 10 分鐘 = 遊戲 1 小時，遊戲一日 = 現實 4 小時。'+
+        (clockFx.notes.length?'而家效果：'+clockFx.notes.join(' · ')+'。':'')+
+        '離線嗰陣補習社照賺（50% 效率，最多計 8 小時），返嚟有歡迎禮包。</small>'+
+        '<span class="st">而家係'+per.name+(cp.weekend?' · 週末':'')+'</span>',false,false,null));
+    }
     renderDaily();
   }
   function renderModeHud(){
@@ -3197,6 +3250,7 @@
     var bits=['💰 '+window.AcmeModes.pricing(ty.pricing).name];
     if(ty.nightClass)bits.push('🌙 夜間班');
     if(examLeftMs()>0)bits.push('📚 考試日 '+Math.ceil(examLeftMs()/1000)+'s');
+    if(clockFx.notes.length)bits.push(clockFx.notes.join(' · '));
     el.textContent=bits.join(' · ');
   }
   setInterval(function(){
@@ -3248,12 +3302,14 @@
 
   /* ---------- 補習街 v0.11.0：$500 解鎖後先入得 ---------- */
   var streetEl=document.getElementById('street'), streetFrom='home',
-      stEnteredCount=0, stBonusWindowStart=0, stBonusThisMinute=0, stRanking=[];
+      stEnteredCount=0, stBonusWindowStart=0, stBonusThisMinute=0, stRanking=[], stRankingMeta=null;
   function playerName(){
     if(window.AcmeAuth&&window.AcmeAuth.username)return window.AcmeAuth.username;
     try{return localStorage.getItem('acme-player-name')||'';}catch(e){return '';}
   }
   function fmt(n){return Number(n||0).toLocaleString('en-US');}
+  function escHtml(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function renderStreetHud(){
     document.getElementById('stCoins').textContent=fmt(ty.coins);
     document.getElementById('stMyLv').textContent=ty.buildingLv;
@@ -3335,22 +3391,21 @@
           buildings:BUILDINGS,
           getOwn:function(){
             return {name:playerName()||'學生',level:ty.buildingLv,coins:ty.coins,
-              stats:ownStreetStats()};
+              earned:ty.earned||0,stats:ownStreetStats()};
           },
           onStatus:function(text){
             document.getElementById('stStatus').textContent=text;
           },
-          onRanking:function(list){
-            stRanking=list; renderRanking();
+          onRanking:function(list,meta){
+            stRanking=list; stRankingMeta=meta||null; renderRanking();
           },
           onTapPlot:function(i){showPlotInfo(i);},
           onWalkerChosen:function(w){
+            // 本地模擬行街學生：只報自己嗰間，唔假報人哋收到學生。
             if(w.own)stFeed('🎓 '+w.studentName+' 睇中你間補習社，行緊過嚟！',true);
-            else stFeed('🎓 '+w.studentName+' 入咗 '+(w.ownerName||'人哋')+' 嘅補習社');
           },
           onFlyer:function(m){
-            if(m.id&&window.AcmeStreet&&m.plot!==window.AcmeStreet.ownPlotIndex())
-              stFeed('📣 '+(m.name||'有人')+' 派緊傳單搶學生！');
+            if(m.name)stFeed('📣 '+m.name+' 派緊傳單搶學生！');
           },
           onFlyerDenied:function(){showToast('傳單冷卻緊，等陣先再派 📣');},
           onStudentEnter:function(w){
@@ -3397,12 +3452,16 @@
       var ost=info.owner.stats||{};
       title.textContent=(info.own?'★ ':'')+info.owner.name+'嘅補習社';
       body.innerHTML='🏢 <b>Lv'+b.level+' '+b.name+'</b>（'+b.perk+'）<br>'+
+        (info.simulated?'🟡 模擬對手<br>':
+          info.owner.pendingProfile?'⚪ 校長資料載入緊…<br>':
+          (info.online?'🟢 在線':'⚪ 離線')+' · '+escHtml(info.lastSeenText||'')+
+          ' · 補習街 '+(info.street||1)+' 號<br>')+
         '⭐ 聲譽 <b>'+(ost.stars!=null?Number(ost.stars).toFixed(1):'—')+'</b>　'+
         '👩‍🏫 老師 <b>'+(ost.teachers||0)+' 位</b>　'+
         '🪑 座位 <b>'+(ost.students||0)+'/'+(ost.seats||0)+'</b>'+
         ((ost.seats||0)-(ost.students||0)<=0?'（滿座！）':'（仲有 '+((ost.seats||0)-(ost.students||0))+' 個位）')+'<br>'+
         '💰 學費約 <b>$'+fmt(ost.fee||0)+'</b>　金幣：<b>$'+fmt(info.owner.coins)+'</b>'+
-        (info.simulated?'<br>🟡 呢個係模擬對手，連到 server 之後會換成真玩家。':'')+
+        (info.simulated?'<br>🟡 呢個係模擬對手，連到 Firebase 之後會換成真玩家。':'')+
         (info.own?'<br>呢間係你嘅帝國起點。入去經營，賺錢再返嚟起樓！':
           '<br>佢起得越高，搶學生就越勁。唔好俾佢爬過你！');
       if(info.own){
@@ -3449,7 +3508,7 @@
     }
     document.getElementById('stVisitBody').innerHTML=
       '<div class="visit-room">'+
-        '<div class="visit-board">'+info.owner.name+'補習社'+
+        '<div class="visit-board">'+escHtml(info.owner.name)+'補習社'+
           '<small>Lv'+b.level+' '+b.name+' · '+b.perk+'</small></div>'+
         '<div class="visit-teachers">'+teachersHtml+'</div>'+
         '<div class="visit-desks">'+desksHtml+'</div>'+
@@ -3519,13 +3578,28 @@
   function renderRanking(){
     var list=document.getElementById('stRankList');
     if(!list)return;
-    list.innerHTML=stRanking.length?'':'<p class="st-sub">未有人，連線緊…</p>';
+    var sub=document.getElementById('stRankSub');
+    var meta=stRankingMeta||{};
+    if(sub)sub.textContent=meta.global
+      ?'全服排行榜 · 所有玩家，離線都計。跟大廈等級排，等級一樣就跟金幣。'
+      :meta.permissionDenied
+        ?'Firebase 權限未開通：暫時係模擬排行榜。Publish 新 rules 後 refresh，就會計晒所有玩家（離線都計）。'
+        :'模擬排行榜（未連到 Firebase）：真玩家排行榜會計晒所有玩家，離線都計。';
+    list.innerHTML=stRanking.length?'':('<p class="st-sub">'+
+      (meta.permissionDenied
+        ?'Firebase 權限未開通，publish 新 rules 後 refresh 啦。'
+        :'未有人，連線緊…')+'</p>');
     stRanking.forEach(function(r,i){
       var row=document.createElement('div');
       row.className='st-rank-row'+(r.own?' own':'');
       var medal=['🥇','🥈','🥉'][i]||(i+1);
-      row.innerHTML='<span class="no">'+medal+'</span><span>'+r.name+(r.own?'（你）':'')+
-        '<small>Lv'+r.level+' '+BUILDINGS[r.level-1].name+' · '+fmt(BUILDINGS[r.level-1].cap)+' 位</small></span>'+
+      var presence=r.simulated?'🟡 模擬對手'
+        :(r.online?'🟢 在線':'⚪ 離線')+
+          (r.lastSeenText?' · '+escHtml(r.lastSeenText):'')+
+          (r.street?' · 補習街 '+r.street+' 號':'');
+      row.innerHTML='<span class="no">'+medal+'</span><span>'+escHtml(r.name)+(r.own?'（你）':'')+
+        '<small>Lv'+r.level+' '+BUILDINGS[r.level-1].name+' · '+fmt(BUILDINGS[r.level-1].cap)+' 位</small>'+
+        '<small>'+presence+'</small></span>'+
         '<span class="coins">$'+fmt(r.coins)+'</span>';
       list.appendChild(row);
     });
@@ -3974,6 +4048,103 @@
   },400);
 
 
+
+  /* ---------- v0.20.0 全服遊戲時間 / 日夜 / 離線成長 ---------- */
+  function clockTick(){
+    var p=refreshClockFx();
+    var per=window.AcmeClock.periodOf(p.hourFloat);
+    var tint=window.AcmeClock.tintAt(p.hourFloat);
+    var ov=document.getElementById('dnOverlay');
+    if(ov)ov.style.background=window.AcmeClock.rgbaCss(tint.overlay,tint.overlayAlpha);
+    var stars=document.getElementById('dnStars');
+    if(stars)stars.style.opacity=String(tint.stars);
+    var pill=document.getElementById('gameClock');
+    var authEl=document.getElementById('authScreen');
+    var bootEl=document.getElementById('loading');
+    if(pill)pill.style.display=
+      ((authEl&&authEl.classList.contains('show'))||
+       (bootEl&&!bootEl.classList.contains('done')))?'none':'';
+    if(pill){
+      var real=new Date();
+      var rh=real.getHours(),rm=real.getMinutes();
+      pill.innerHTML=window.AcmeClock.formatClock(p)+
+        '<small>全服時間 · 10分鐘=遊戲1小時'+
+        (clockFx.notes.length?' · '+clockFx.notes.join(' · '):'')+
+        ' · 現實 '+(rh<10?'0':'')+rh+':'+(rm<10?'0':'')+rm+'</small>';
+    }
+    if(window.AcmeTycoon&&window.AcmeTycoon.setDayNight)window.AcmeTycoon.setDayNight(tint);
+    if(window.AcmeStreet&&window.AcmeStreet.setDayNight)window.AcmeStreet.setDayNight(tint);
+    if(window.AcmeSchool&&window.AcmeSchool.setDayNight)window.AcmeSchool.setDayNight(tint);
+    if(per.id!==clockPeriodId){
+      var first=!clockPeriodId;
+      clockPeriodId=per.id;
+      if(!first){
+        armSpawner();
+        if(tyEl.classList.contains('show'))
+          showToast(per.icon+' 遊戲時間到咗'+per.name+'喇'+(clockFx.notes.length?'：'+clockFx.notes.join(' · '):''));
+      }
+    }
+  }
+  /* 離線成長: >5 分鐘冇見，計一次；同一 lastSeen 唔重複領 */
+  var offlineRetries=0;
+  function checkOfflineGrowth(){
+    var authEl=document.getElementById('authScreen');
+    var bootEl=document.getElementById('loading');
+    if((authEl&&authEl.classList.contains('show'))||
+       (bootEl&&!bootEl.classList.contains('done'))){
+      if(++offlineRetries<20)setTimeout(checkOfflineGrowth,2000);
+      return null;
+    }
+    if(!hadSave||!ty.lastSeenMs)return null;
+    var now=Date.now(),last=Number(ty.lastSeenMs)||0;
+    if(!last||ty.offlineClaimedFor===last)return null;
+    var elapsed=now-last;
+    if(elapsed<window.AcmeClock.OFFLINE.minMinutes*60000)return null;
+    ty.offlineClaimedFor=last;
+    /* 考試日唔可以離線刷: 過咗期就直接完，冇結算獎金 */
+    if(ty.examUntil&&now>=ty.examUntil)ty.examUntil=0;
+    ensureDaily(); /* 先定今日任務 baseline，離線進度先計到 */
+    var g=window.AcmeClock.offlineGrowth({
+      elapsedRealMs:elapsed,fee:fee(0),seats:ty.seatsOwned||0,
+      spawnMs:spawnMs(),studySecs:studySecs(0),
+      incomePerMin:window.AcmeSchool?window.AcmeSchool.bonuses(ty).incomePerMin:0,
+      payrollPerMin:totalPayroll(),coins:ty.coins,buildingLv:ty.buildingLv});
+    if(g.coinsDelta!==0)ty.coins=Math.max(0,ty.coins+g.coinsDelta);
+    if(g.earnedGain>0)ty.earned+=g.earnedGain;
+    if(g.servedGain>0)ty.served=(ty.served||0)+g.servedGain;
+    saveTy(); renderTy(); refreshContinue();
+    if(g.coinsDelta>0||g.servedGain>0){
+      var gh=g.gameHours;
+      var away=gh>=24?('遊戲時間過咗 '+(gh/24).toFixed(1)+' 日'):
+        gh>=1?('遊戲時間過咗 '+gh.toFixed(1)+' 小時'):
+        ('遊戲時間過咗 '+Math.round(gh*60)+' 分鐘');
+      var txt=document.getElementById('offlineText');
+      var sub=document.getElementById('offlineSub');
+      var big=document.getElementById('offlineCoins');
+      if(txt)txt.textContent='你唔喺度嗰陣，'+away+'，補習社照常教書賺錢（離線 50% 效率'+
+        (g.capped?'，已封頂':'')+'）…';
+      if(big)big.textContent=(g.coinsDelta>=0?'+$':'−$')+fmt(Math.abs(g.coinsDelta));
+      if(sub)sub.textContent='教咗 '+fmt(g.servedGain)+' 個學生'+
+        (g.payroll>0?' · 已扣員工人工 $'+fmt(g.payroll):'')+
+        ' · 而家 '+window.AcmeClock.formatClock(refreshClockFx());
+      var pop=document.getElementById('offlinePop');
+      if(pop)pop.classList.add('show');
+    }
+    return g;
+  }
+  document.getElementById('offlineClaim').addEventListener('click',function(){
+    document.getElementById('offlinePop').classList.remove('show');
+    showToast('🎉 離線收入入帳！繼續經營啦校長');
+  });
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){if(hadSave)saveTy();}
+    else{clockTick();checkOfflineGrowth();}
+  });
+  window.addEventListener('beforeunload',function(){if(hadSave)saveTy();});
+  clockTick();
+  setInterval(clockTick,15000);
+  setTimeout(checkOfflineGrowth,1800);
+
   /* ---------- Firebase 登入橋（auth.js 用） ---------- */
   window.AcmeGame={
     enterHome:function(){document.getElementById('home').classList.add('show');refreshContinue();},
@@ -4000,10 +4171,12 @@
       hadSave=true;
       try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}
       renderTy(); refreshContinue(); applyBuildingInterior();
+      setTimeout(checkOfflineGrowth,600);
     },
     freshSave:function(){
       // 新帳號全新開始：重置所有進度，唔繼承上一個帳號
       ty=defaultTy();
+      ty.lastSeenMs=Date.now();
       normalizeTy();
       hadSave=false;
       try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}
