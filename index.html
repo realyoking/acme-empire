@@ -251,6 +251,18 @@
   #tyGoalFill{height:100%;width:0%;border-radius:999px;
     background:linear-gradient(90deg,#ffc400,#ff9500);transition:width .5s ease}
   #tyFloor{position:absolute;inset:0;z-index:2}
+  #tyFloorInfo{font-size:12px;font-weight:800;text-align:center;color:#ffe9a8;margin-top:6px}
+  #tyLift{position:absolute;z-index:3;right:12px;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    background:rgba(255,248,231,.94);border:2.5px dashed #1c2340;border-radius:18px;
+    padding:9px 7px;box-shadow:3px 3px 0 rgba(28,35,64,.85)}
+  #tyLift button{width:42px;height:38px;border-radius:12px;border:2.5px solid #1c2340;
+    background:#ffd34d;color:#1c2340;font-size:17px;font-weight:900;cursor:pointer;font-family:inherit}
+  #tyLift button:disabled{filter:grayscale(.7) brightness(.85);cursor:default}
+  #tyLiftLabel{font-weight:900;color:#1c2340;font-size:14px;text-align:center;line-height:1.25;min-width:52px}
+  #tyLiftLabel small{display:block;font-size:11px;color:#5a6a8a;font-weight:800}
+  @media (max-width:640px){.ty-hud{flex-wrap:wrap}.ty-pill{font-size:14px;padding:6px 10px 6px 7px}
+    .ty-pill.rep{display:none}#tyStreet{height:38px;font-size:13px;padding:0 12px}}
   .ty-desk{position:absolute;width:min(27vw,190px);transform:translate(-50%,-100%);
     filter:drop-shadow(0 14px 16px rgba(0,0,0,.4))}
   .ty-desk img.desk{width:100%;display:block}
@@ -531,19 +543,21 @@
   .book-sheet #tyShop .ty-btn small{font-size:16px;color:#d62839;font-weight:900;margin-top:5px}
   .book-sheet .ty-btn.cant{filter:grayscale(.5) brightness(.85) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
   .book-sheet .ty-btn.owned{filter:grayscale(.35) brightness(.92) drop-shadow(0 4px 5px rgba(0,0,0,.28))}
-  /* ---------- 多人街道 v0.9.0 ---------- */
-  .street-btn{height:60px;border-radius:20px;border:3px solid #10234d;width:100%;
-    display:flex;align-items:center;justify-content:center;gap:10px;
-    font-size:21px;font-weight:900;letter-spacing:.1em;color:#06351a;
-    background:linear-gradient(180deg,#a7f3c0,#35c759 55%,#1f9d4d);
-    box-shadow:0 7px 0 #146c35,0 20px 38px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,255,255,.7);
-    transition:transform .08s,box-shadow .08s}
-  .street-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #146c35,0 12px 24px rgba(0,0,0,.4)}
-  .street-btn small{display:block;font-size:11px;font-weight:800;color:#0d5c2a;letter-spacing:.05em}
+  /* ---------- 補習街 v0.10.0：賺夠 $500 解鎖，唔係 Home 模式選擇 ---------- */
   #tyStreet{margin-left:auto;height:42px;padding:0 16px;border-radius:999px;border:2.5px dashed #1c2340;
     background:#7ee787;color:#1c2340;font-weight:900;font-size:15px;cursor:pointer;
     box-shadow:3px 3px 0 rgba(28,35,64,.85);transform:rotate(1deg)}
   #tyStreet:active{transform:translateY(2px) rotate(1deg)}
+  #tyStreet.locked{background:rgba(255,248,231,.85);color:#5a6a8a;border-style:solid;
+    box-shadow:2px 2px 0 rgba(28,35,64,.5);transform:none;cursor:default;font-size:13px}
+  #streetUnlock{position:fixed;inset:0;z-index:36;background:rgba(4,10,26,.55);
+    opacity:0;visibility:hidden;transition:.3s;display:flex;align-items:center;justify-content:center;padding:18px}
+  #streetUnlock.show{opacity:1;visibility:visible}
+  #streetUnlock .st-card{border-radius:20px;transform:translateY(24px) rotate(-.5deg)}
+  #streetUnlock.show .st-card{transform:rotate(-.5deg)}
+  #streetUnlock .confetti{font-size:26px;letter-spacing:8px;text-align:center;margin-bottom:6px}
+  #streetUnlockLater{display:block;width:100%;margin-top:10px;border:0;background:transparent;
+    color:#5a6a8a;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit;padding:8px}
   #tyBack{margin-left:0}
   #street{position:fixed;inset:0;z-index:33;overflow:hidden;background:#8fd3f4;
     opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s}
@@ -653,9 +667,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15c0 .8.9 1.3 1.6.9l12-7.5c.6-.4.6-1.4 0-1.8l-12-7.5C7.9 3.2 7 3.7 7 4.5z"/></svg>
       <span>開始遊戲</span>
     </button>
-    <button class="street-btn" id="streetBtn">
-      <span>🏙️ 多人街道<small>同其他校長一齊搶學生 · 起到 Lv15 帝國</small></span>
-    </button>
     <div class="row">
       <button class="sub dim" id="continueBtn">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L6 7l6 6V9a5 5 0 1 1-5 5H5a7 7 0 1 0 7-9z"/></svg>
@@ -675,7 +686,7 @@
       <h2>設定</h2>
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.9.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.10.0</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -704,14 +715,20 @@
   <div class="ty-hud">
     <span class="ty-pill"><img src="assets/coins.webp" alt="">$<span id="tyCoins">0</span></span>
     <span class="ty-pill">🎓 <span id="tyStudents">0</span><small>學生</small></span>
-    <span class="ty-pill">Lv.<span id="tyLevel">1</span><small>課室</small></span>
-    <span class="ty-pill">⭐<span id="tyRep">1.0</span></span>
-    <button id="tyStreet">🏙️ 街道</button>
+    <span class="ty-pill">🏢 Lv<span id="tyLevel">1</span><small id="tyBuildingName">破舊細課室</small></span>
+    <span class="ty-pill rep">⭐<span id="tyRep">1.0</span></span>
+    <button id="tyStreet" class="locked" disabled>🔒 補習街 $0/$500</button>
     <button id="tyBack" aria-label="返主畫面">⌂</button>
   </div>
   <div class="ty-goal">
-    <p id="tyGoalText">目標：累積賺 $500，挑戰 Billy Au！</p>
+    <p id="tyGoalText">目標：累積賺 $500，解鎖補習街 + 挑戰 Billy Au！</p>
     <div class="ty-goal-bar"><div id="tyGoalFill"></div></div>
+    <p id="tyFloorInfo">🏢 Lv1 破舊細課室 · 地下綜合課室 · 本層 8 位 · 全棟 8 位</p>
+  </div>
+  <div id="tyLift" aria-label="樓層電梯">
+    <button id="tyFloorUp" aria-label="上一層">▲</button>
+    <div id="tyLiftLabel">地下<small>綜合課室</small></div>
+    <button id="tyFloorDown" aria-label="下一層">▼</button>
   </div>
   <div id="tyEvent" role="alertdialog"></div>
   <div id="tyBookTab" aria-hidden="true">
@@ -765,7 +782,7 @@
   </div>
 </section>
 
-<section id="street" aria-label="多人街道" aria-hidden="true">
+<section id="street" aria-label="補習街" aria-hidden="true">
   <div id="stCanvas"></div>
   <div class="st-hud">
     <span class="st-title">🏙️ 補習街</span>
@@ -816,6 +833,16 @@
     </div>
   </div>
 </section>
+
+<div id="streetUnlock" role="dialog" aria-modal="true" aria-label="解鎖補習街" aria-hidden="true">
+  <div class="st-card">
+    <div class="confetti" aria-hidden="true">🎉🏙️🎓</div>
+    <h2>你間補習社出名喇！</h2>
+    <p class="st-sub">累積賺夠 <b>$500</b>，係時候搬入<b>補習街</b>，同其他校長一齊搶學生、起大廈，起到 Lv15 補習社帝國！</p>
+    <button class="st-bigbtn green" id="streetUnlockGo">🏙️ 搬入補習街</button>
+    <button id="streetUnlockLater">遲啲先，繼續經營</button>
+  </div>
+</div>
 
 <section id="boss" aria-label="Billy Au Boss 戰" aria-hidden="true">
   <div id="bossArena"></div>
@@ -1073,9 +1100,12 @@
     dlg.classList.add('show'); dlg.setAttribute('aria-hidden','false');
     advance();
   }
+  var lastDialogueClosedAt=0;
   function closeDialogue(){
     dlg.classList.remove('show'); dlg.setAttribute('aria-hidden','true');
     clearInterval(typing);
+    lastDialogueClosedAt=Date.now();
+    maybeScheduleStreetUnlock(4200);
   }
   dlg.addEventListener('click',function(){
     if(!lineDone){clearInterval(typing);dlgText.textContent=fullText;lineDone=true;
@@ -1087,9 +1117,11 @@
 
   /* ---------- tycoon v2: 2.5D 經營課室 ---------- */
   var ty={coins:30,earned:0,desks:2,board:1,flyer:0,served:0,items:{},buildingLv:1,
-          chapter1:false,billyVisit:false,mrsCall:false,goalDone:false};
+          chapter1:false,billyVisit:false,mrsCall:false,goalDone:false,streetUnlocked:false};
+  var hadSave=false;
   try{var saved=JSON.parse(localStorage.getItem('acme-tycoon')||'null');
-      if(saved){for(var k in saved)ty[k]=saved[k];}}catch(e){}
+      if(saved){hadSave=true;for(var k in saved)ty[k]=saved[k];}}catch(e){}
+  ty.streetUnlocked=!!ty.streetUnlocked;
   if(!ty.items)ty.items={};
   ty.buildingLv=Math.min(15,Math.max(1,ty.buildingLv||1));
   if(!ty.itemLv){ty.itemLv={};Object.keys(ty.items).forEach(function(k){if(ty.items[k])ty.itemLv[k]=1;});}
@@ -1101,41 +1133,38 @@
       tyLevel=document.getElementById('tyLevel'), tyRep=document.getElementById('tyRep'),
       tyGoalFill=document.getElementById('tyGoalFill'), tyGoalText=document.getElementById('tyGoalText'),
       tyShop=document.getElementById('tyShop'), tyEvent=document.getElementById('tyEvent');
-  var tyTimer=null, eventTimer=null, brokenDesk=-1, homeworkCd=0, quizCd=0,
+  var tyTimer=null, eventTimer=null, brokenDesk=-1, homeworkCd=0, quizCd=0, tyCurrentFloor=0,
       sessionEarnedStart=null, storyCooldownUntil=0;
-  function deskCost(){return 150*Math.pow(2,ty.desks-2);}
   function boardCost(){return 400*ty.board;}
   function flyerCost(){return 250*(ty.flyer+1);}
   function itemCount(){return Object.keys(ty.items).filter(function(k){return ty.items[k];}).length;}
   /* 大廈 15 級（2026-12-30 用戶批准設計圖）：容量/價錢跟圖，floors/color 俾 street.js 起樓 */
   var BUILDINGS=[
-    {level:1,name:'破舊細課室',cap:8,cost:0,perk:'起步',floors:1,color:0xcbb59a},
-    {level:2,name:'整潔課室',cap:12,cost:800,perk:'新招牌',floors:1,color:0xd8c39a},
-    {level:3,name:'正式補習社',cap:20,cost:2000,perk:'接待處',floors:2,color:0x5aa7d6},
-    {level:4,name:'雙課室',cap:32,cost:4500,perk:'容量翻倍',floors:2,color:0x3dbb9c},
-    {level:5,name:'兩層小樓',cap:48,cost:9000,perk:'數學專層',floors:3,color:0xf2a33c},
-    {level:6,name:'分科中心',cap:72,cost:18000,perk:'中英數科學',floors:4,color:0x6aa8e0},
-    {level:7,name:'三層補習樓',cap:100,cost:35000,perk:'自修室+小食部',floors:4,color:0x7ec850},
-    {level:8,name:'旗艦店',cap:140,cost:65000,perk:'LED 大招牌',floors:5,color:0xf28c28},
-    {level:9,name:'五層大廈',cap:200,cost:120000,perk:'電梯 · 有錢學生',floors:6,color:0x5b8def},
-    {level:10,name:'集團大樓',cap:280,cost:220000,perk:'辦公室+休息室',floors:7,color:0x9b6dd6},
-    {level:11,name:'Acme Tower',cap:400,cost:400000,perk:'天台大 Logo',floors:8,color:0x3a7bd5},
-    {level:12,name:'智能校園',cap:560,cost:750000,perk:'實驗室+圖書館',floors:9,color:0x38b6c9},
-    {level:13,name:'帝國總部',cap:800,cost:1400000,perk:'夜晚成棟發光',floors:10,color:0x2b4c9b},
-    {level:14,name:'摩天大樓',cap:1100,cost:2600000,perk:'直升機坪 · VIP',floors:11,color:0x35477d},
-    {level:15,name:'補習社帝國',cap:1600,cost:5000000,perk:'金冠+光柱地標',floors:12,color:0xf2b90d}
+    {level:1,name:'破舊細課室',cap:8,cost:0,perk:'起步',interiorFloors:1,floors:1,color:0xcbb59a},
+    {level:2,name:'整潔課室',cap:12,cost:800,perk:'新招牌',interiorFloors:1,floors:1,color:0xd8c39a},
+    {level:3,name:'正式補習社',cap:20,cost:2000,perk:'接待處',interiorFloors:1,floors:2,color:0x5aa7d6},
+    {level:4,name:'雙課室',cap:32,cost:4500,perk:'容量翻倍',interiorFloors:2,floors:2,color:0x3dbb9c},
+    {level:5,name:'兩層小樓',cap:48,cost:9000,perk:'數學專層',interiorFloors:2,floors:3,color:0xf2a33c},
+    {level:6,name:'分科中心',cap:72,cost:18000,perk:'中英數科學',interiorFloors:3,floors:4,color:0x6aa8e0},
+    {level:7,name:'三層補習樓',cap:100,cost:35000,perk:'自修室+小食部',interiorFloors:3,floors:4,color:0x7ec850},
+    {level:8,name:'旗艦店',cap:140,cost:65000,perk:'LED 大招牌',interiorFloors:4,floors:5,color:0xf28c28},
+    {level:9,name:'五層大廈',cap:200,cost:120000,perk:'電梯 · 有錢學生',interiorFloors:5,floors:6,color:0x5b8def},
+    {level:10,name:'集團大樓',cap:280,cost:220000,perk:'辦公室+休息室',interiorFloors:6,floors:7,color:0x9b6dd6},
+    {level:11,name:'Acme Tower',cap:400,cost:400000,perk:'天台大 Logo',interiorFloors:8,floors:8,color:0x3a7bd5},
+    {level:12,name:'智能校園',cap:560,cost:750000,perk:'實驗室+圖書館',interiorFloors:9,floors:9,color:0x38b6c9},
+    {level:13,name:'帝國總部',cap:800,cost:1400000,perk:'夜晚成棟發光',interiorFloors:10,floors:10,color:0x2b4c9b},
+    {level:14,name:'摩天大樓',cap:1100,cost:2600000,perk:'直升機坪 · VIP',interiorFloors:11,floors:11,color:0x35477d},
+    {level:15,name:'補習社帝國',cap:1600,cost:5000000,perk:'金冠+光柱地標',interiorFloors:12,floors:12,color:0xf2b90d}
   ];
   function building(){return BUILDINGS[ty.buildingLv-1];}
   function fee(){return 25+(ty.buildingLv-1)*4+(ty.board-1)*20+lv('trophy')*12+lv('library')*8+lv('mascot')*6+lv('plant')*2+lv('snack')*5+(ty.billyHired?20+ty.billyLv*15+Math.round(ty.billyMorale/5):0);}
   function studySecs(){return Math.max(2.6,8-ty.flyer*0.6-lv('ac')*0.45-lv('computer')*0.35-lv('lamp')*0.15-(ty.billyHired?0.8+ty.billyLv*0.35:0));}
   function spawnMs(){return Math.max(1100,3600-(ty.buildingLv-1)*70-ty.flyer*500-lv('sofa')*220-lv('speaker')*150-lv('mascot')*120);}
   function reputation(){return Math.min(5,1+itemCount()*0.45+(ty.board-1)*0.3+ty.flyer*0.15);}
-  function saveTy(){try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}}
+  function saveTy(){hadSave=true;try{localStorage.setItem('acme-tycoon',JSON.stringify(ty));}catch(e){}}
 
   var SHOP=[
-    {id:'desk',icon:'🪑',name:'加枱櫈',fx:'多個學生位',lvl:function(){return ty.desks;},
-     cost:function(){return ty.desks>=8?null:deskCost();},
-     buy:function(){ty.desks++;window.AcmeTycoon.setDeskCount(ty.desks);spawnStudent();}},
+    /* 座位由大廈容量決定（升級大廈加位），唔再另外賣枱櫈 */
     {id:'board',icon:'📋',name:'升級黑板',fx:'學費 +$20',lvl:function(){return ty.board;},
      cost:boardCost,buy:function(){ty.board++;window.AcmeTycoon.setBoardLevel(ty.board);}},
     {id:'flyer',icon:'🪧',name:'升級宣傳海報',fx:'學生嚟快啲',lvl:function(){return ty.flyer;},
@@ -1180,14 +1209,52 @@
       tyShop.appendChild(b);
     });
   }
+  function floorLabel(f){return f===0?'地下':f+'樓';}
+  function floorSeatsList(){
+    var b=building(),fl=b.interiorFloors||1,base=Math.floor(b.cap/fl),rem=b.cap-base*fl,out=[];
+    for(var f=0;f<fl;f++)out.push(base+(f<rem?1:0));
+    return out;
+  }
+  function renderFloorHud(){
+    var b=building(),seats=floorSeatsList();
+    tyCurrentFloor=Math.max(0,Math.min(seats.length-1,tyCurrentFloor));
+    var st=(window.AcmeTycoon&&window.AcmeTycoon.interiorState)?window.AcmeTycoon.interiorState():null;
+    var subject=st?st.subject:'綜合課室';
+    var visible=Math.min(seats[tyCurrentFloor],36);
+    document.getElementById('tyLevel').textContent=ty.buildingLv;
+    document.getElementById('tyBuildingName').textContent=b.name;
+    document.getElementById('tyFloorInfo').textContent='🏢 Lv'+ty.buildingLv+' '+b.name+' · '+
+      floorLabel(tyCurrentFloor)+subject+' · 本層 '+seats[tyCurrentFloor]+' 位'+
+      (visible<seats[tyCurrentFloor]?'（畫面顯示 '+visible+' 張枱）':'')+
+      ' · 全棟 '+b.cap+' 位';
+    document.getElementById('tyLiftLabel').innerHTML=floorLabel(tyCurrentFloor)+
+      '<small>'+subject+'<br>'+seats[tyCurrentFloor]+' 位</small>';
+    document.getElementById('tyFloorUp').disabled=tyCurrentFloor>=seats.length-1;
+    document.getElementById('tyFloorDown').disabled=tyCurrentFloor<=0;
+    document.getElementById('tyLift').style.display=seats.length>1?'flex':'none';
+  }
+  function applyBuildingInterior(){
+    if(window.AcmeTycoon&&window.AcmeTycoon.setBuilding){
+      var st=window.AcmeTycoon.setBuilding({level:ty.buildingLv,cap:building().cap,
+        interiorFloors:building().interiorFloors,name:building().name});
+      tyCurrentFloor=st.currentFloor;
+    }
+    renderFloorHud();
+  }
   function renderTy(){
     tyCoins.textContent=ty.coins; tyStudents.textContent=ty.served;
     var mc=document.getElementById('tyMarketCoins'); if(mc)mc.textContent=ty.coins;
-    tyLevel.textContent=ty.board;
+    renderFloorHud();
     tyRep.textContent=reputation().toFixed(1);
     tyGoalFill.style.width=Math.min(100,ty.earned/500*100)+'%';
     tyGoalText.textContent=ty.billyHired?'Billy 已加盟！下一個目標：挑戰 Mrs Lee（即將開放）':ty.goalDone?'目標達成！去挑戰 Billy Au 啦！':
-      '目標：累積賺 $500，挑戰 Billy Au！（$'+ty.earned+' / $500）';
+      ty.streetUnlocked?'已搬入補習街！目標：挑戰 Billy Au！':
+      '目標：累積賺 $500，解鎖補習街 + 挑戰 Billy Au！（$'+ty.earned+' / $500）';
+    var tyStreetBtn=document.getElementById('tyStreet');
+    if(ty.streetUnlocked){tyStreetBtn.disabled=false;tyStreetBtn.classList.remove('locked');
+      tyStreetBtn.textContent='🏙️ 補習街';}
+    else{tyStreetBtn.disabled=true;tyStreetBtn.classList.add('locked');
+      tyStreetBtn.textContent='🔒 補習街 $'+Math.min(ty.earned,500)+'/$500';}
     var readyMissions=MISSIONS.filter(function(m){
       return !ty.missionsDone[m.id]&&m.target()>=m.goal;}).length;
     var badge=document.getElementById('tyBookBadge');
@@ -1198,7 +1265,7 @@
     document.getElementById('tyFixInfo').textContent=
       brokenDesk>=0?'有張枱壞咗！$120':'一切正常';
     renderShop(); renderStaff(); renderMissions();
-    saveTy();
+    saveTy(); refreshContinue(); maybeScheduleStreetUnlock(1100);
   }
   function popText(x,y,text){
     var p=document.createElement('div'); p.className='ty-pop'; p.textContent=text;
@@ -1330,19 +1397,20 @@
     }
     tyEl.classList.add('show'); tyEl.setAttribute('aria-hidden','false');
     sessionEarnedStart=ty.earned;
-    renderTy();
+    renderTy(); clearTimeout(streetUnlockTimer); streetUnlockTimer=null; maybeScheduleStreetUnlock(2600);
     var tries=0;
     (function wait3d(){
       if(window.AcmeTycoon){
         window.AcmeTycoon.start({
-          onPay:function(pos){
+          onPay:function(pos,floor){
             var pay=fee(); ty.coins+=pay; ty.earned+=pay; ty.served++;
-            popText(pos.x,pos.y,'+$'+pay);
+            if(floor===undefined||floor===tyCurrentFloor)popText(pos.x,pos.y,'+$'+pay);
+            else popText(50,20,'+$'+pay+'（'+floorLabel(floor)+'）');
             renderTy(); checkStory();
           },
           onTapStudent:function(pos){popText(pos.x,pos.y,'加油！');}
         }).then(function(){
-          window.AcmeTycoon.setDeskCount(ty.desks);
+          applyBuildingInterior();
           window.AcmeTycoon.setBoardLevel(ty.board);
           window.AcmeTycoon.setFlyer(ty.flyer);
           if(ty.billyHired&&window.AcmeTycoon.showBilly)window.AcmeTycoon.showBilly();
@@ -1362,7 +1430,17 @@
   function stopTycoon(){
     stopTycoonTimers();
   }
-  document.getElementById('tyBack').addEventListener('click',stopTycoon);
+  document.getElementById('tyBack').addEventListener('click',function(){
+    if(ty.streetUnlocked)startStreet('tycoon');else stopTycoon();
+  });
+  function goFloor(f){
+    if(window.AcmeTycoon&&window.AcmeTycoon.setFloor){
+      tyCurrentFloor=window.AcmeTycoon.setFloor(f).currentFloor;
+    }else tyCurrentFloor=f;
+    renderFloorHud();
+  }
+  document.getElementById('tyFloorUp').addEventListener('click',function(){goFloor(tyCurrentFloor+1);});
+  document.getElementById('tyFloorDown').addEventListener('click',function(){goFloor(tyCurrentFloor-1);});
   var tyBookTab=document.getElementById('tyBookTab'), bookTab='shop';
   function openBook(tab){
     if(tab==='weapons'&&ty.earned<250){
@@ -1849,7 +1927,7 @@
     }
   },10000);
 
-  /* ---------- 多人街道 v0.9.0 ---------- */
+  /* ---------- 補習街 v0.10.0：$500 解鎖後先入得 ---------- */
   var streetEl=document.getElementById('street'), streetFrom='home',
       stEnteredCount=0, stBonusWindowStart=0, stBonusThisMinute=0, stRanking=[];
   function playerName(){
@@ -1880,6 +1958,10 @@
     sh.addEventListener('click',function(e){if(e.target===sh&&sh.id!=='stNameSheet')closeStSheets();});
   });
   function startStreet(from){
+    if(!ty.streetUnlocked){
+      showToast('🔒 補習街未解鎖：累積賺夠 $500 先搬得入去（而家 $'+ty.earned+'）');
+      return;
+    }
     streetFrom=from||'home';
     if(!playerName()){
       streetEl.classList.add('show'); streetEl.setAttribute('aria-hidden','false');
@@ -1983,9 +2065,9 @@
       btn.textContent='已經 MAX 👑'; btn.classList.add('cant');
     }else{
       cmp.innerHTML=
-        '<div class="st-lv-box"><b>Lv'+cur.level+' '+cur.name+'</b><small>'+fmt(cur.cap)+' 位 · '+cur.perk+'</small></div>'+
+        '<div class="st-lv-box"><b>Lv'+cur.level+' '+cur.name+'</b><small>'+cur.interiorFloors+' 層 · '+fmt(cur.cap)+' 位 · '+cur.perk+'</small></div>'+
         '<div class="st-arrow">➜</div>'+
-        '<div class="st-lv-box next"><b>Lv'+next.level+' '+next.name+'</b><small>'+fmt(next.cap)+' 位 · '+next.perk+'</small></div>';
+        '<div class="st-lv-box next"><b>Lv'+next.level+' '+next.name+'</b><small>'+next.interiorFloors+' 層 · '+fmt(next.cap)+' 位 · '+next.perk+'</small></div>';
       var short=next.cost-ty.coins;
       note.innerHTML='升級價 <b>$'+fmt(next.cost)+'</b>，你有 <b>$'+fmt(ty.coins)+'</b>。'+
         (short>0?'<br>仲差 <b>$'+fmt(short)+'</b>，返課室經營賺多啲先啦。':
@@ -2002,7 +2084,8 @@
       showToast('金幣唔夠升級，仲差 $'+fmt(next.cost-ty.coins));return;
     }
     ty.coins-=next.cost; ty.buildingLv=next.level; ty.upgrades=(ty.upgrades||0)+1;
-    saveTy(); renderStreetHud();
+    saveTy(); renderStreetHud(); applyBuildingInterior();
+    showToast('🏢 入面都升咗：'+next.interiorFloors+' 層 · 全棟 '+next.cap+' 位');
     if(window.AcmeStreet)window.AcmeStreet.refreshOwn();
     closeStSheets();
     showToast('🏗️ 升級完成！而家係 Lv'+next.level+' '+next.name+'！');
@@ -2021,12 +2104,16 @@
       list.appendChild(row);
     });
   }
-  document.getElementById('streetBtn').addEventListener('click',function(){startStreet('home');});
-  document.getElementById('tyStreet').addEventListener('click',function(){startStreet('tycoon');});
-  document.getElementById('stBack').addEventListener('click',function(){
-    stopStreet();
-    if(streetFrom==='tycoon')startTycoon(true);
+  document.getElementById('tyStreet').addEventListener('click',function(){
+    if(ty.streetUnlocked)startStreet('tycoon');
   });
+  document.getElementById('stBack').addEventListener('click',function(){
+    stopStreet(); /* 街道返回 = 返 Home */
+  });
+  document.getElementById('streetUnlockGo').addEventListener('click',function(){
+    hideStreetUnlock(); startStreet('tycoon');
+  });
+  document.getElementById('streetUnlockLater').addEventListener('click',hideStreetUnlock);
   document.getElementById('stUpgradeBtn').addEventListener('click',openUpgrade);
   document.getElementById('stRankBtn').addEventListener('click',function(){
     renderRanking(); openStSheet('stRankSheet');
@@ -2055,9 +2142,51 @@
     clearTimeout(toastTimer);
     toastTimer=setTimeout(function(){toast.classList.remove('show');},2400);
   }
+  function refreshContinue(){
+    var btn=document.getElementById('continueBtn');
+    if(!btn)return;
+    if(ty.streetUnlocked){
+      btn.classList.remove('dim');
+      btn.querySelector('span').innerHTML='繼續遊戲<small>🏙️ 補習街</small>';
+    }else if(hadSave){
+      btn.classList.remove('dim');
+      btn.querySelector('span').innerHTML='繼續遊戲<small>經營課室 · 🔒 補習街 $'+
+        Math.min(ty.earned,500)+'/$500</small>';
+    }else{
+      btn.classList.add('dim');
+      btn.querySelector('span').innerHTML='繼續遊戲<small>未有存檔</small>';
+    }
+  }
+  var streetUnlockTimer=null;
+  function maybeScheduleStreetUnlock(delay){
+    if(ty.streetUnlocked||ty.earned<500||streetUnlockTimer)return;
+    streetUnlockTimer=setTimeout(tryShowStreetUnlock,delay||1100);
+  }
+  function tryShowStreetUnlock(){
+    streetUnlockTimer=null;
+    if(ty.streetUnlocked||ty.earned<500)return;
+    var blocked=!tyEl.classList.contains('show')||
+      dlg.classList.contains('show')||
+      document.getElementById('boss').classList.contains('show')||
+      streetEl.classList.contains('show')||
+      tyBookTab.classList.contains('show')||
+      tyEvent.classList.contains('show')||
+      Date.now()-lastDialogueClosedAt<3500;
+    if(blocked){maybeScheduleStreetUnlock(1600);return;}
+    ty.streetUnlocked=true; saveTy(); renderTy(); refreshContinue();
+    var ov=document.getElementById('streetUnlock');
+    ov.classList.add('show'); ov.setAttribute('aria-hidden','false');
+  }
+  function hideStreetUnlock(){
+    var ov=document.getElementById('streetUnlock');
+    ov.classList.remove('show'); ov.setAttribute('aria-hidden','true');
+  }
+  refreshContinue();
   document.getElementById('playBtn').addEventListener('click',function(){startDialogue();});
   document.getElementById('continueBtn').addEventListener('click',function(){
-    showToast('未有存檔');
+    if(ty.streetUnlocked)startStreet('home');
+    else if(hadSave)startTycoon();
+    else showToast('未有存檔');
   });
   var settings=document.getElementById('settings');
   function openSettings(){settings.classList.add('show');settings.setAttribute('aria-hidden','false');}
