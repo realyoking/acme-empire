@@ -85,6 +85,7 @@ function deskLayout(n){
 let camAngle = Math.PI / 4, camTargetAngle = Math.PI / 4;
 let dragging = false, lastX = 0, dragMoved = 0;
 let callbacks = { onPay: () => {}, onTapStudent: () => {} };
+let nextStudentUid = 1;
 const models = {};
 const studentTextures = [];
 const bustTexCache = new Map();
@@ -719,10 +720,11 @@ function onTap(e) {
   const hits = raycaster.intersectObjects(students.filter((s)=>s.floor===currentFloor).map((s) => s.sprite), false);
   if (hits.length) {
     const st = students.find((s) => s.sprite === hits[0].object);
-    if (st && st.state === 'study') {
-      st.progress = Math.min(0.99, st.progress + 0.16);
+    if (st && (st.state === 'study' || st.golden)) {
+      if (!st.golden && !st.handUp) st.progress = Math.min(0.99, st.progress + 0.16);
       st.hop = 1;
-      callbacks.onTapStudent(project(st.group.position, 2.7));
+      callbacks.onTapStudent(project(st.group.position, 2.7),
+        { uid: st.uid, golden: !!st.golden, handUp: !!st.handUp, state: st.state, floor: st.floor });
     }
   }
 }
@@ -953,7 +955,8 @@ function brokenDeskIndex() {
   return ok.length ? ok[Math.floor(Math.random() * ok.length)] : -1;
 }
 
-function spawnStudent(studySeconds, student) {
+function spawnStudent(studySeconds, student, opts) {
+  opts = opts || {};
   if (!ready || editMode || !studentTextures.length || students.length >= MAX_STUDENTS) return false;
   const freeFloors = [];
   for (let f = 0; f < buildingInfo.interiorFloors; f++) {
@@ -961,7 +964,8 @@ function spawnStudent(studySeconds, student) {
       freeFloors.push(f);
   }
   if (!freeFloors.length) return false;
-  const floor = (freeFloors.includes(currentFloor) && Math.random() < 0.65)
+  const floor = opts.floor !== undefined && freeFloors.includes(opts.floor) ? opts.floor
+    : (freeFloors.includes(currentFloor) && Math.random() < 0.65)
     ? currentFloor : freeFloors[Math.floor(Math.random() * freeFloors.length)];
   const freeIdx = (layoutData[floor] || [])
     .map((s, i) => (!s.broken && !busySeats.has(floor + ':' + i)) ? i : -1).filter((i) => i >= 0);
@@ -974,6 +978,7 @@ function spawnStudent(studySeconds, student) {
   const group = new THREE.Group();
   const spriteH = (student ? 1.78 : 1.95) * DESK_SCALE;
   const sprite = spritePlane(tex, spriteH);
+  if (opts.golden) sprite.material.color.setHex(0xffd34d);
   sprite.position.y = spriteH / 2;
   group.add(sprite, shadowBlob(0.48 * DESK_SCALE));
   group.position.set(4.6, 0, -3.25);
@@ -983,6 +988,7 @@ function spawnStudent(studySeconds, student) {
   bar.visible = false;
   scene.add(bar);
   students.push({
+    uid: nextStudentUid++, golden: !!opts.golden, handUp: false,
     group, sprite, spriteH, floor, deskIndex, bar, state: 'walk-in', progress: 0,
     studentId: student ? student.id : -1, chairLv,
     studySeconds: (typeof studySeconds === 'function' ? studySeconds(floor) : studySeconds) * Math.pow(0.92, chairLv - 1),
@@ -1017,6 +1023,11 @@ function animateStudent(st, dt) {
   } else if (st.state === 'study') {
     // seated behind desk: lower body hidden by desk, gentle writing bob
     st.sprite.position.y = st.spriteH*0.34 + Math.sin(st.t * 2.4) * 0.025;
+    if (st.handUp) st.sprite.position.y += Math.abs(Math.sin(st.t * 7)) * 0.16;
+    if (st.golden) {
+      const gs = 1 + Math.sin(st.t * 6) * 0.07;
+      st.sprite.scale.set(gs, gs, 1);
+    }
     st.sprite.rotation.z = Math.sin(st.t * 2.4) * 0.02;
     if (st.hop > 0) {
       st.hop = Math.max(0, st.hop - dt * 3);
@@ -1167,6 +1178,36 @@ window.AcmeTycoon = {
   showItem,
   setDeskBroken,
   brokenDeskIndex,
+  listStudents() {
+    return students.map((st) => ({
+      uid: st.uid, floor: st.floor, state: st.state, golden: !!st.golden,
+      handUp: !!st.handUp, studentId: st.studentId,
+      pos: project(st.group.position, 2.55),
+    }));
+  },
+  setHandUp(uid, on) {
+    const st = students.find((x) => x.uid === uid);
+    if (!st) return false;
+    st.handUp = !!on;
+    if (on) st.hop = 1;
+    return true;
+  },
+  boostStudent(uid, amount) {
+    const st = students.find((x) => x.uid === uid);
+    if (!st || st.state !== 'study') return false;
+    st.progress = Math.min(0.99, st.progress + amount);
+    st.hop = 1;
+    return true;
+  },
+  clearGolden(uid) {
+    const st = students.find((x) => x.uid === uid);
+    if (!st) return false;
+    st.golden = false;
+    st.sprite.material.color.setHex(0xffffff);
+    st.sprite.scale.set(1, 1, 1);
+    st.hop = 1;
+    return true;
+  },
   boostAll(amount) {
     let n = 0;
     students.forEach((st) => {
