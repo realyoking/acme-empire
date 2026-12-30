@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>補習社帝國 Acme Empire</title>
 <meta name="description" content="《補習社帝國 Acme Empire》— indie game by ByYKStudio">
 <meta name="theme-color" content="#07142e">
@@ -10,11 +10,20 @@
 <link rel="preload" as="image" href="assets/yk-icon.webp" fetchpriority="high">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
+  html,body{height:100%;overscroll-behavior:none;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%}
+  /* anti double-tap / pinch zoom (v0.14.2): buttons never zoom, game
+     surfaces swallow all touch gestures, scrollable panels keep pan-y */
+  button,[role="button"]{touch-action:manipulation;-webkit-touch-callout:none}
+  #boss,#bossArena,#tycoon,#street,#dialogue{touch-action:none}
+  .ty-market-card,#loadout,.book-sheet,.st-card{
+    touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  input,select,textarea{font-size:max(16px,1em)}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
     background:#07142e;color:#fff;overflow:hidden;
-    user-select:none;-webkit-user-select:none;touch-action:manipulation;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+    touch-action:manipulation;
   }
   /* ---------- shared ---------- */
   .logo{width:min(86vw,620px);height:auto;display:block;filter:drop-shadow(0 18px 34px rgba(0,0,0,.5));
@@ -816,7 +825,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.14.1</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.14.2</span></div>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -1057,12 +1066,22 @@
 
 <div id="toast" role="status"></div>
 
+<script>
+/* v0.14.2: kill double-tap / pinch zoom on iOS Safari (it ignores
+   user-scalable=no). Scrollable panels still scroll via touch-action:pan-y. */
+(function(){
+  ['gesturestart','gesturechange','gestureend'].forEach(function(ev){
+    document.addEventListener(ev,function(e){e.preventDefault();},{passive:false});
+  });
+  document.addEventListener('dblclick',function(e){e.preventDefault();},{passive:false});
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="students.js?v=0.14.1"></script>
-<script type="module" src="tycoon3d.js?v=0.14.1"></script>
-<script type="module" src="boss3d.js?v=0.14.1"></script>
-<script type="module" src="street.js?v=0.14.1"></script>
-<script type="module" src="auth.js?v=0.14.1"></script>
+<script type="module" src="students.js?v=0.14.2"></script>
+<script type="module" src="tycoon3d.js?v=0.14.2"></script>
+<script type="module" src="boss3d.js?v=0.14.2"></script>
+<script type="module" src="street.js?v=0.14.2"></script>
+<script type="module" src="auth.js?v=0.14.2"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
