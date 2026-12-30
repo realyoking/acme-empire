@@ -1,9 +1,10 @@
-// 《補習社帝國》補習街 v0.10.0（賺夠 $500 解鎖） — Roblox-tycoon style server street.
+// 《補習社帝國》補習街 v0.11.0（賺夠 $500 解鎖） — Roblox-tycoon style server street.
 // 16 plots along one street, each player owns a centre, buildings grow
 // upward through 15 levels. Real multiplayer via Cloudflare Durable Object
 // WebSocket (acme-street worker); if the socket cannot connect, clearly
 // labelled simulated rivals fill a few plots so the street still works.
 import * as THREE from 'three';
+import { ROSTER, bustCanvas } from './students.js';
 
 const WS_BASE = 'wss://acme-street.mrchicken14pp-3ef.workers.dev/ws';
 const PLOTS = 16;
@@ -164,6 +165,14 @@ function labelSprite(text, own) {
   });
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   sp.scale.set(2.6, 0.65, 1);
+  return sp;
+}
+function studentSprite(student, scale = 1.55) {
+  const tex = new THREE.CanvasTexture(bustCanvas(student));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(scale * 0.74, scale, 1);
+  sp.center.set(0.5, 0.08);
   return sp;
 }
 function charSprite(src, scale = 1.9) {
@@ -479,7 +488,7 @@ function spawnNpcs() {
   npcs.forEach(n => scene.remove(n.sprite));
   npcs = [];
   for (let i = 0; i < 11; i++) {
-    const sprite = charSprite(AVATAR_SPRITES[i % AVATAR_SPRITES.length], 1.55);
+    const sprite = studentSprite(ROSTER[(i * 9 + 4) % ROSTER.length], 1.55);
     const npc = {
       sprite, state: 'walk', t: Math.random() * 4,
       pos: new THREE.Vector3(-56 + Math.random() * 112, 0, (Math.random() < 0.5 ? -1 : 1) * (4.6 + Math.random() * 1.4)),
