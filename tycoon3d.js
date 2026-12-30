@@ -1,10 +1,10 @@
-// 《補習社帝國》經營課室 v0.13.1 — building = space only; desks/chairs bought,
+// 《補習社帝國》經營課室 v0.14.0 — building = space only; desks/chairs bought,
 // placed by player (custom layout), chair levels, multiple teachers.
 // Real furniture models (Kenney Furniture Kit, CC0) + cartoon student sprites
 // matching the game's poster art. Drag to orbit.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { bustCanvas } from './students.js?v=0.13.1';
+import { bustCanvas } from './students.js?v=0.14.0';
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
@@ -833,9 +833,13 @@ function renderTeachers() {
   teacherFigures = [];
   if (!ready) return;
   const xs = [-4.2, -2.6, -1.0, 0.6, 2.2, 3.8];
-  teacherList.forEach((t, i) => {
-    const fig = teacherFigure(t, xs[i % xs.length]);
-    fig.position.z = -2.85 + Math.floor(i / xs.length) * 1.1;
+  const perFloor = {};
+  teacherList.forEach((t) => {
+    const slot = perFloor[t.floor || 0] || 0;
+    perFloor[t.floor || 0] = slot + 1;
+    const fig = teacherFigure(t, xs[slot % xs.length]);
+    fig.position.z = -2.85 + Math.floor(slot / xs.length) * 1.1;
+    if (t.status === 'rest' || t.status === 'strike') fig.scale.setScalar(0.92);
     teacherFigures.push(fig);
   });
   for (let i = 0; i < Math.min(assistantsCount, 6); i++) {
@@ -974,7 +978,7 @@ function spawnStudent(studySeconds, student) {
   students.push({
     group, sprite, spriteH, floor, deskIndex, bar, state: 'walk-in', progress: 0,
     studentId: student ? student.id : -1, chairLv,
-    studySeconds: studySeconds * Math.pow(0.92, chairLv - 1),
+    studySeconds: (typeof studySeconds === 'function' ? studySeconds(floor) : studySeconds) * Math.pow(0.92, chairLv - 1),
     t: Math.random() * 10, hop: 0,
     to: new THREE.Vector3(
       seat.x + Math.sin((seat.rot || 0) * Math.PI / 180) * 0.62, 0,
