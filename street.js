@@ -1,13 +1,22 @@
-// 《補習社帝國》補習街 v0.11.0（賺夠 $500 解鎖） — Roblox-tycoon style server street.
-// 16 plots along one street, each player owns a centre, buildings grow
-// upward through 15 levels. Real multiplayer via Cloudflare Durable Object
-// WebSocket (acme-street worker); if the socket cannot connect, clearly
+// 《補習社帝國》補習街 v0.19.0（賺夠 $500 解鎖） — Firebase-only multiplayer.
+// 16 plots along one street, each account owns a persistent centre that
+// stays on the street while offline; buildings grow through 15 levels.
+// Login, cloud save, presence, plot claims and the global leaderboard all
+// use the same Firebase Realtime Database app from auth.js:
+//   acmePublic/profiles/<uid>            public profile (offline included)
+//   acmePublic/streets/<street>/plots/<plot> = uid   persistent claim
+// If Firebase is unavailable / signed out / rules not yet published, clearly
 // labelled simulated rivals fill a few plots so the street still works.
 import * as THREE from 'three';
 import { ROSTER, bustCanvas } from './students.js?v=0.15.0';
+import {
+  PLOTS_PER_STREET, FLYER_BOOST_MS, FLYER_COOLDOWN_MS,
+  attractiveness, chooseCentre, cleanStats, sanitizeProfile,
+  rankProfiles, choosePlot, lastSeenText, isPermissionDenied,
+} from './street-core.js?v=0.19.0';
 
-const WS_BASE = 'wss://acme-street.mrchicken14pp-3ef.workers.dev/ws';
-const PLOTS = 16;
+export { attractiveness, chooseCentre, cleanStats, FLYER_BOOST_MS, FLYER_COOLDOWN_MS };
+const PLOTS = PLOTS_PER_STREET;
 const PLOT_X = i => (i - 7.5) * 8.4;                 // 16 in a row, all facing the street/camera
 const PLOT_SIDE = i => -1;
 const PLOT_Z = i => PLOT_SIDE(i) * 10.5;
@@ -27,43 +36,27 @@ const SIM_RIVALS = [
 ];
 const WALKER_NAMES = ['阿明','小晴','阿軒','Mia','子朗','阿傑','樂樂','阿Dee','梵仔','小夜',
   '阿飛','凱琳','子謙','阿朗','阿晴','俊傑','詠詩','浩然','嘉欣','天佑','芷晴','朗軒','思穎','卓賢'];
-export const FLYER_BOOST_MS = 60000, FLYER_COOLDOWN_MS = 90000;
-// Same attractiveness formula as the street server (server is authoritative
-// online; this copy drives the offline simulated street).
-export function attractiveness(stats, spawnX, plotX) {
-  const free = Math.max(0, (stats.seats || 0) - (stats.students || 0));
-  if (free <= 0) return 0;
-  let score = 10 + Math.pow(Math.max(1, stats.level || 1), 1.35) * 4
-    + Math.min(5, Math.max(0, stats.stars == null ? 1 : stats.stars)) * 6
-    + Math.min(20, stats.teachers || 0) * 5
-    + Math.min(30, free) * 0.8
-    - Math.min(300, stats.fee || 25) * 0.05
-    + Math.max(0, 12 - Math.abs((plotX || 0) - (spawnX || 0)) * 0.25);
-  if (stats.boost) score *= 1.8;
-  return Math.max(0.1, score);
-}
-export function chooseCentre(centres, spawnX, rand = Math.random) {
-  const scored = centres.map(c => ({ c, w: attractiveness(c.stats, spawnX, c.plotX) }))
-    .filter(o => o.w > 0);
-  if (!scored.length) return null;
-  let total = 0; for (const o of scored) total += o.w;
-  let roll = rand() * total;
-  for (const o of scored) { roll -= o.w; if (roll <= 0) return o.c; }
-  return scored[scored.length - 1].c;
-}
 
 let renderer, scene, camera, clock, raf = null, built = false, running = false;
+let dnHemi = null, dnSun = null, dnState = null; /* v0.20 day/night */
 let opts = null;              // callbacks + building data from index.html
-let plots = [];               // {group, owner|null, buildingGroup}
-let ownPlot = -1, ownId = null;
+let plots = [];               // {group, owner|null, buildingGroup, ownerSig}
+let ownPlot = -1, ownUid = null, currentStreet = 1;
 let avatar, avatarLabel, avatarPos = new THREE.Vector3(0, 0, 4.5), avatarDir = 1, moving = false;
 let remotes = new Map();      // id -> {sprite,label,target:Vector3,dir,plot}
 let npcs = [];               // walking students （搶學生）
 let walkerTimer = 3, localBoostUntil = 0, lastFlyerAt = 0;
 let joyVec = { x: 0, y: 0 }, keys = {};
 let camPan = { x: 0, z: 0 };
-let ws = null, wsStreet = 1, wsTries = 0, wsOnline = false, simulated = false;
-let lastSend = 0, lastSentPos = { x: 999, z: 999 };
+// Firebase session / listeners (auth.js owns the single Firebase app)
+let fbSession = null, authSubscribed = false, connectGen = 0, connecting = false;
+let profiles = new Map();     // uid -> sanitised public profile (ALL players)
+let profilesLoaded = false, plotClaims = [], plotsListenerStreet = 0;
+let unsubProfiles = null, unsubPlots = null, retryTimer = null;
+let firebaseOnline = false, simulated = false, permissionDenied = false;
+let lastPosPublish = 0, lastPublishedPos = { x: 999, z: 999 };
+let publishTimer = null;
+let lastRankingSig = '', lastStatusText = '';
 let clouds = [], beamMat = null;
 const raycaster = new THREE.Raycaster();
 const texCache = {};
@@ -251,8 +244,9 @@ function buildScene(container) {
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
   clock = new THREE.Clock();
 
-  scene.add(new THREE.HemisphereLight(0xdff4ff, 0x8a9a6a, 1.05));
-  const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
+  dnHemi = new THREE.HemisphereLight(0xdff4ff, 0x8a9a6a, 1.05);
+  scene.add(dnHemi);
+  const sun = new THREE.DirectionalLight(0xfff2d8, 2.0); dnSun = sun;
   sun.position.set(24, 38, 20);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -517,8 +511,8 @@ function shadeNum(c, f) {
 
 // ---------- walking students （搶學生 v0.15.0） ----------
 // Students spawn at either end of the street, walk the pavement and enrol
-// at ONE centre chosen by attractiveness. Online the server decides and
-// broadcasts; offline the same formula runs locally vs simulated rivals.
+// at ONE centre chosen by attractiveness, simulated locally against the
+// persistent centres on this street (offline centres included).
 // Only new walkers are contested — nobody's enrolled students get stolen.
 function centreStats(plotIdx) {
   const owner = plots[plotIdx].owner;
@@ -527,7 +521,8 @@ function centreStats(plotIdx) {
   return {
     level: owner.level, stars: st.stars, teachers: st.teachers,
     seats: st.seats, students: st.students, fee: st.fee,
-    boost: !!st.boost || (plotIdx === ownPlot && Date.now() < localBoostUntil),
+    boost: (owner.boostUntil || 0) > Date.now()
+      || (plotIdx === ownPlot && Date.now() < localBoostUntil),
   };
 }
 function spawnWalkerVisual(msg) {
@@ -547,7 +542,7 @@ function spawnWalkerVisual(msg) {
   sprite.position.copy(npc.pos);
   scene.add(sprite); scene.add(label);
   npcs.push(npc);
-  if (npc.target != null && opts.onWalkerChosen) {
+  if (npc.target != null && npc.target === ownPlot && opts.onWalkerChosen) {
     opts.onWalkerChosen({
       studentName: npc.name, plot: npc.target, ownerId: npc.ownerId,
       ownerName: npc.ownerName, own: npc.target === ownPlot,
@@ -572,13 +567,14 @@ function spawnLocalWalker() {
   });
 }
 function updateNpcs(dt, time) {
-  // offline / simulated street: spawn walkers locally on a timer
-  if (!wsOnline) {
-    walkerTimer -= dt;
-    if (walkerTimer <= 0) {
-      walkerTimer = (Date.now() < localBoostUntil ? 4.5 : 7) + Math.random() * 4;
-      if (plots.some(p => p.owner)) spawnLocalWalker();
-    }
+  // No server simulation: walkers spawn locally and choose among the
+  // persistent centres on this street (offline centres included).
+  // Only a walker entering YOUR centre pays out; other centres are
+  // visual only and never generate feed messages or fake gains.
+  walkerTimer -= dt;
+  if (walkerTimer <= 0) {
+    walkerTimer = (Date.now() < localBoostUntil ? 4.5 : 7) + Math.random() * 4;
+    if (plots.some(p => p.owner)) spawnLocalWalker();
   }
   for (let i = npcs.length - 1; i >= 0; i--) {
     const npc = npcs[i];
@@ -697,54 +693,87 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 
-// ---------- multiplayer ----------
-function ownData() { return opts.getOwn(); }
-function setStatus(text) { if (opts.onStatus) opts.onStatus(text, simulated); }
-function emitRanking() {
-  if (!opts.onRanking) return;
-  const list = plots.map((p, i) => p.owner ? {
-    plot: i, name: p.owner.name, level: p.owner.level, coins: p.owner.coins || 0,
-    own: i === ownPlot, simulated: !!p.owner.simulated,
-    stats: p.owner.stats || null,
-  } : null).filter(Boolean)
-    .sort((a, b) => b.level - a.level || b.coins - a.coins);
-  opts.onRanking(list);
+// ---------- Firebase multiplayer ----------
+function ownData() {
+  return (opts && opts.getOwn) ? opts.getOwn()
+    : { name: '學生', level: 1, coins: 0, earned: 0, stats: null };
 }
-function applyPlayers(players) {
-  const seen = new Set();
-  for (const p of players) {
-    seen.add(p.id);
-    const isOwn = p.id === ownId;
-    const prev = plots[p.plot].owner;
-    plots[p.plot].owner = { id: p.id, name: p.name || '學生', level: p.level || 1,
-      coins: p.coins || 0, stats: p.stats || (prev && prev.stats) || null };
-    if (!prev || prev.id !== p.id || prev.level !== p.level || prev.name !== p.name) renderPlot(p.plot);
-    if (!isOwn) upsertRemote(p);
-  }
-  // clear plots whose owner left
-  plots.forEach((plot, i) => {
-    if (plot.owner && plot.owner.id && !seen.has(plot.owner.id) && i !== ownPlot) {
-      plot.owner = null; renderPlot(i);
-    }
-  });
-  for (const [id, r] of remotes) {
-    if (!seen.has(id)) {
-      scene.remove(r.sprite); if (r.label) scene.remove(r.label);
-      remotes.delete(id);
-    }
-  }
-  emitRanking();
+function setStatus(text) {
+  const sig = text + '|' + simulated;
+  if (sig === lastStatusText) return;
+  lastStatusText = sig;
+  if (opts && opts.onStatus) opts.onStatus(text, simulated);
 }
-function upsertRemote(p) {
-  let r = remotes.get(p.id);
+
+function ownerFromProfile(p, plotIdx) {
+  return {
+    ...p, id: p.uid, plot: plotIdx, street: currentStreet,
+    stats: cleanStats(p.stats), own: p.uid === ownUid, simulated: false,
+  };
+}
+function ownOwnerLocal() {
+  const own = ownData();
+  const p = ownUid ? profiles.get(ownUid) : null;
+  return {
+    uid: ownUid, id: ownUid || 'own',
+    name: own.name || (p && p.name) || '學生',
+    level: own.level || (p && p.level) || 1,
+    coins: own.coins || 0,
+    earned: own.earned != null ? own.earned : ((p && p.earned) || 0),
+    stats: cleanStats(own.stats, p && p.stats),
+    street: currentStreet, plot: ownPlot,
+    online: firebaseOnline || !!(p && p.online),
+    lastSeen: (p && p.lastSeen) || Date.now(),
+    updatedAt: Date.now(),
+    x: avatarPos.x, z: avatarPos.z, dir: avatarDir,
+    boostUntil: Math.max(localBoostUntil, (p && p.boostUntil) || 0),
+    flyerAt: Math.max(lastFlyerAt, (p && p.flyerAt) || 0),
+    own: true, simulated: false,
+  };
+}
+function setPlotOwner(i, owner) {
+  const plot = plots[i];
+  if (!plot) return;
+  const sig = owner
+    ? [owner.id, owner.name, owner.level, i === ownPlot ? 'own' : ''].join('|')
+    : '';
+  plot.owner = owner;
+  if (plot.ownerSig !== sig) {
+    plot.ownerSig = sig;
+    if (built) renderPlot(i);
+  }
+}
+function clearNpcs() {
+  for (const npc of npcs) {
+    if (scene) { scene.remove(npc.sprite); scene.remove(npc.label); }
+  }
+  npcs = [];
+}
+function removeRemote(uid) {
+  const r = remotes.get(uid);
+  if (!r) return;
+  if (scene) { scene.remove(r.sprite); if (r.label) scene.remove(r.label); }
+  remotes.delete(uid);
+}
+function clearRemotes() {
+  for (const uid of [...remotes.keys()]) removeRemote(uid);
+}
+function upsertRemote(p, plotIdx) {
+  let r = remotes.get(p.uid);
+  const x = p.x != null ? p.x : PLOT_X(plotIdx);
+  const z = p.z != null ? p.z : PLOT_SIDE(plotIdx) * 6.2;
   if (!r) {
-    const sprite = charSprite(AVATAR_SPRITES[(p.plot + 1) % AVATAR_SPRITES.length], 2.15);
-    sprite.position.set(p.x || 0, 0, p.z || 4.5);
+    let hash = 0;
+    for (const ch of String(p.uid)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+    const sprite = charSprite(AVATAR_SPRITES[hash % AVATAR_SPRITES.length], 2.15);
+    sprite.position.set(x, 0, z);
     scene.add(sprite);
-    r = { sprite, label: null, target: new THREE.Vector3(p.x || 0, 0, p.z || 4.5), dir: p.dir || 1, name: '' };
-    remotes.set(p.id, r);
+    r = { sprite, label: null, target: new THREE.Vector3(x, 0, z),
+      dir: p.dir || 1, name: '', plot: plotIdx };
+    remotes.set(p.uid, r);
   }
-  r.target.set(p.x || 0, 0, p.z || 4.5);
+  r.plot = plotIdx;
+  r.target.set(x, 0, z);
   r.dir = p.dir || 1;
   if (r.name !== p.name) {
     r.name = p.name;
@@ -753,149 +782,435 @@ function upsertRemote(p) {
     scene.add(r.label);
   }
 }
-function connect(street) {
-  wsStreet = street;
-  setStatus(`連線緊去補習街 ${street} 號…`);
-  let socket;
-  try { socket = new WebSocket(`${WS_BASE}?street=${street}`); }
-  catch { return connectFailed(); }
-  ws = socket;
-  const failTimer = setTimeout(() => {
-    if (ws === socket && !wsOnline) { try { socket.close(); } catch {} connectFailed(); }
-  }, 4500);
-  socket.addEventListener('open', () => {
-    const own = ownData();
-    socket.send(JSON.stringify({
-      type: 'join', name: own.name, level: own.level, coins: own.coins,
-      x: avatarPos.x, z: avatarPos.z, stats: own.stats || null,
-    }));
-  });
-  socket.addEventListener('message', e => {
-    let msg; try { msg = JSON.parse(e.data); } catch { return; }
-    if (msg.type === 'welcome') {
-      clearTimeout(failTimer);
-      wsOnline = true; simulated = false; wsTries = 0;
-      ownId = msg.id; ownPlot = msg.plot;
-      clearSimulated();
-      const own = ownData();
-      plots[ownPlot].owner = { id: ownId, name: own.name, level: own.level,
-        coins: own.coins, stats: own.stats || null };
-      avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
-      renderPlot(ownPlot);
-      applyPlayers(msg.players || []);
-      setStatus(`🟢 補習街 ${wsStreet} 號 · ${(msg.players || []).length} 人在線`);
-      emitRanking();
-    } else if (msg.type === 'full') {
-      clearTimeout(failTimer);
-      wsOnline = false;
-      if (wsStreet < 20) connect(wsStreet + 1);
-      else connectFailed();
-    } else if (msg.type === 'presence') {
-      applyPlayers(msg.players || []);
-      setStatus(`🟢 補習街 ${wsStreet} 號 · ${(msg.players || []).length} 人在線`);
-    } else if (msg.type === 'pos') {
-      if (msg.id !== ownId) {
-        upsertRemote(msg);
-        const plot = plots[msg.plot];
-        if (plot && plot.owner && plot.owner.id === msg.id &&
-            (plot.owner.level !== msg.level || plot.owner.name !== msg.name)) {
-          plot.owner.level = msg.level; plot.owner.name = msg.name;
-          plot.owner.coins = msg.coins;
-          renderPlot(msg.plot); emitRanking();
-        } else if (plot && plot.owner) {
-          plot.owner.coins = msg.coins;
-        }
-        if (plot && plot.owner && msg.stats) plot.owner.stats = msg.stats;
+
+// Rebuild plot owners + remote avatars from claims + profiles.
+// Offline owners keep their building/name/stats; only the avatar sprite
+// is presence-gated. A claim whose profile now points at another
+// street/plot is stale (reassigned) and ignored.
+function reconcileStreet() {
+  if (!built || simulated) return;
+  const seen = new Set();
+  const desiredRemotes = new Map();
+  for (let i = 0; i < PLOTS; i++) {
+    const uid = plotClaims[i] || null;
+    let owner = null;
+    if (uid && !seen.has(uid)) {
+      const p = profiles.get(uid);
+      if (uid === ownUid && i === ownPlot) {
+        owner = ownOwnerLocal();
+      } else if (p && p.street === currentStreet && p.plot === i) {
+        owner = ownerFromProfile(p, i);
+      } else if (p && p.street == null && uid !== ownUid) {
+        // Claim landed before the profile's street/plot update did.
+        owner = ownerFromProfile(p, i);
+      } else if (!p) {
+        owner = {
+          uid, id: uid, name: '校長', level: 1, coins: 0, earned: 0,
+          stats: cleanStats(null), street: currentStreet, plot: i,
+          online: false, lastSeen: 0, updatedAt: 0, x: null, z: null,
+          dir: 1, boostUntil: 0, flyerAt: 0,
+          own: false, simulated: false, pendingProfile: true,
+        };
       }
-    } else if (msg.type === 'walker') {
-      spawnWalkerVisual(msg);
-    } else if (msg.type === 'flyer') {
-      const plot = plots[msg.plot];
-      if (plot && plot.owner && plot.owner.id === msg.id) {
-        plot.owner.stats = Object.assign({}, plot.owner.stats, { boost: true });
-        setTimeout(() => {
-          if (plot.owner && plot.owner.stats) plot.owner.stats.boost = false;
-        }, Math.max(0, (msg.boostUntil || 0) - Date.now()));
-      }
-      if (opts.onFlyer) opts.onFlyer(msg);
-    } else if (msg.type === 'flyerDenied') {
-      if (opts.onFlyerDenied) opts.onFlyerDenied(msg.retryMs || 0);
-    } else if (msg.type === 'leave') {
-      const r = remotes.get(msg.id);
-      if (r) { scene.remove(r.sprite); if (r.label) scene.remove(r.label); remotes.delete(msg.id); }
-      if (plots[msg.plot] && plots[msg.plot].owner && plots[msg.plot].owner.id === msg.id) {
-        plots[msg.plot].owner = null; renderPlot(msg.plot);
-      }
-      emitRanking();
+      if (owner) seen.add(uid);
     }
-  });
-  socket.addEventListener('close', () => {
-    clearTimeout(failTimer);
-    if (ws !== socket) return;
-    const wasOnline = wsOnline;
-    wsOnline = false; ws = null;
-    if (!running) return;
-    if (wasOnline) {
-      setStatus('🔴 斷咗線，重新連線緊…');
-      setTimeout(() => { if (running && !wsOnline) connect(wsStreet); }, 2000);
+    if (!owner && i === ownPlot && ownUid) owner = ownOwnerLocal();
+    setPlotOwner(i, owner);
+    if (owner && !owner.own && owner.online && !owner.pendingProfile) {
+      const p = profiles.get(owner.uid);
+      if (p) desiredRemotes.set(owner.uid, { profile: p, plot: i });
     }
-  });
-  socket.addEventListener('error', () => {});
-}
-function clearSimulated() {
-  plots.forEach((plot, i) => {
-    if (plot.owner && plot.owner.simulated) { plot.owner = null; renderPlot(i); }
-  });
-}
-function connectFailed() {
-  if (!running || wsOnline) return;
-  wsTries++;
-  if (wsTries <= 2) {
-    setStatus('連線唔到，試多次…');
-    setTimeout(() => { if (running && !wsOnline) connect(wsStreet); }, 1800);
-    return;
   }
-  // Offline fallback: simulated rivals, clearly labelled.
-  simulated = true;
-  if (ownPlot < 0) {
-    ownPlot = 2;
-    const own = ownData();
-    plots[ownPlot].owner = { id: 'own', name: own.name, level: own.level,
-      coins: own.coins, stats: own.stats || null };
-    avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
-    renderPlot(ownPlot);
-  }
-  const spots = [1, 4, 6, 9, 12];
-  SIM_RIVALS.forEach((r, k) => {
-    const i = spots[k];
-    if (i === ownPlot || plots[i].owner) return;
-    plots[i].owner = { id: 'sim' + k, name: r.name, level: r.level, coins: r.coins,
-      simulated: true, stats: JSON.parse(JSON.stringify(r.stats)) };
-    renderPlot(i);
-  });
-  setStatus('🟡 離線模式 · 模擬對手（連唔到 server）');
+  for (const uid of [...remotes.keys()])
+    if (!desiredRemotes.has(uid)) removeRemote(uid);
+  for (const { profile, plot } of desiredRemotes.values())
+    upsertRemote(profile, plot);
+  updateStatus();
   emitRanking();
 }
-function sendPos(force) {
-  if (!ws || !wsOnline || ws.readyState !== 1) return;
-  const now = performance.now();
-  const movedFar = Math.hypot(avatarPos.x - lastSentPos.x, avatarPos.z - lastSentPos.z) > 0.04;
-  if (!force && now - lastSend < 110) return;
-  if (!force && !movedFar && now - lastSend < 900) return;
-  lastSend = now;
-  lastSentPos = { x: avatarPos.x, z: avatarPos.z };
-  const own = ownData();
-  ws.send(JSON.stringify({
-    type: 'pos', x: +avatarPos.x.toFixed(2), z: +avatarPos.z.toFixed(2),
-    dir: avatarDir, name: own.name, level: own.level, coins: own.coins,
-    stats: own.stats || null,
-  }));
+function updateStatus() {
+  if (simulated || !firebaseOnline) return;
+  const owners = plots.map(p => p.owner).filter(o => o && !o.simulated);
+  const online = owners.filter(o => o.online).length;
+  setStatus(`🟢 補習街 ${currentStreet} 號 · 在線 ${online} 人 · 共 ${owners.length} 間（離線都喺度）`);
 }
-function sendUpdate() {
-  if (!ws || !wsOnline || ws.readyState !== 1) return;
+function emitRanking() {
+  if (!opts || !opts.onRanking) return;
+  let list, meta;
+  if (profilesLoaded) {
+    list = rankProfiles(profiles, ownUid);
+    if (ownUid && !list.some(r => r.own)) {
+      // Own profile write hasn't landed yet: show own local row too.
+      list = rankProfiles([...profiles.values(), ownOwnerLocal()], ownUid);
+    }
+    meta = { global: true, simulated: false, permissionDenied: false };
+  } else {
+    const now = Date.now();
+    list = plots.map((p, i) => p.owner ? {
+      ...p.owner, plot: i, street: currentStreet,
+      own: i === ownPlot, simulated: !!p.owner.simulated,
+      lastSeenText: lastSeenText(p.owner, now),
+    } : null).filter(Boolean)
+      .sort((a, b) => b.level - a.level || b.coins - a.coins);
+    meta = { global: false, simulated: true, permissionDenied };
+  }
+  // Position sync fires profile updates ~5x/sec; only re-render the
+  // leaderboard when something it actually shows has changed.
+  const sig = ownUid + '|' + meta.global + '|' + meta.permissionDenied + '|'
+    + list.map(r => [r.uid || r.id, r.name, r.level, r.coins, r.earned || 0,
+      r.online ? 1 : 0, r.lastSeenText || '', r.street || '', r.plot,
+      r.simulated ? 1 : 0, r.own ? 1 : 0].join(',')).join(';');
+  if (sig === lastRankingSig) return;
+  lastRankingSig = sig;
+  opts.onRanking(list, meta);
+}
+function applyProfiles(val) {
+  const prev = profiles;
+  const next = new Map();
+  if (val && typeof val === 'object') {
+    for (const [uid, raw] of Object.entries(val)) {
+      const p = sanitizeProfile(uid, raw);
+      if (p) next.set(uid, p);
+    }
+  }
+  profiles = next;
+  profilesLoaded = true;
+  permissionDenied = false;
+  const own = ownUid ? profiles.get(ownUid) : null;
+  if (own) {
+    lastFlyerAt = Math.max(lastFlyerAt, own.flyerAt || 0);
+    localBoostUntil = Math.max(localBoostUntil, own.boostUntil || 0);
+  }
+  // Flyer feed: only a real transition on this street, never initial load.
+  if (prev.size && opts && opts.onFlyer) {
+    const now = Date.now();
+    for (const p of profiles.values()) {
+      if (p.uid === ownUid || p.street !== currentStreet) continue;
+      const before = prev.get(p.uid);
+      if (before && (before.boostUntil || 0) <= now && (p.boostUntil || 0) > now)
+        opts.onFlyer({ id: p.uid, name: p.name, plot: p.plot, boostUntil: p.boostUntil });
+    }
+  }
+  if (simulated) {
+    simulated = false;
+    clearNpcs();
+  }
+  reconcileStreet();
+}
+function normalizeClaims(val) {
+  const claims = new Array(PLOTS).fill(null);
+  if (val && typeof val === 'object') {
+    for (let i = 0; i < PLOTS; i++) {
+      const v = Array.isArray(val) ? val[i] : val[i];
+      claims[i] = (typeof v === 'string' && v) ? v : null;
+    }
+  }
+  return claims;
+}
+function applyPlotClaims(val, street) {
+  if (street !== currentStreet) return;
+  plotClaims = normalizeClaims(val);
+  reconcileStreet();
+}
+function detachListeners() {
+  if (unsubProfiles) { try { unsubProfiles(); } catch (e) {} unsubProfiles = null; }
+  if (unsubPlots) { try { unsubPlots(); } catch (e) {} unsubPlots = null; }
+  plotsListenerStreet = 0;
+}
+function resetAccountState() {
+  connectGen++;
+  connecting = false;
+  detachListeners();
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  if (publishTimer) { clearTimeout(publishTimer); publishTimer = null; }
+  profiles = new Map();
+  profilesLoaded = false;
+  plotClaims = [];
+  firebaseOnline = false;
+  simulated = false;
+  permissionDenied = false;
+  ownUid = null;
+  ownPlot = -1;
+  currentStreet = 1;
+  localBoostUntil = 0;
+  lastFlyerAt = 0;
+  lastPosPublish = 0;
+  lastPublishedPos = { x: 999, z: 999 };
+  avatarPos.set(0, 0, 4.5);
+  avatarDir = 1;
+  lastRankingSig = '';
+  lastStatusText = '';
+  clearRemotes();
+  clearNpcs();
+  if (built) plots.forEach((plot, i) => setPlotOwner(i, null));
+}
+function enterSimulated(reason) {
+  if (!built || firebaseOnline) return;
+  simulated = true;
+  profilesLoaded = false;
+  permissionDenied = reason === 'denied';
+  clearRemotes();
+  clearNpcs();
+  if (ownPlot < 0) ownPlot = 2;
+  const spots = [1, 4, 6, 9, 12];
+  for (let i = 0; i < PLOTS; i++) {
+    if (i === ownPlot) {
+      const owner = ownOwnerLocal();
+      owner.online = false;
+      owner.lastSeen = 0;
+      setPlotOwner(i, owner);
+      continue;
+    }
+    const k = spots.indexOf(i);
+    if (k >= 0) {
+      const r = SIM_RIVALS[k];
+      setPlotOwner(i, {
+        uid: null, id: 'sim' + k, name: r.name, level: r.level,
+        coins: r.coins, earned: 0, stats: JSON.parse(JSON.stringify(r.stats)),
+        street: currentStreet, plot: i, online: false, lastSeen: 0,
+        updatedAt: 0, x: null, z: null, dir: 1, boostUntil: 0, flyerAt: 0,
+        own: false, simulated: true,
+      });
+    } else {
+      setPlotOwner(i, null);
+    }
+  }
+  avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
+  setStatus(reason === 'denied'
+    ? '🟡 Firebase 權限未開通 · 模擬街道（publish rules 後 refresh）'
+    : reason === 'offline'
+      ? '🟡 離線模式 · 模擬街道'
+      : reason === 'signedout'
+        ? '🟡 未登入 · 模擬街道'
+        : '🟡 連唔到 Firebase · 模擬街道');
+  emitRanking();
+  scheduleRetry();
+}
+function scheduleRetry() {
+  if (retryTimer) clearTimeout(retryTimer);
+  if (!fbSession || !fbSession.signedIn) return;
+  // Rules published while the street is open: recover without a refresh.
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (running && simulated && fbSession && fbSession.signedIn)
+      connectFirebase(fbSession);
+  }, 15000);
+}
+let authWaitTries = 0;
+function subscribeAuth() {
+  if (authSubscribed) return;
+  const auth = (typeof window !== 'undefined') ? window.AcmeAuth : null;
+  if (auth && auth.onSessionChange) {
+    authSubscribed = true;
+    auth.onSessionChange(handleSession);
+    return;
+  }
+  if (++authWaitTries <= 40) setTimeout(subscribeAuth, 150);
+  else if (running) enterSimulated('signedout');
+}
+function handleSession(session) {
+  fbSession = session;
+  if (!session || !session.ready) {
+    if (running && !firebaseOnline && !simulated)
+      setStatus('連線緊去 Firebase 補習街…');
+    return;
+  }
+  if (!session.signedIn || !session.db) {
+    if (ownUid || firebaseOnline || profilesLoaded) resetAccountState();
+    if (built && opts)
+      enterSimulated(session.offlineMode ? 'offline' : 'signedout');
+    return;
+  }
+  if (session.uid !== ownUid) {
+    resetAccountState();
+    ownUid = session.uid;
+    if (built && opts) connectFirebase(session);
+  } else if (built && opts && !firebaseOnline && !connecting) {
+    connectFirebase(session);
+  }
+}
+async function claimPlot(session) {
+  const { ref, get, runTransaction } = session.dbFns;
+  const db = session.db, uid = session.uid;
+  let ownProfile = null;
+  const ownSnap = await get(ref(db, 'acmePublic/profiles/' + uid));
+  if (ownSnap.exists()) ownProfile = sanitizeProfile(uid, ownSnap.val());
+  if (ownProfile && ownProfile.street != null && ownProfile.plot != null) {
+    const path = `acmePublic/streets/${ownProfile.street}/plots/${ownProfile.plot}`;
+    const snap = await get(ref(db, path));
+    if (snap.val() === uid)
+      return { street: ownProfile.street, plot: ownProfile.plot,
+        existing: true, profile: ownProfile };
+    if (snap.val() == null) {
+      const res = await runTransaction(ref(db, path),
+        cur => (cur == null || cur === uid) ? uid : undefined);
+      if (res.committed && res.snapshot.val() === uid)
+        return { street: ownProfile.street, plot: ownProfile.plot,
+          existing: true, profile: ownProfile };
+    }
+    // Someone else holds the recorded plot: fall through and reassign.
+  }
+  for (let street = 1; street <= 100; street++) {
+    const plotsPath = `acmePublic/streets/${street}/plots`;
+    let claims = normalizeClaims((await get(ref(db, plotsPath))).val());
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const choice = choosePlot(claims, uid);
+      if (!choice) break; // street full: next street
+      if (choice.already)
+        return { street, plot: choice.plot, existing: true, profile: ownProfile };
+      const res = await runTransaction(
+        ref(db, `${plotsPath}/${choice.plot}`),
+        cur => (cur == null || cur === uid) ? uid : undefined);
+      if (res.committed && res.snapshot.val() === uid)
+        return { street, plot: choice.plot, existing: false, profile: ownProfile };
+      // Lost a race for that plot: re-read and pick the next free one.
+      claims = normalizeClaims((await get(ref(db, plotsPath))).val());
+    }
+  }
+  throw new Error('補習街全部滿晒');
+}
+function attachPlotsListener(session, street, gen) {
+  if (plotsListenerStreet === street && unsubPlots) return;
+  if (unsubPlots) { try { unsubPlots(); } catch (e) {} unsubPlots = null; }
+  plotsListenerStreet = street;
+  const { ref, onValue } = session.dbFns;
+  unsubPlots = onValue(
+    ref(session.db, `acmePublic/streets/${street}/plots`),
+    // uid check (not connect gen): a retry reuses this listener.
+    snap => { if (ownUid === session.uid) applyPlotClaims(snap.val(), street); },
+    err => {
+      if (ownUid !== session.uid) return;
+      unsubPlots = null; plotsListenerStreet = 0;
+      firebaseOnline = false;
+      enterSimulated(isPermissionDenied(err) ? 'denied' : 'offline');
+    });
+}
+async function connectFirebase(session) {
+  if (!session || !session.db || !session.signedIn) return;
+  if (connecting && ownUid === session.uid) return;
+  if (firebaseOnline && ownUid === session.uid) {
+    publishOwnProfile();
+    updateStatus();
+    emitRanking();
+    return;
+  }
+  const gen = ++connectGen;
+  connecting = true;
+  ownUid = session.uid;
+  fbSession = session;
+  if (!simulated) setStatus('連線緊去 Firebase 補習街…');
+  try {
+    if (!unsubProfiles) {
+      const { ref, onValue } = session.dbFns;
+      unsubProfiles = onValue(
+        ref(session.db, 'acmePublic/profiles'),
+        // uid check (not connect gen): a retry reuses this listener.
+        snap => { if (ownUid === session.uid) applyProfiles(snap.val()); },
+        err => {
+          if (ownUid !== session.uid) return;
+          unsubProfiles = null;
+          connecting = false;
+          firebaseOnline = false;
+          enterSimulated(isPermissionDenied(err) ? 'denied' : 'offline');
+        });
+    }
+    const prevPlot = ownPlot;
+    const claim = await claimPlot(session);
+    if (gen !== connectGen) return;
+    currentStreet = claim.street;
+    ownPlot = claim.plot;
+    if (claim.profile) {
+      lastFlyerAt = Math.max(lastFlyerAt, claim.profile.flyerAt || 0);
+      localBoostUntil = Math.max(localBoostUntil, claim.profile.boostUntil || 0);
+    }
+    attachPlotsListener(session, currentStreet, gen);
+    firebaseOnline = true;
+    connecting = false;
+    permissionDenied = false;
+    if (claim.existing && claim.profile
+        && claim.profile.x != null && claim.profile.z != null
+        && prevPlot < 0) {
+      avatarPos.set(claim.profile.x, 0, claim.profile.z);
+      avatarDir = claim.profile.dir || 1;
+    } else if (prevPlot !== ownPlot) {
+      avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
+    }
+    if (window.AcmeAuth && window.AcmeAuth.ensurePresence) {
+      try { await window.AcmeAuth.ensurePresence(); } catch (e) {}
+    }
+    if (gen !== connectGen) return;
+    await publishOwnProfile();
+    if (gen !== connectGen) return;
+    reconcileStreet();
+  } catch (e) {
+    if (gen !== connectGen) return;
+    connecting = false;
+    firebaseOnline = false;
+    enterSimulated(isPermissionDenied(e) ? 'denied' : 'offline');
+  }
+}
+async function publishOwnProfile() {
+  if (!fbSession || !fbSession.db || !ownUid || fbSession.uid !== ownUid)
+    return false;
   const own = ownData();
-  ws.send(JSON.stringify({ type: 'update', name: own.name, level: own.level,
-    coins: own.coins, stats: own.stats || null }));
+  const p = profiles.get(ownUid);
+  const patch = {
+    name: own.name || '學生',
+    level: own.level || 1,
+    coins: own.coins || 0,
+    earned: own.earned != null ? own.earned : ((p && p.earned) || 0),
+    stats: cleanStats(own.stats, p && p.stats),
+    online: true,
+    lastSeen: Date.now(),
+    updatedAt: Date.now(),
+    x: Math.round(avatarPos.x * 100) / 100,
+    z: Math.round(avatarPos.z * 100) / 100,
+    dir: avatarDir,
+    boostUntil: Math.max(localBoostUntil, (p && p.boostUntil) || 0),
+    flyerAt: Math.max(lastFlyerAt, (p && p.flyerAt) || 0),
+  };
+  // Only publish a plot once it is really claimed, never the tentative
+  // simulated plot.
+  if (firebaseOnline && ownPlot >= 0) {
+    patch.street = currentStreet;
+    patch.plot = ownPlot;
+  }
+  try {
+    const { ref, update } = fbSession.dbFns;
+    await update(ref(fbSession.db, 'acmePublic/profiles/' + ownUid), patch);
+    return true;
+  } catch (e) {
+    if (isPermissionDenied(e)) permissionDenied = true;
+    return false;
+  }
+}
+function schedulePublishOwn() {
+  if (publishTimer) clearTimeout(publishTimer);
+  publishTimer = setTimeout(() => {
+    publishTimer = null;
+    publishOwnProfile();
+  }, 700);
+}
+function publishPosition(force) {
+  if (!firebaseOnline || !fbSession || !fbSession.db || !ownUid) return;
+  const now = performance.now();
+  const movedFar = Math.hypot(
+    avatarPos.x - lastPublishedPos.x, avatarPos.z - lastPublishedPos.z) > 0.04;
+  if (!force && now - lastPosPublish < 200) return;
+  if (!force && !movedFar && now - lastPosPublish < 5000) return;
+  lastPosPublish = now;
+  lastPublishedPos = { x: avatarPos.x, z: avatarPos.z };
+  try {
+    const { ref, update } = fbSession.dbFns;
+    update(ref(fbSession.db, 'acmePublic/profiles/' + ownUid), {
+      x: Math.round(avatarPos.x * 100) / 100,
+      z: Math.round(avatarPos.z * 100) / 100,
+      dir: avatarDir,
+      online: true,
+      lastSeen: Date.now(),
+      updatedAt: Date.now(),
+    }).catch(() => {});
+  } catch (e) {}
 }
 
 // ---------- main loop ----------
@@ -924,7 +1239,7 @@ function animate() {
     moving ? Math.abs(Math.sin(time * 9)) * 0.16 : Math.sin(time * 2.2) * 0.04, avatarPos.z);
   avatar.scale.x = 2.35 * avatarDir;
   if (avatarLabel) avatarLabel.position.set(avatarPos.x, 2.95, avatarPos.z);
-  sendPos(false);
+  publishPosition(false);
 
   // remote avatars smooth toward targets
   for (const r of remotes.values()) {
@@ -971,34 +1286,52 @@ function animate() {
 }
 
 // ---------- public API ----------
+function setDayNight(t) {
+  dnState = t;
+  if (!scene || !t) return;
+  const sky = new THREE.Color(t.sky[0]/255, t.sky[1]/255, t.sky[2]/255);
+  scene.background = sky;
+  if (scene.fog) scene.fog.color.copy(sky);
+  if (dnHemi) dnHemi.intensity = t.hemi;
+  if (dnSun) { dnSun.intensity = t.sun;
+    dnSun.color.setRGB(t.sunColor[0]/255, t.sunColor[1]/255, t.sunColor[2]/255); }
+}
 window.AcmeStreet = {
+  setDayNight,
   start(container, options) {
     opts = options;
     if (!built) buildScene(container);
+    if (dnState) setDayNight(dnState);
     running = true;
     resize();
     const own = ownData();
     if (avatarLabel) scene.remove(avatarLabel);
     avatarLabel = labelSprite(own.name, true);
     scene.add(avatarLabel);
-    // show own building immediately on a tentative plot while connecting;
-    // the server welcome may move it to the assigned plot.
+    // Show own building immediately on a tentative plot while Firebase
+    // loads; the persistent claim may move it to the assigned plot.
     if (ownPlot < 0) {
       ownPlot = 2;
-      plots[ownPlot].owner = { id: 'own', name: own.name, level: own.level,
-        coins: own.coins, stats: own.stats || null };
       avatarPos.set(PLOT_X(ownPlot), 0, PLOT_SIDE(ownPlot) * 6.2);
-      renderPlot(ownPlot);
-    } else {
-      plots[ownPlot].owner = { id: ownId || 'own', name: own.name, level: own.level,
-        coins: own.coins, stats: own.stats || null };
-      renderPlot(ownPlot);
+    }
+    if (!firebaseOnline && !profilesLoaded) {
+      const owner = ownOwnerLocal();
+      owner.online = false;
+      setPlotOwner(ownPlot, owner);
+    } else if (firebaseOnline) {
+      reconcileStreet();
     }
     camera.position.set(avatarPos.x, 30, avatarPos.z + 27);
     clock.getDelta();
     animate();
-    if (!wsOnline && !ws) { wsTries = 0; connect(1); }
-    else if (wsOnline) { sendUpdate(); emitRanking(); }
+    subscribeAuth();
+    const auth = window.AcmeAuth;
+    if (auth && auth.getSession) handleSession(auth.getSession());
+    if (firebaseOnline) {
+      if (auth && auth.ensurePresence) auth.ensurePresence();
+      publishOwnProfile();
+      updateStatus();
+    }
     emitRanking();
   },
   stop() {
@@ -1006,40 +1339,60 @@ window.AcmeStreet = {
     if (raf) cancelAnimationFrame(raf);
     raf = null;
     joyVec.x = 0; joyVec.y = 0;
-    // keep the socket open in the background so your centre stays on the
-    // street while you manage the classroom; position heartbeat pauses.
+    // Keep listeners + presence: your centre (and avatar) stay on the
+    // street while you manage the classroom. Position heartbeat pauses;
+    // disconnect/logout flips presence offline via auth.js.
+    publishPosition(true);
   },
   refreshOwn() {
-    if (!built || ownPlot < 0) return;
+    if (!built) return;
     const own = ownData();
-    plots[ownPlot].owner = { id: ownId || 'own', name: own.name, level: own.level,
-      coins: own.coins, stats: own.stats || null };
-    renderPlot(ownPlot);
     if (avatarLabel) scene.remove(avatarLabel);
     avatarLabel = labelSprite(own.name, true);
     scene.add(avatarLabel);
-    sendUpdate();
+    if (ownPlot >= 0 && simulated) {
+      const owner = ownOwnerLocal();
+      owner.online = false;
+      owner.lastSeen = 0;
+      setPlotOwner(ownPlot, owner);
+    } else if (firebaseOnline) {
+      reconcileStreet();
+    }
+    schedulePublishOwn();
+    if (fbSession && fbSession.signedIn && fbSession.db
+        && !firebaseOnline && !connecting)
+      connectFirebase(fbSession);
     emitRanking();
   },
   plotInfo(i) {
     const p = plots[i];
+    const owner = p && p.owner ? { ...p.owner } : null;
     return {
-      plot: i, owner: p && p.owner ? { ...p.owner } : null,
-      own: i === ownPlot, simulated: !!(p && p.owner && p.owner.simulated),
+      plot: i,
+      street: currentStreet,
+      owner,
+      own: i === ownPlot,
+      simulated: !!(owner && owner.simulated),
+      online: !!(owner && owner.online),
+      lastSeen: owner ? (owner.lastSeen || 0) : 0,
+      lastSeenText: owner ? lastSeenText(owner) : '',
     };
   },
   ownPlotIndex() { return ownPlot; },
-  isOnline() { return wsOnline; },
+  streetNumber() { return currentStreet; },
+  isOnline() { return firebaseOnline; },
   isSimulated() { return simulated; },
+  isPermissionDenied() { return permissionDenied; },
   // 派傳單: returns {ok} or {ok:false, retryMs}; caller pays the coins.
+  // Boost + cooldown are written to the public profile so other players
+  // see the boost and the cooldown survives reloads / devices.
   flyer() {
     const now = Date.now();
     if (now - lastFlyerAt < FLYER_COOLDOWN_MS)
       return { ok: false, retryMs: FLYER_COOLDOWN_MS - (now - lastFlyerAt) };
     lastFlyerAt = now;
     localBoostUntil = now + FLYER_BOOST_MS;
-    if (wsOnline && ws && ws.readyState === 1)
-      ws.send(JSON.stringify({ type: 'flyer' }));
+    if (firebaseOnline) publishOwnProfile();
     return { ok: true, boostUntil: localBoostUntil };
   },
   boostLeftMs() { return Math.max(0, localBoostUntil - Date.now()); },
