@@ -4,7 +4,7 @@
 // WebSocket (acme-street worker); if the socket cannot connect, clearly
 // labelled simulated rivals fill a few plots so the street still works.
 import * as THREE from 'three';
-import { ROSTER, bustCanvas } from './students.js?v=0.13.1';
+import { ROSTER, bustCanvas } from './students.js?v=0.14.0';
 
 const WS_BASE = 'wss://acme-street.mrchicken14pp-3ef.workers.dev/ws';
 const PLOTS = 16;
