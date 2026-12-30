@@ -1,4 +1,4 @@
-// 《補習社帝國》老師 Boss 戰 v0.14.0 — FPS arena vs 4 teachers (parametrised)
+// 《補習社帝國》老師 Boss 戰 v0.14.2 — FPS arena vs 4 teachers (parametrised)
 // Left joystick / WASD to move, drag to aim, fire button / click to shoot pencils.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -11,10 +11,11 @@ let player = { pos: new THREE.Vector3(0, 1.65, 8.5), yaw: 0, pitch: 0, hp: 100 }
 let boss = { hp: 300, maxHp: 300, throwTimer: 2.2, strafeTimer: 0, rage: false };
 let projectiles = [], tracers = [];
 let keys = {}, joy = { x: 0, y: 0, active: false };
-let ammo = 12, reloading = false, firing = false, lastShot = 0;
+let ammo = 12, reloading = false, firing = false, lastShot = -1e9;
+let fightId = 0, reloadTimer = null, firePointer = null, controlsBound = false;
 let weapon = { id: 'pencil', dmg: 14, headshot: 26, rate: 0.16, spread: 0.014, pellets: 1, mag: 12, reloadTime: 1100, color: 0xffc400 };
 let melee = { id: 'ruler', dmg: 34, range: 3.4, cooldown: 0.55 };
-let lastMelee = -9, vy = 0, grounded = true, meleeAnim = 0;
+let lastMelee = -1e9, vy = 0, grounded = true, meleeAnim = 0;
 let callbacks = { onWin: () => {}, onLose: () => {}, onHud: () => {} };
 let bossCfg = { hp: 300, throwDmg: 10, rageDmg: 13, moveSpeed: 3.1, rageSpeed: 4.6,
   throwMs: 2100, rageThrowMs: 1300, spriteUrl: 'assets/char-billy.webp',
@@ -225,9 +226,11 @@ function resize() {
 
 let lookPointer = null, lastLX = 0, lastLY = 0;
 function bindControls() {
+  if (controlsBound) return;
+  controlsBound = true;
   const el = renderer.domElement;
   el.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse') { firing = true; }
+    if (e.pointerType === 'mouse') { firing = true; firePointer = e.pointerId; }
     else if (lookPointer === null) { lookPointer = e.pointerId; lastLX = e.clientX; lastLY = e.clientY; }
   });
   window.addEventListener('pointermove', (e) => {
@@ -238,7 +241,7 @@ function bindControls() {
   });
   const endPointer = (e) => {
     if (e.pointerId === lookPointer) lookPointer = null;
-    if (e.pointerType === 'mouse') firing = false;
+    if (e.pointerId === firePointer) { firing = false; firePointer = null; }
   };
   window.addEventListener('pointerup', endPointer);
   window.addEventListener('pointercancel', endPointer);
@@ -284,9 +287,16 @@ function bindControls() {
   }
   const fireBtn = document.getElementById('fireBtn');
   if (fireBtn) {
-    fireBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); firing = true; });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
-      fireBtn.addEventListener(ev, () => { firing = false; }));
+    fireBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      firing = true; firePointer = e.pointerId;
+      try { fireBtn.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) =>
+      fireBtn.addEventListener(ev, (e) => {
+        if (e.pointerId === firePointer) { firing = false; firePointer = null; }
+      }));
+    fireBtn.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   const meleeBtn = document.getElementById('meleeBtn');
   if (meleeBtn) meleeBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); meleeAttack(clock.elapsedTime); });
@@ -297,18 +307,20 @@ function bindControls() {
 }
 
 function reload() {
-  if (reloading || ammo === weapon.mag) return;
+  if (ended || reloading || ammo === weapon.mag) return;
   reloading = true;
+  const id = fightId;
   callbacks.onHud({ ammo, reloading: true });
-  setTimeout(() => {
-    ammo = weapon.mag; reloading = false;
+  reloadTimer = setTimeout(() => {
+    if (id !== fightId) return; // stale timer from a previous fight
+    ammo = weapon.mag; reloading = false; reloadTimer = null;
     callbacks.onHud({ ammo, reloading: false });
   }, weapon.reloadTime);
 }
 
 const raycaster = new THREE.Raycaster();
 function shoot(now) {
-  if (reloading || now - lastShot < weapon.rate) return;
+  if (ended || reloading || now - lastShot < weapon.rate) return;
   if (ammo <= 0) { reload(); return; }
   lastShot = now;
   ammo--;
@@ -400,8 +412,11 @@ let ended = false;
 function endBattle(won) {
   if (ended) return;
   ended = true;
-  firing = false;
+  firing = false; firePointer = null; lookPointer = null;
+  joy.x = 0; joy.y = 0; joy.active = false; keys = {};
+  const id = fightId;
   setTimeout(() => {
+    if (id !== fightId) return; // a new fight already started
     stopLoop();
     if (won) callbacks.onWin(); else callbacks.onLose();
   }, won ? 900 : 600);
@@ -480,7 +495,8 @@ function loop() {
     if (boss.throwTimer <= 0) {
       boss.throwTimer = (boss.rage ? bossCfg.rageThrowMs : bossCfg.throwMs) / 1000 * (0.85 + Math.random() * 0.4);
       throwPaper();
-      if (boss.rage && Math.random() < 0.45) setTimeout(throwPaper, 220);
+      if (boss.rage && Math.random() < 0.45) { const id = fightId;
+        setTimeout(() => { if (id === fightId && !ended) throwPaper(); }, 220); }
       callbacks.onHud({ bossThrow: true });
     }
   }
@@ -517,6 +533,37 @@ function loop() {
   renderer.render(scene, camera);
 }
 
+// Full per-fight reset. Root cause of "shoot dead on retry": start() called
+// clock.start() (elapsedTime back to 0) but lastShot kept the previous
+// fight's timestamp, so now-lastShot stayed < weapon.rate for as long as
+// the previous fight had lasted. Every timer/flag must reset here.
+function resetFight() {
+  fightId++;
+  if (reloadTimer) { clearTimeout(reloadTimer); reloadTimer = null; }
+  ended = false;
+  player = { pos: new THREE.Vector3(0, 1.65, 8.5), yaw: 0, pitch: 0, hp: 100 };
+  boss = { hp: bossCfg.hp, maxHp: bossCfg.hp, throwTimer: 2.4, strafeTimer: 0, rage: false };
+  billyPos.set(0, 0, -9);
+  billyTarget.set(0, 0, -9);
+  if (billy) { billy.rotation.set(0, 0, 0); billy.position.copy(billyPos); }
+  if (billySprite) billySprite.material.color.set(0xffffff);
+  projectiles.forEach((p) => scene.remove(p.mesh));
+  projectiles = [];
+  tracers.forEach((tr) => scene.remove(tr.line));
+  tracers = [];
+  ammo = weapon.mag; reloading = false; firing = false; firePointer = null;
+  lastShot = -1e9; lastMelee = -1e9;
+  vy = 0; grounded = true; meleeAnim = 0;
+  joy.x = 0; joy.y = 0; joy.active = false; keys = {}; lookPointer = null;
+  const knob = document.getElementById('joyKnob');
+  if (knob) knob.style.transform = 'translate(-50%, -50%)';
+  if (gunGroup) {
+    gunGroup.rotation.set(0, 0, 0);
+    gunGroup.position.set(0.34, -0.32, -0.75);
+  }
+  if (muzzleFlash) muzzleFlash.material.opacity = 0;
+}
+
 window.AcmeBoss = {
   async start(opts) {
     callbacks = Object.assign(callbacks, opts || {});
@@ -531,19 +578,19 @@ window.AcmeBoss = {
     await setBossSprite(bossCfg.spriteUrl);
     if (gunGroup) gunGroup.children[0].material = mat(weapon.color, 0.5);
     resize();
-    // reset fight
-    ended = false;
-    player = { pos: new THREE.Vector3(0, 1.65, 8.5), yaw: 0, pitch: 0, hp: 100 };
-    boss = { hp: bossCfg.hp, maxHp: bossCfg.hp, throwTimer: 2.4, strafeTimer: 0, rage: false };
-    billyPos.set(0, 0, -9);
-    billyTarget.set(0, 0, -9);
-    if (billy) { billy.rotation.set(0, 0, 0); billy.position.copy(billyPos); }
-    projectiles.forEach((p) => scene.remove(p.mesh));
-    projectiles = [];
-    ammo = weapon.mag; reloading = false; firing = false;
+    resetFight();
     callbacks.onHud({ bossHp: boss.hp, bossMax: boss.maxHp, playerHp: 100, ammo, reloading: false });
-    if (!raf) { clock.start(); loop(); }
+    clock.start(); // elapsedTime -> 0; lastShot already reset in resetFight()
+    if (!raf) loop();
     return ready;
   },
   stop: stopLoop,
+  // regression-test hook (lose -> restart -> shoot must fire)
+  _test: {
+    shoot: (t) => shoot(t),
+    endBattle: (won) => endBattle(won),
+    setElapsed: (t) => { if (clock) clock.elapsedTime = t; },
+    state: () => ({ ammo, firing, ended, lastShot, reloading,
+      playerHp: player.hp, bossHp: boss.hp }),
+  },
 };
