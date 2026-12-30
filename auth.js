@@ -96,7 +96,7 @@ function updateAccountUI() {
   const row = el('accountRow'), name = el('accountName'), btn = el('logoutBtn');
   if (row) row.style.display = state.user ? '' : 'none';
   if (name) name.textContent = state.username || '';
-  if (btn) btn.style.display = state.user ? '' : 'none';
+  if (btn) btn.style.display = state.user ? 'block' : 'none';
 }
 
 /* 雲端存檔 */
