@@ -18,7 +18,7 @@ let melee = { id: 'ruler', dmg: 34, range: 3.4, cooldown: 0.55 };
 let lastMelee = -1e9, vy = 0, grounded = true, meleeAnim = 0;
 let callbacks = { onWin: () => {}, onLose: () => {}, onHud: () => {} };
 let bossCfg = { hp: 300, throwDmg: 10, rageDmg: 13, moveSpeed: 3.1, rageSpeed: 4.6,
-  throwMs: 2100, rageThrowMs: 1300, spriteUrl: 'assets/char-billy.webp',
+  throwMs: 2100, rageThrowMs: 1300, spriteUrl: 'assets/char-billy.webp?v=0.16.1',
   boardTitle: 'BILLY AU', boardSub: '如是者 · 掙扎 · 罰抄三次',
   boardFoot: 'SSS · SAS · ASA · 先除後乘' };
 let boardFaceMesh = null;
@@ -167,7 +167,7 @@ function buildArena() {
 
 async function buildBilly() {
   const texLoader = new THREE.TextureLoader();
-  const tex = await texLoader.loadAsync('assets/char-billy.webp').catch(() => null);
+  const tex = await texLoader.loadAsync('assets/char-billy.webp?v=0.16.1').catch(() => null);
   billy = new THREE.Group();
   if (tex) {
     tex.colorSpace = THREE.SRGBColorSpace;
