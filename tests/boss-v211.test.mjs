@@ -1,11 +1,11 @@
-// v0.21.7: boss HP at 3/4, signature ults, double jump
+// v0.21.8: boss HP at 3/4, signature ults, double jump
 import fs from 'node:fs';
 import assert from 'node:assert';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const boss = fs.readFileSync(new URL('../boss3d.js', import.meta.url), 'utf8');
 
-assert.ok(html.includes('v0.21.7'), 'version bumped');
+assert.ok(html.includes('v0.21.8'), 'version bumped');
 for (const hp of [900, 1350, 1875, 2550])
   assert.ok(html.includes('hp:' + hp + ',throwDmg:'), 'boss HP ' + hp);
 for (const [kind, name] of [
