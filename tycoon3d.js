@@ -12,6 +12,7 @@ const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
 let running = false, watchdog = null, lastFrameAt = 0; // rAF-stall watchdog
 let paintedOk = false, paintedAt = 0, lastVerifyAt = 0; // v0.21.9 real-paint proof
+let paintFailStreak = 0, paintSample = null; // v0.21.12 latch + diagnostics
 let dnHemi = null, dnSun = null, dnFill = null, dnState = null; /* v0.20 day/night */
 let desks = [], students = [], items = {}, fanBlades = null;
 let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null, billyTexGlobal=null;
@@ -735,17 +736,17 @@ function init() {
 }
 async function initOnce() {
   if (renderer) return;
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); // v0.21.12 opaque canvas above the 2D underlay
   applyRenderer(renderer, 1.16, true); // ACES kept (was already on here)
   container.appendChild(renderer.domElement);
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;touch-action:none;opacity:0'; // v0.21.11 hidden until real room paint verified
+  renderer.domElement.style.cssText = 'position:absolute;inset:0;z-index:2;width:100%;height:100%;display:block;touch-action:none;opacity:0'; // v0.21.12 above underlay, hidden until real room paint verified
   renderer.domElement.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault(); paintedOk = false;
+    e.preventDefault(); paintedOk = false; paintFailStreak = 0; syncCanvasVisibility();
     window.dispatchEvent(new CustomEvent('acme-tycoon-contextlost'));
   });
 
   scene = new THREE.Scene();
-  scene.background = null; renderer.setClearColor(0x000000, 0); // v0.21.11 transparent: blank canvas can never paint opaque blue over the 2D classroom
+  scene.background = new THREE.Color(0x8fc3e8); renderer.setClearColor(0x8fc3e8, 1); // v0.21.12 opaque sky; canvas stays opacity:0 until the room itself is pixel-proven, so a blank canvas still cannot cover the 2D underlay
   scene.fog = new THREE.Fog(0x8fc3e8, GFX_ON ? 34 : 30, GFX_ON ? 58 : 52); // subtle: room stays clear
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   clock = new THREE.Clock();
@@ -1212,10 +1213,9 @@ function animateStudent(st, dt) {
    compositor clears it): a blank/transparent/solid-sky canvas has ~1
    colour bucket; the real room has many. */
 function syncCanvasVisibility() {
-  // v0.21.11: scene.background is opaque blue, so an unverified canvas
-  // covers the 2D underlay with blank blue (v0.21.11 retest). Canvas only
-  // becomes visible once verifyPainted proves the real room painted;
-  // until then / if proof lapses, the 2D classroom underlay shows.
+  // v0.21.12: opaque canvas sits ABOVE the 2D underlay (z2 vs z1) but
+  // stays opacity:0 until verifyPainted proves the real room painted;
+  // until then / if proof genuinely lapses, the 2D classroom shows.
   if (renderer && renderer.domElement)
     renderer.domElement.style.opacity = paintedOk ? '1' : '0';
 }
@@ -1223,24 +1223,51 @@ function verifyPainted() {
   lastVerifyAt = performance.now();
   try {
     const src = renderer && renderer.domElement;
-    if (!src || !src.width || !src.height) { paintedOk = false; syncCanvasVisibility(); return false; }
-    const c = document.createElement('canvas'); c.width = 48; c.height = 27;
+    if (!src || !src.width || !src.height) throw new Error('no canvas');
+    // v0.21.12 root-cause fix: sample at the canvas's real aspect and
+    // judge by colour diversity + non-dominant coverage, NOT by an
+    // absolute opaque-pixel count. The old test (opaque > 1000 of a
+    // squashed 48x27 = 77% opaque) could never pass on a portrait
+    // phone: the transparent canvas's isometric room only fills the
+    // middle band, so paintedOk stayed false forever, the canvas
+    // stayed opacity:0 and the flat 2D classroom covered the real
+    // 2.5D room on a working Android device (handteacher6 report).
+    const W = 64, H = Math.max(16, Math.min(128, Math.round(64 * src.height / src.width)));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d', { willReadFrequently: true });
-    if (!g) { paintedOk = false; syncCanvasVisibility(); return false; }
-    g.drawImage(src, 0, 0, 48, 27);
-    const d = g.getImageData(0, 0, 48, 27).data;
-    let opaque = 0; const buckets = new Set();
+    if (!g) throw new Error('no 2d ctx');
+    g.drawImage(src, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data;
+    let opaque = 0, dominant = 0; const buckets = new Map();
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] > 200) {
         opaque++;
-        buckets.add(((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5));
+        const k = ((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5);
+        const n = (buckets.get(k) || 0) + 1; buckets.set(k, n);
+        if (n > dominant) dominant = n;
       }
     }
-    paintedOk = opaque > 1000 && buckets.size >= 12;
-    if (paintedOk) paintedAt = performance.now();
+    const total = W * H;
+    // Real room: many colours and the sky is not ~everything.
+    // Blank transparent: opaque ~0. Solid sky only: 1 bucket, dominant ~100%.
+    const pass = opaque / total > 0.5 && buckets.size >= 12 && dominant / total < 0.92;
+    paintSample = { w: W, h: H, opaqueFrac: +(opaque / total).toFixed(3),
+      buckets: buckets.size, dominantFrac: +(dominant / total).toFixed(3), pass };
+    if (pass) {
+      paintedOk = true; paintFailStreak = 0; paintedAt = performance.now();
+    } else if (paintedOk && ++paintFailStreak < 3) {
+      // Latch: one bad re-check (resize, tab switch, momentary stall)
+      // must not drop a working 3D classroom back to flat 2D.
+      paintedAt = performance.now();
+    } else {
+      paintedOk = false;
+    }
     syncCanvasVisibility();
     return paintedOk;
-  } catch (e) { paintedOk = false; syncCanvasVisibility(); return false; }
+  } catch (e) {
+    if (!(paintedOk && ++paintFailStreak < 3)) paintedOk = false;
+    syncCanvasVisibility(); return paintedOk;
+  }
 }
 function frameStep() {
   lastFrameAt = performance.now();
@@ -1294,7 +1321,7 @@ function setDayNight(t) {
   dnState = t;
   if (!scene || !t) return;
   const sky = new THREE.Color(t.sky[0]/255, t.sky[1]/255, t.sky[2]/255);
-  scene.background = null; // v0.21.11 keep canvas transparent (sky = CSS gradient/underlay)
+  scene.background = sky; renderer.setClearColor(sky, 1); // v0.21.12 opaque day/night sky
   if (scene.fog) scene.fog.color.copy(sky);
   if (dnHemi) dnHemi.intensity = t.hemi;
   if (dnSun) { dnSun.intensity = t.sun;
@@ -1322,7 +1349,7 @@ window.AcmeTycoon = {
     return ready;
   },
   stop() {
-    running = false; paintedOk = false; syncCanvasVisibility();
+    running = false; paintedOk = false; paintFailStreak = 0; syncCanvasVisibility();
     if (raf) cancelAnimationFrame(raf);
     raf = null;
     if (watchdog) { clearInterval(watchdog); watchdog = null; }
@@ -1330,7 +1357,7 @@ window.AcmeTycoon = {
   diagnostics() {
     return { ready, running, desks: desks.length, students: students.length,
       canvas: renderer ? [renderer.domElement.width, renderer.domElement.height] : null,
-      paintedOk, paintedAgoMs: paintedAt ? Math.round(performance.now() - paintedAt) : null,
+      paintedOk, paintSample, paintedAgoMs: paintedAt ? Math.round(performance.now() - paintedAt) : null,
       lastFrameAgoMs: lastFrameAt ? Math.round(performance.now() - lastFrameAt) : null };
   },
   setDeskCount,

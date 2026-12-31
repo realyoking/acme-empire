@@ -265,20 +265,22 @@
   .ty-goal-bar{height:12px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
   #tyGoalFill{height:100%;width:0%;border-radius:999px;
     background:linear-gradient(90deg,#ffc400,#ff9500);transition:width .5s ease}
-  #tyFloor{position:absolute;inset:0;z-index:1}
+  #tyFloor{position:absolute;inset:0;z-index:2} /* v0.21.12 canvas above 2D underlay */
   /* v0.21.9: 2D fallback classroom if 3D module/WebGL never comes up —
      never leave a blank blue gradient */
-  .ty-fallback{position:absolute;inset:0;z-index:2;overflow:hidden;background:#8fc3e8;pointer-events:none}
+  .ty-fallback{position:absolute;inset:0;z-index:1;overflow:hidden;background:#8fc3e8;pointer-events:none} /* v0.21.12 underlay BELOW canvas; only seen when canvas unproven/failed */
   .ty-fallback.gone{display:none}
   .ty-fallback>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .ty-fallback .chip{position:absolute;top:118px;left:50%;transform:translateX(-50%);z-index:2;
     background:rgba(6,16,38,.88);color:#ffe9a8;font-weight:900;font-size:13px;
     padding:7px 14px;border-radius:999px;border:2px solid rgba(255,196,0,.55);white-space:nowrap}
-  .ty-fallback .seats{position:absolute;left:4%;right:4%;bottom:96px;z-index:1;
-    display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px;align-items:end}
+  .ty-fallback .seats{position:absolute;left:4%;right:4%;bottom:110px;z-index:1;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,104px));gap:8px;align-items:end;justify-content:center}
   .ty-fallback .seat{position:relative;text-align:center}
-  .ty-fallback .seat img.desk{width:100%;display:block;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
-  .ty-fallback .seat img.stu{position:absolute;left:27%;bottom:46%;width:46%;z-index:2}
+  /* v0.21.12: student sits BEHIND the desk (desk z1 over sprite z0),
+     smaller and lower — was huge, in front, standing on the desk */
+  .ty-fallback .seat img.desk{position:relative;z-index:1;width:100%;display:block;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
+  .ty-fallback .seat img.stu{position:absolute;left:32%;bottom:24%;width:36%;z-index:0}
   #tyFloorInfo{font-size:12px;font-weight:800;text-align:center;color:#ffe9a8;margin-top:6px}
   #tyLift{position:absolute;z-index:3;right:12px;top:50%;transform:translateY(-50%);
     display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -1002,7 +1004,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.21.11</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.21.12</span></div>
     <button class="settings-row" id="gfxToggle" type="button">
       <span class="k">畫質<small style="display:block;font-size:12px;font-weight:700;color:#bcd2ff;margin-top:2px">撳一下切換 · 會重新載入</small></span>
       <span class="gfx-pill" id="gfxPill">高畫質</span>
@@ -1033,10 +1035,10 @@
 
 <section id="tycoon" aria-label="經營課室" aria-hidden="true">
   <div id="tyFloor"></div>
-  <!-- v0.21.11: static 2D classroom, in HTML so it shows on entry with zero JS/async/Three dependency, ABOVE the canvas until 3D is proven painted with desks -->
-  <div class="ty-fallback" id="tyFallback"><img class="bg" src="assets/bg-classroom.webp" alt=""><div class="chip">平面課室模式（3D 載入緊／顯示唔到會自動重試）</div><div class="seats"><div class="seat"><img class="stu" src="assets/char-student.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/student-girl1.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/student-boy2.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/student-girl2.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/char-student.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div></div></div>
+  <!-- v0.21.12: static 2D classroom UNDERLAY below the canvas; watchdog reveals it only after a grace period if 3D paint is never proven -->
+  <div class="ty-fallback" id="tyFallback"><img class="bg" src="assets/bg-classroom.webp" alt=""><div class="chip">平面課室模式（3D 顯示唔到，自動重試緊）</div><div class="seats"><div class="seat"><img class="stu" src="assets/char-student.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/student-girl1.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/student-boy2.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/student-girl2.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div><div class="seat"><img class="stu" src="assets/char-student.webp" alt=""><img class="desk" src="assets/desk.webp" alt=""></div></div></div>
   <div class="ty-hud">
-    <span class="ty-pill"><img src="assets/coins.webp?v=0.21.11" alt="">$<span id="tyCoins">0</span></span>
+    <span class="ty-pill"><img src="assets/coins.webp?v=0.21.12" alt="">$<span id="tyCoins">0</span></span>
     <span class="ty-pill">🎓 <span id="tyStudents">0</span><small>累計學生</small></span>
     <span class="ty-pill">🏢 Lv<span id="tyLevel">1</span><small id="tyBuildingName">破舊細課室</small></span>
     <span class="ty-pill rep">⭐<span id="tyRep">1.0</span></span>
@@ -1070,7 +1072,7 @@
         <div class="book-page on" id="bookPage-shop">
           <div class="book-head">
             <span class="book-stamp">商店</span>
-            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.11" alt="">$<span id="tyMarketCoins">0</span></span>
+            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.12" alt="">$<span id="tyMarketCoins">0</span></span>
             <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
           </div>
           <p class="book-sub">買嘢升級課室，學生溫得快啲、學費收多啲、聲譽升得高啲。</p>
@@ -1079,7 +1081,7 @@
         <div class="book-page" id="bookPage-staff">
           <div class="book-head">
             <span class="book-stamp">員工</span>
-            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.11" alt="">$<span id="tyStaffCoins">0</span></span>
+            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.12" alt="">$<span id="tyStaffCoins">0</span></span>
             <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
           </div>
           <p class="book-sub">打贏老師先請得到佢哋。請咗之後喺度派佢去邊層、調人工、睇心情：人工每 60 秒出一次，心情越好教得越勁，冇糧出會罷工㗎！</p>
@@ -1092,7 +1094,7 @@
         <div class="book-page" id="bookPage-missions">
           <div class="book-head">
             <span class="book-stamp">任務</span>
-            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.11" alt="">$<span id="tyMissionCoins">0</span></span>
+            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.12" alt="">$<span id="tyMissionCoins">0</span></span>
             <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
           </div>
           <p class="book-sub">功課表嚟㗎，做完老師俾獎金，幫你儲錢請 Billy。</p>
@@ -1113,7 +1115,7 @@
         <div class="book-page" id="bookPage-modes">
           <div class="book-head">
             <span class="book-stamp">玩法</span>
-            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.11" alt="">$<span id="tyModesCoins">0</span></span>
+            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.12" alt="">$<span id="tyModesCoins">0</span></span>
             <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
           </div>
           <p class="book-sub">唔同玩法，唔同賺法：定價、夜間班、考試日，全部有取捨，揀啱你間補習社嘅打法。</p>
@@ -1131,7 +1133,7 @@
         <div class="book-page" id="bookPage-weapons">
           <div class="book-head">
             <span class="book-stamp">武器店</span>
-            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.11" alt="">$<span id="tyWeaponCoins">0</span></span>
+            <span class="ty-pill"><img src="assets/coins.webp?v=0.21.12" alt="">$<span id="tyWeaponCoins">0</span></span>
             <button class="book-close" data-book-close aria-label="閂校簿">✕</button>
           </div>
           <p class="book-sub">文具即係武器。一開始只有鉛筆槍，其他要用金幣買，愈勁愈貴，買完永久擁有。</p>
@@ -1167,12 +1169,12 @@
     </div>
   </div>
   <div class="ty-actions">
-    <button class="ty-btn" id="tyHomework"><img src="assets/icon-homework.webp?v=0.21.11" alt=""><b>派功課</b><small id="tyHomeworkInfo">全班加速</small></button>
-    <button class="ty-btn" id="tyQuiz"><img src="assets/icon-quiz.webp?v=0.21.11" alt=""><b>開小測</b><small>答啱有獎金</small></button>
-    <button class="ty-btn" id="tyRecruit"><img src="assets/icon-recruit.webp?v=0.21.11" alt=""><b>招生日</b><small id="tyRecruitInfo">即刻嚟一班學生</small></button>
-    <button class="ty-btn" id="tyBook"><span id="tyBookBadge"></span><img src="assets/icon-book.webp?v=0.21.11" alt=""><b>校簿</b><small>商店 · 玩法 · 員工</small></button>
-    <button class="ty-btn" id="tyBoss"><img src="assets/icon-boss.webp?v=0.21.11" alt=""><b id="tyBossName">挑戰 Billy</b><small id="tyBossInfo">賺夠 $500 解鎖</small></button>
-    <button class="ty-btn" id="tyFix"><img src="assets/icon-fix.webp?v=0.21.11" alt=""><b>維修</b><small id="tyFixInfo">一切正常</small></button>
+    <button class="ty-btn" id="tyHomework"><img src="assets/icon-homework.webp?v=0.21.12" alt=""><b>派功課</b><small id="tyHomeworkInfo">全班加速</small></button>
+    <button class="ty-btn" id="tyQuiz"><img src="assets/icon-quiz.webp?v=0.21.12" alt=""><b>開小測</b><small>答啱有獎金</small></button>
+    <button class="ty-btn" id="tyRecruit"><img src="assets/icon-recruit.webp?v=0.21.12" alt=""><b>招生日</b><small id="tyRecruitInfo">即刻嚟一班學生</small></button>
+    <button class="ty-btn" id="tyBook"><span id="tyBookBadge"></span><img src="assets/icon-book.webp?v=0.21.12" alt=""><b>校簿</b><small>商店 · 玩法 · 員工</small></button>
+    <button class="ty-btn" id="tyBoss"><img src="assets/icon-boss.webp?v=0.21.12" alt=""><b id="tyBossName">挑戰 Billy</b><small id="tyBossInfo">賺夠 $500 解鎖</small></button>
+    <button class="ty-btn" id="tyFix"><img src="assets/icon-fix.webp?v=0.21.12" alt=""><b>維修</b><small id="tyFixInfo">一切正常</small></button>
     <button class="ty-btn" id="tyLayout"><span style="font-size:30px;line-height:1">🪑</span><b>佈置</b><small>自己擺枱櫈</small></button>
     <button class="ty-btn" id="tySchool"><img src="assets/school-logo-shield.webp" alt="" style="height:38px;width:auto;display:block;margin:0 auto"><b>學校</b><small>唐子深紀念書院</small></button>
   </div>
@@ -1193,7 +1195,7 @@
   <div id="stCanvas"></div>
   <div class="st-hud">
     <span class="st-title">🏙️ 補習街</span>
-    <span class="st-pill"><img src="assets/coins.webp?v=0.21.11" alt="">$<span id="stCoins">0</span></span>
+    <span class="st-pill"><img src="assets/coins.webp?v=0.21.12" alt="">$<span id="stCoins">0</span></span>
     <span class="st-pill">🏢 Lv<span id="stMyLv">1</span></span>
     <span class="st-pill">🎓 入舖 <span id="stEntered">0</span></span>
     <button id="stBack" aria-label="返主畫面">⌂</button>
@@ -1323,12 +1325,12 @@
 <script src="active-core.js?v=0.17.0"></script>
 <script src="expansion-core.js?v=0.17.0"></script>
 <script src="daynight-core.js?v=0.20.0"></script>
-<script src="school.js?v=0.21.11"></script>
+<script src="school.js?v=0.21.12"></script>
 <script type="module" src="students.js?v=0.16.0"></script>
-<script type="module" src="tycoon3d.js?v=0.21.11"></script>
-<script type="module" src="boss3d.js?v=0.21.11"></script>
-<script type="module" src="street.js?v=0.21.11"></script>
-<script type="module" src="auth.js?v=0.21.11"></script>
+<script type="module" src="tycoon3d.js?v=0.21.12"></script>
+<script type="module" src="boss3d.js?v=0.21.12"></script>
+<script type="module" src="street.js?v=0.21.12"></script>
+<script type="module" src="auth.js?v=0.21.12"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -1337,7 +1339,7 @@
     ratio<=1.5?'assets/poster-ipad.webp':'assets/poster-pc.webp';
   var homeSrc=ratio<=0.6?'assets/home-phone.webp':ratio<=1?'assets/home-square.webp':
     ratio<=1.5?'assets/home-ipad.webp':'assets/home-pc.webp';
-  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-windson.webp?v=0.16.1',name:'WindSon'},{src:'assets/char-chow.webp',name:'周老師'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-billy-pen.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp?v=0.21.11',name:'金幣'},{src:'assets/paper.webp',name:'校簿'},{src:'assets/icon-book.webp?v=0.21.11',name:'校簿'},{src:'assets/label-gold.webp',name:'校簿'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'},{src:'assets/char-tangzisen.webp',name:'唐子森'}];
+  var assets=[{src:posterSrc,name:'海報'},{src:homeSrc,name:'主畫面'},{src:'assets/pencil-bar.webp',name:'鉛筆'},{src:'assets/logo.webp',name:'遊戲標誌'},{src:'assets/byykstudio.webp',name:'工作室標誌'},{src:'assets/yk-icon.webp',name:'工作室標誌'},{src:'assets/char-mrslee.webp',name:'Mrs Lee'},{src:'assets/char-billy.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-windson.webp?v=0.16.1',name:'WindSon'},{src:'assets/char-chow.webp',name:'周老師'},{src:'assets/char-student.webp',name:'主角'},{src:'assets/char-mrslee-paper.webp',name:'Mrs Lee'},{src:'assets/char-billy-glasses.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-billy-pen.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-student-shocked.webp',name:'主角'},{src:'assets/bg-classroom.webp',name:'課室'},{src:'assets/bg-street.webp',name:'街道'},{src:'assets/bg-starter.webp',name:'新課室'},{src:'assets/char-student-run.webp',name:'主角'},{src:'assets/char-mrslee-chase.webp',name:'Mrs Lee'},{src:'assets/char-billy-write.webp?v=0.16.1',name:'Billy Au'},{src:'assets/char-student-idea.webp',name:'主角'},{src:'assets/desk.webp',name:'枱櫈'},{src:'assets/coins.webp?v=0.21.12',name:'金幣'},{src:'assets/paper.webp',name:'校簿'},{src:'assets/icon-book.webp?v=0.21.12',name:'校簿'},{src:'assets/label-gold.webp',name:'校簿'},{src:'assets/student-girl1.webp',name:'小晴'},{src:'assets/student-boy2.webp',name:'阿軒'},{src:'assets/student-girl2.webp',name:'Mia'},{src:'assets/char-tangzisen.webp',name:'唐子森'}];
   var loaded=0, failed=[], ready=false, shown=0, start=0, splashDone=false;
   var fill=document.getElementById('barFill'), pct=document.getElementById('loadPct'),
       status=document.getElementById('loadStatus'), bar=document.getElementById('bar');
@@ -2202,7 +2204,7 @@
      the blank blue gradient (Hive v0.21.9 retest). 3D keeps retrying and
      replaces this when it loads. */
   function showTyFallback(){
-    /* v0.21.11: 2D classroom is a permanent UNDERLAY, not a watchdog
+    /* v0.21.12: 2D classroom is a permanent UNDERLAY, not a watchdog
        afterthought. v0.21.9 retest: drawing-buffer pixel proof passed
        yet the canvas never composited to screen, so watchdog was
        satisfied and only blue gradient showed. Now the underlay is
@@ -2233,7 +2235,7 @@
       '<div class="seats">'+seats+'</div>';
   }
   function hideTyFallback(){
-    /* v0.21.11: underlay sits ABOVE canvas; hide only when watchdog
+    /* v0.21.12: underlay sits ABOVE canvas; hide only when watchdog
        proves painted frame + desks in scene + live rAF. */
     var div=document.getElementById('tyFallback');
     if(div)div.classList.add('gone');
@@ -2251,7 +2253,7 @@
     tyEl.classList.add('show'); tyEl.setAttribute('aria-hidden','false');
     var seq=++tyStartSeq;
     sessionEarnedStart=ty.earned;
-    renderTy(); showTyFallback(); applyBuildingInterior();
+    renderTy(); hideTyFallback(); applyBuildingInterior(); // v0.21.12 flat only after grace-period failure, never on entry
     clearTimeout(streetUnlockTimer); streetUnlockTimer=null; maybeScheduleStreetUnlock(2600);
     /* v0.21.9: spawner/events must not depend on 3D start() resolving —
        if WebGL/canvas fails, students still spawn (economy + 派功課 keep
@@ -2266,7 +2268,8 @@
        frame (pixel-verified) AND rAF is actually presenting, show the
        2D fallback classroom. Keeps checking; hides fallback the moment
        3D genuinely paints. */
-    var enteredAt=Date.now(),lastRafAt=0,paintVerified=false,fallbackToasted=false;
+    var enteredAt=Date.now(),lastRafAt=0,paintVerified=false,fallbackToasted=false,failSince=0;
+    var PAINT_GRACE_MS=4000; // v0.21.12 give real 3D time to load/paint before flat fallback
     (function rafTick(){
       if(seq!==tyStartSeq||!tyEl.classList.contains('show'))return;
       lastRafAt=Date.now(); requestAnimationFrame(rafTick);
@@ -2278,13 +2281,22 @@
       var ok=!!(d&&d.ready&&d.running&&d.paintedOk&&d.desks>0&&d.canvas&&d.canvas[0]>0&&d.canvas[1]>0&&
         Date.now()-lastRafAt<1200&&d.lastFrameAgoMs!==null&&d.lastFrameAgoMs<1500);
       if(ok){
+        failSince=0;
         if(!paintVerified){paintVerified=true;hideTyFallback();}
       }else{
-        showTyFallback(); // above canvas until 3D proven; refresh seats
-        paintVerified=false;
-        if(Date.now()-enteredAt>2500){
-        if(!fallbackToasted){fallbackToasted=true;
-          showToast('3D 課室顯示唔到，已切換平面課室');}}
+        if(!failSince)failSince=Date.now();
+        /* v0.21.12: flat fallback ONLY on genuine sustained failure —
+           after the entry grace period if 3D never proved paint, or
+           after 6s continuous failure once it had been working. A
+           single bad tick must not cover the real 2.5D classroom. */
+        var graceOver=paintVerified?(Date.now()-failSince>6000)
+                                   :(Date.now()-enteredAt>PAINT_GRACE_MS);
+        if(graceOver){
+          showTyFallback(); // underlay refresh; canvas is opacity:0 while unproven
+          if(paintVerified)paintVerified=false;
+          if(!fallbackToasted){fallbackToasted=true;
+            showToast('3D 課室顯示唔到，已切換平面課室');}
+        }
       }
     },500);
     var tries=0;
