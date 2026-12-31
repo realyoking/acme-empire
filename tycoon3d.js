@@ -436,12 +436,14 @@ function buildFurniture() {
     box(0.16, 0.5, 0.34, 0xff8fab, 0.04, 0.38, 0.05)]);
 }
 
+const shownItems = new Set();
 function showItem(name) {
+  shownItems.add(name);
   if (name === 'ac') {
     if (items.ac) items.ac.visible = true;
     if (items.fan) items.fan.visible = true;
   } else if (name === 'computer') {
-    if (!items.computer.children.length) {
+    if (items.computer.children.length < 2) {
       const screen = models.computerScreen?.clone(true);
       if (screen) {
         screen.position.set(-3.75, 1.02, -3.25); screen.scale.setScalar(2.2);
@@ -456,7 +458,7 @@ function showItem(name) {
     }
     items.computer.visible = true;
   } else if (name === 'library') {
-    if (!items.library.children.length) {
+    if (items.library.children.length < 2) {
       const bc = models.bookcaseOpen?.clone(true);
       if (bc) {
         bc.position.set(5.12, 0, 2.2); bc.scale.setScalar(2.5); bc.rotation.y = -Math.PI / 2;
@@ -468,7 +470,7 @@ function showItem(name) {
     }
     items.library.visible = true;
   } else if (name === 'sofa') {
-    if (!items.sofa.children.length) {
+    if (items.sofa.children.length < 2) {
       const lc = models.loungeChair?.clone(true);
       if (lc) {
         lc.position.set(-4.35, 0, 2.5); lc.scale.setScalar(2.5); lc.rotation.y = 0.9;
@@ -533,6 +535,11 @@ const CHAIR_TINTS = [null, 0x8a5a2b, 0x2b9d8f, 0x33415c, 0xd62839, 0x7a4fd0, 0xf
 function buildDeskUnit(shadows = true, chairLv = 1) {
   const g = new THREE.Group();
   const desk = models.desk?.clone(true);
+  if (!desk) { // model still loading: clay fallback so seats are never invisible
+    g.add(box(1.25, 0.1, 0.72, 0xc98d4b, 0, 0.62, 0));
+    g.add(box(0.1, 0.62, 0.62, 0x9a6a38, -0.55, 0.31, 0));
+    g.add(box(0.1, 0.62, 0.62, 0x9a6a38, 0.55, 0.31, 0));
+  }
   if (desk) {
     // Kenney desk origin is a corner (x 0..0.72, z -0.38..0.01): centre it
     desk.scale.setScalar(1.7);
@@ -541,6 +548,12 @@ function buildDeskUnit(shadows = true, chairLv = 1) {
     g.add(desk);
   }
   const chair = models.chair?.clone(true);
+  if (!chair) {
+    g.add(box(0.62, 0.09, 0.58, CHAIR_TINTS[chairLv] || 0x8a5a2b, 0, 0.42, 0.58));
+    g.add(box(0.62, 0.72, 0.09, CHAIR_TINTS[chairLv] || 0x8a5a2b, 0, 0.82, 0.86));
+    g.add(box(0.08, 0.42, 0.08, 0x6a4a2a, -0.26, 0.21, 0.36));
+    g.add(box(0.08, 0.42, 0.08, 0x6a4a2a, 0.26, 0.21, 0.36));
+  }
   if (chair) {
     // chair origin also corner (x 0..0.2, z -0.2..0), rotated PI: centre at z=0.58,
     // tucked right behind the desk as ONE set
@@ -616,6 +629,93 @@ function progressBar() {
   return g;
 }
 
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('asset timeout')), ms))]);
+}
+let decorPlaced = false;
+function refreshFurnitureModels() {
+  if (!decorPlaced && models.desk) {
+    decorPlaced = true;
+    placeModel('desk', -3.7, 0, -3.05, 2.6, 0);
+    placeModel('chair', -3.7, 0, -3.75, 2.2, Math.PI);
+    placeModel('books', -4.35, 1.02, -3.05, 2.0, 0.4);
+    placeModel('plantSmall1', -2.95, 1.02, -3.2, 1.6);
+    placeModel('trashcan', 5.0, 0, -3.3, 2.0);
+    placeModel('coatRackStanding', 5.05, 0, -1.9, 2.1);
+    placeModel('cardboardBoxOpen', -4.85, 0, -3.35, 2.0, 0.5);
+    placeModel('rugRectangle', 0, 0.02, 3.55, 3.4);
+    placeModel('bear', -4.8, 0, 3.9, 2.4, 0.7);
+    if (!items.fan) { items.fan = placeModel('ceilingFan', 0, 4.55, 0.6, 2.4);
+      if (items.fan) items.fan.visible = shownItems.has('ac'); }
+    if (!items.plant) { items.plant = placeModel('pottedPlant', 4.85, 0, 3.9, 2.6);
+      if (items.plant) items.plant.visible = shownItems.has('plant'); }
+    if (!items.lamp) { items.lamp = placeModel('lampRoundFloor', -5.0, 0, 0.9, 2.3);
+      if (items.lamp) items.lamp.visible = shownItems.has('lamp'); }
+    if (!items.speaker) { items.speaker = placeModel('speaker', 4.95, 0, 0.4, 2.2, -0.5);
+      if (items.speaker) items.speaker.visible = shownItems.has('speaker'); }
+  }
+  shownItems.forEach((name) => showItem(name));
+}
+function loadAssetsBackground() {
+  const loader = new GLTFLoader();
+  MODEL_FILES.forEach(async (name) => {
+    try {
+      const gltf = await withTimeout(loader.loadAsync(`assets/models/${name}.glb`), 12000);
+      models[name] = gltf.scene;
+      if (name === 'desk' || name === 'chair') rebuildDesks();
+    } catch (e) { /* fallback furniture stays */ }
+  });
+  // once models settle (or time out), place decor + re-show bought items
+  setTimeout(refreshFurnitureModels, 3500);
+  setTimeout(refreshFurnitureModels, 12500);
+  const texLoader = new THREE.TextureLoader();
+  const loadTex = (src) => withTimeout(texLoader.loadAsync(src), 8000).catch(() => null);
+  STUDENT_SPRITES.forEach(async (src) => {
+    const t = await loadTex(src);
+    if (t) { t.colorSpace = THREE.SRGBColorSpace; studentTextures.push(t); }
+  });
+  (async () => {
+    const teacherTex = await loadTex('assets/char-student.webp');
+    if (teacherTex && !teacherSprite) {
+      teacherTex.colorSpace = THREE.SRGBColorSpace;
+      teacherSprite = new THREE.Group();
+      const sp = spritePlane(teacherTex, 2.15);
+      sp.position.y = 1.08;
+      const halo = rimHalo(0xffd98a, 2.5, 2.7, 0.5); halo.position.set(0, 1.15, -0.06);
+      teacherSprite.add(halo, sp, shadowBlob(0.5));
+      teacherSprite.position.set(-1.85, 0, -2.75);
+      teacherSprite.userData.sprite = sp;
+      scene.add(teacherSprite);
+    }
+    const billyTex = await loadTex('assets/char-billy.webp?v=0.16.1');
+    billyTexGlobal = billyTex;
+    if (billyTex && !billyTeacher) {
+      billyTex.colorSpace = THREE.SRGBColorSpace;
+      billyTeacher = new THREE.Group();
+      const sp = spritePlane(billyTex, 2.3);
+      sp.position.y = 1.16;
+      const bHalo = rimHalo(0xffc98a, 2.6, 2.85, 0.5); bHalo.position.set(0, 1.22, -0.06);
+      billyTeacher.add(bHalo, sp, shadowBlob(0.52));
+      billyTeacher.position.set(3.1, 0, -2.8);
+      billyTeacher.userData.sprite = sp;
+      billyTeacher.visible = false;
+      scene.add(billyTeacher);
+      updateFloorTheme();
+    }
+    mrsLeeTex = await loadTex('assets/char-mrslee.webp');
+    if (mrsLeeTex) mrsLeeTex.colorSpace = THREE.SRGBColorSpace;
+    teacherTexById = { billy: billyTexGlobal, mrslee: mrsLeeTex };
+    for (const [id, src] of [['windson', 'assets/char-windson.webp?v=0.16.1'],
+                             ['zhou', 'assets/char-chow.webp']]) {
+      const t = await loadTex(src);
+      if (t) { t.colorSpace = THREE.SRGBColorSpace; teacherTexById[id] = t; }
+    }
+    renderTeachers();
+  })();
+}
+
 let initPromise = null;
 function init() {
   if (ready) return Promise.resolve();
@@ -656,58 +756,15 @@ async function initOnce() {
   fill.position.set(9, 7, 10);
   scene.add(fill);
 
-  const loader = new GLTFLoader();
-  await Promise.all(MODEL_FILES.map(async (name) => {
-    try {
-      const gltf = await loader.loadAsync(`assets/models/${name}.glb`);
-      models[name] = gltf.scene;
-    } catch (e) { /* missing model: room still works */ }
-  }));
-  const texLoader = new THREE.TextureLoader();
-  for (const src of STUDENT_SPRITES) {
-    const t = await texLoader.loadAsync(src).catch(() => null);
-    if (t) { t.colorSpace = THREE.SRGBColorSpace; studentTextures.push(t); }
-  }
-  const teacherTex = await texLoader.loadAsync('assets/char-student.webp').catch(() => null);
-  if (teacherTex) {
-    teacherTex.colorSpace = THREE.SRGBColorSpace;
-    teacherSprite = new THREE.Group();
-    const sp = spritePlane(teacherTex, 2.15);
-    sp.position.y = 1.08;
-    const halo = rimHalo(0xffd98a, 2.5, 2.7, 0.5); halo.position.set(0, 1.15, -0.06);
-    teacherSprite.add(halo, sp, shadowBlob(0.5));
-    teacherSprite.position.set(-1.85, 0, -2.75);
-    teacherSprite.userData.sprite = sp;
-    scene.add(teacherSprite);
-  }
-
-  const billyTex = await texLoader.loadAsync('assets/char-billy.webp?v=0.16.1').catch(() => null);
-  billyTexGlobal = billyTex;
-  if (billyTex) {
-    billyTex.colorSpace = THREE.SRGBColorSpace;
-    billyTeacher = new THREE.Group();
-    const sp = spritePlane(billyTex, 2.3);
-    sp.position.y = 1.16;
-    const bHalo = rimHalo(0xffc98a, 2.6, 2.85, 0.5); bHalo.position.set(0, 1.22, -0.06);
-    billyTeacher.add(bHalo, sp, shadowBlob(0.52));
-    billyTeacher.position.set(3.1, 0, -2.8);
-    billyTeacher.userData.sprite = sp;
-    billyTeacher.visible = false;
-    scene.add(billyTeacher);
-  }
-  mrsLeeTex = await texLoader.loadAsync('assets/char-mrslee.webp').catch(() => null);
-  if (mrsLeeTex) mrsLeeTex.colorSpace = THREE.SRGBColorSpace;
-  teacherTexById = { billy: billyTexGlobal, mrslee: mrsLeeTex };
-  for (const [id, src] of [['windson', 'assets/char-windson.webp?v=0.16.1'],
-                           ['zhou', 'assets/char-chow.webp']]) {
-    const t = await texLoader.loadAsync(src).catch(() => null);
-    if (t) { t.colorSpace = THREE.SRGBColorSpace; teacherTexById[id] = t; }
-  }
+  // v0.21.7: render the room FIRST. Models/textures load in the background
+  // with timeouts — a slow/hung asset must never leave a blank blue
+  // classroom (v0.21.6 retest: gradient only, no desks/students for 30s+).
   buildRoom();
   buildFurniture();
   buildEditHelpers();
   ready = true;
   setBuilding(buildingInfo);
+  loadAssetsBackground();
 
   const el = renderer.domElement;
   el.addEventListener('pointerdown', (e) => {
@@ -1043,7 +1100,7 @@ function brokenDeskIndex() {
 
 function spawnStudent(studySeconds, student, opts) {
   opts = opts || {};
-  if (!ready || editMode || !studentTextures.length || students.length >= MAX_STUDENTS) return false;
+  if (!ready || editMode || students.length >= MAX_STUDENTS) return false;
   const freeFloors = [];
   for (let f = 0; f < buildingInfo.interiorFloors; f++) {
     if ((layoutData[f] || []).some((s, i) => !s.broken && !busySeats.has(f + ':' + i)))
@@ -1060,7 +1117,10 @@ function spawnStudent(studySeconds, student, opts) {
   const seat = layoutData[floor][deskIndex];
   const chairLv = seat.chairLv || 1;
   const tex = student ? bustTexture(student)
-    : studentTextures[Math.floor(Math.random() * studentTextures.length)];
+    : studentTextures.length
+      ? studentTextures[Math.floor(Math.random() * studentTextures.length)]
+      : bustTexture({ id: 700 + Math.floor(Math.random() * 90), rarity: 'common',
+          expr: 'happy', hair: 'short', accessory: 'none' });
   const group = new THREE.Group();
   const spriteH = (student ? 1.78 : 1.95) * DESK_SCALE;
   const sprite = spritePlane(tex, spriteH);
