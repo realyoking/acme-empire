@@ -1,4 +1,6 @@
-// 《補習社帝國》老師 Boss 戰 v0.21.0 畫質升級（地板 roughness/normal、牆腳 AO、
+// 《補習社帝國》老師 Boss 戰 v0.21.1 — Boss HP 減到 3/4 + 每位老師招牌大招
+// （50%/20% HP 觸發，1.1s 前搖）：Billy 罰抄三次 / WindSon 實驗旋風 /
+// 周老師爆旋陀螺（追蹤）/ Mrs Lee 測驗卷雨；玩家可二段跳。v0.21.0 畫質升級（地板 roughness/normal、牆腳 AO、
 // 槍口/紅燈 glow、Boss rim halo、霧調校保公平）· v0.17.0 — FPS arena vs 4 teachers, hard mode:
 // predictive aimed papers, 3-paper fan, rage nova, dash, phases 70/40/15%, anti-camp shockwave
 // Left joystick / WASD to move, drag to aim, fire button / click to shoot pencils.
@@ -11,8 +13,8 @@ let renderer, scene, camera, clock, raf = null, ready = false;
 let billy, billySprite, billyPos = new THREE.Vector3(0, 0, -9);
 let billyTarget = new THREE.Vector3(0, 0, -9);
 let player = { pos: new THREE.Vector3(0, 1.65, 8.5), yaw: 0, pitch: 0, hp: 100 };
-let boss = { hp: 1200, maxHp: 1200, throwTimer: 2.2, strafeTimer: 0, rage: false, phase: 0,
-  attackCount: 0, dashTimer: 5, dashing: 0, windup: 0, pending: null, campTimer: 0, shockCd: 0 };
+let boss = { hp: 900, maxHp: 900, throwTimer: 2.2, strafeTimer: 0, rage: false, phase: 0,
+  attackCount: 0, dashTimer: 5, dashing: 0, windup: 0, windupTotal: 0, pending: null, campTimer: 0, shockCd: 0, ultStage: 0 };
 let playerVel = new THREE.Vector3(), prevPlayerPos = new THREE.Vector3(0, 1.65, 8.5);
 let telegraphRing = null, shockRing = null;
 let projectiles = [], tracers = [];
@@ -21,10 +23,11 @@ let ammo = 12, reloading = false, firing = false, lastShot = -1e9;
 let fightId = 0, reloadTimer = null, firePointer = null, controlsBound = false;
 let weapon = { id: 'pencil', dmg: 14, headshot: 26, rate: 0.16, spread: 0.014, pellets: 1, mag: 12, reloadTime: 1100, color: 0xffc400 };
 let melee = { id: 'ruler', dmg: 34, range: 3.4, cooldown: 0.55 };
-let lastMelee = -1e9, vy = 0, grounded = true, meleeAnim = 0;
+let lastMelee = -1e9, vy = 0, grounded = true, meleeAnim = 0, jumps = 0;
 let callbacks = { onWin: () => {}, onLose: () => {}, onHud: () => {} };
-let bossCfg = { hp: 1200, throwDmg: 16, rageDmg: 22, moveSpeed: 4.2, rageSpeed: 6.0,
+let bossCfg = { hp: 900, throwDmg: 16, rageDmg: 22, moveSpeed: 4.2, rageSpeed: 6.0,
   throwMs: 1500, rageThrowMs: 950, spriteUrl: 'assets/char-billy.webp?v=0.16.1',
+  ultKind: 'struggle', ultName: '掙扎！罰抄三次', ultLine: '如是者——掙扎啦！罰抄三次！',
   boardTitle: 'BILLY AU', boardSub: '如是者 · 掙扎 · 罰抄三次',
   boardFoot: 'SSS · SAS · ASA · 先除後乘' };
 let boardFaceMesh = null;
@@ -371,8 +374,20 @@ function checkPhase() {
     callbacks.onHud({ phase: label, rage: ph >= 2 });
     // entering a phase: immediate telegraphed fan so player feels the shift
     boss.pending = { kind: ph >= 3 ? 'nova' : 'fan', at: 0.55 };
-    boss.windup = 0.55;
+    boss.windup = 0.55; boss.windupTotal = 0.55;
   }
+}
+/* 招牌大招：50% HP 第一次、20% HP 第二次。1.1s 前搖企定蓄力俾玩家走位。 */
+function checkUlt() {
+  if (ended || boss.hp <= 0) return;
+  const f = boss.maxHp ? boss.hp / boss.maxHp : 1;
+  const stage = f <= 0.20 ? 2 : f <= 0.50 ? 1 : 0;
+  if (stage <= boss.ultStage) return;
+  boss.ultStage = stage;
+  boss.pending = { kind: 'ult', at: 1.1 };
+  boss.windup = 1.1; boss.windupTotal = 1.1;
+  billyTarget.copy(billyPos);
+  callbacks.onHud({ ult: bossCfg.ultName, ultLine: bossCfg.ultLine, telegraph: '⚠️ 大招嚟喇，走位！' });
 }
 function hurtPlayer(dmg) {
   if (ended) return;
@@ -409,7 +424,7 @@ function shoot(now) {
       }
       callbacks.onHud({ bossHp: boss.hp, bossMax: boss.maxHp, hit: dmg, headshot });
       if (boss.hp <= 0) { endBattle(true); return; }
-      checkPhase();
+      checkPhase(); checkUlt();
     }
     const geo = new THREE.BufferGeometry().setFromPoints([
       camera.position.clone().add(new THREE.Vector3(0.25, -0.22, 0).applyQuaternion(camera.quaternion)),
@@ -439,18 +454,20 @@ function meleeAttack(now) {
     }
     callbacks.onHud({ bossHp: boss.hp, bossMax: boss.maxHp, hit: melee.dmg, melee: true });
     if (boss.hp <= 0) { endBattle(true); return; }
-    checkPhase();
+    checkPhase(); checkUlt();
   } else {
     callbacks.onHud({ meleeMiss: true });
   }
 }
 function jump() {
-  if (grounded && !ended) { vy = 5.6; grounded = false; }
+  if (ended) return;
+  if (grounded) { vy = 5.6; grounded = false; jumps = 1; }
+  else if (jumps < 2) { vy = 5.2; jumps = 2; callbacks.onHud({ doubleJump: true }); }
 }
 
-function throwPaper(angleOff = 0, speedMul = 1) {
+function throwPaper(angleOff = 0, speedMul = 1, opts = {}) {
   const paper = new THREE.Group();
-  const sheet = box(0.62, 0.8, 0.03, 0xffffff, 0, 0, 0);
+  const sheet = box(0.62, 0.8, 0.03, opts.tint || 0xffffff, 0, 0, 0);
   paper.add(sheet);
   paper.add(box(0.4, 0.08, 0.045, 0xd64550, 0, 0.22, 0));
   paper.add(box(0.45, 0.06, 0.045, 0x33415c, 0, -0.05, 0));
@@ -468,7 +485,7 @@ function throwPaper(angleOff = 0, speedMul = 1) {
   if (angleOff) vel.applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOff);
   scene.add(paper);
   projectiles.push({ mesh: paper, vel, spin: (Math.random() - 0.5) * 14,
-    dmg: boss.rage ? bossCfg.rageDmg : bossCfg.throwDmg });
+    dmg: Math.round((boss.rage ? bossCfg.rageDmg : bossCfg.throwDmg) * (opts.dmgMul || 1)) });
 }
 /* attack patterns: aimed single / 3-paper fan (dodgeable gaps) / rage nova */
 function bossAttack() {
@@ -477,7 +494,7 @@ function bossAttack() {
   const every = ph >= 2 ? 3 : 4;
   if (boss.attackCount % every === 0) {
     boss.pending = { kind: ph >= 3 ? 'nova' : 'fan', at: 0.5 };
-    boss.windup = 0.5;
+    boss.windup = 0.5; boss.windupTotal = 0.5;
     callbacks.onHud({ telegraph: ph >= 3 ? '⚠️ 卷雨嚟喇，走位！' : '⚠️ 三張卷一齊嚟！' });
   } else {
     throwPaper();
@@ -488,13 +505,54 @@ function bossAttack() {
   }
   callbacks.onHud({ bossThrow: true });
 }
+/* 周老師爆旋陀螺：慢速追蹤、4 秒自己停，橫移 + 二段跳就避到 */
+function throwTop(angleOff = 0) {
+  const top = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 20), mat(0xd64550, 0.4));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.5, 20), mat(0xffd166, 0.4));
+  tip.rotation.x = Math.PI; tip.position.y = -0.3;
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.22, 12), mat(0x33415c, 0.4));
+  cap.position.y = 0.18;
+  top.add(disc, tip, cap);
+  top.position.copy(billyPos).add(new THREE.Vector3(0, 1.1, 0.6));
+  const target = player.pos.clone(); target.y = 1.1;
+  const vel = target.sub(top.position).normalize().multiplyScalar(8.6);
+  if (angleOff) vel.applyAxisAngle(new THREE.Vector3(0, 1, 0), angleOff);
+  scene.add(top);
+  projectiles.push({ mesh: top, vel, spin: 22, kind: 'top', life: 4, dmg: bossCfg.rageDmg });
+}
+function fireUlt() {
+  const id = fightId;
+  const later = (ms, fn) => setTimeout(() => { if (id === fightId && !ended) fn(); }, ms);
+  const kind = bossCfg.ultKind;
+  if (kind === 'tornado') {
+    // WindSon 實驗旋風：8 張卷由左掃到右
+    for (let i = 0; i < 8; i++)
+      later(i * 110, () => throwPaper(-0.38 + i * 0.11, 1.02, { tint: 0xd8f3dc }));
+  } else if (kind === 'top') {
+    [-0.22, 0, 0.22].forEach((a, i) => later(i * 260, () => throwTop(a)));
+  } else if (kind === 'paperRain') {
+    // Mrs Lee 0 分測驗卷雨：兩波闊扇，中間留空位
+    const wave = () => [-0.42, -0.28, -0.14, 0.14, 0.28, 0.42]
+      .forEach((a) => throwPaper(a, 0.94, { tint: 0xffe3e3 }));
+    wave(); later(650, wave);
+  } else {
+    // Billy「掙扎！罰抄三次」：三波三張扇，每波重新瞄準
+    const wave = () => [-0.17, 0, 0.17]
+      .forEach((a) => throwPaper(a, 1.0, { tint: 0xfff3cd }));
+    wave(); later(480, wave); later(960, wave);
+  }
+  callbacks.onHud({ bossThrow: true });
+}
 function firePending() {
   const kind = boss.pending && boss.pending.kind;
-  boss.pending = null; boss.windup = 0;
+  boss.pending = null; boss.windup = 0; boss.windupTotal = 0;
   if (kind === 'fan') {
     [-0.16, 0, 0.16].forEach((a) => throwPaper(a, 0.96));
   } else if (kind === 'nova') {
     [-0.30, -0.15, 0, 0.15, 0.30].forEach((a) => throwPaper(a, 0.92));
+  } else if (kind === 'ult') {
+    fireUlt();
   }
 }
 
@@ -551,7 +609,7 @@ function loop() {
   if (!grounded) {
     vy -= 15 * dt;
     player.pos.y += vy * dt;
-    if (player.pos.y <= 1.65) { player.pos.y = 1.65; vy = 0; grounded = true; }
+    if (player.pos.y <= 1.65) { player.pos.y = 1.65; vy = 0; grounded = true; jumps = 0; }
   }
   if (meleeAnim > 0) {
     meleeAnim = Math.max(0, meleeAnim - dt * 3.2);
@@ -583,7 +641,7 @@ function loop() {
     }
     /* telegraphed side-dash / reposition */
     boss.dashTimer -= dt;
-    if (boss.dashTimer <= 0 && boss.dashing <= 0) {
+    if (boss.dashTimer <= 0 && boss.dashing <= 0 && !(boss.pending && boss.pending.kind === 'ult')) {
       boss.dashing = 0.42;
       boss.dashTimer = Math.max(2.2, 4.6 - ph * 0.7) * (0.8 + Math.random() * 0.5);
       const side = Math.random() < 0.5 ? -1 : 1;
@@ -604,7 +662,7 @@ function loop() {
     billy.position.y = Math.abs(Math.sin(t * (7 + ph * 1.6))) * 0.06;
     billy.rotation.y = Math.atan2(player.pos.x - billyPos.x, player.pos.z - billyPos.z);
     if (billySprite) {
-      const pulse = boss.windup > 0 ? 1 + Math.sin(t * 26) * 0.05 : 1;
+      const pulse = boss.windup > 0 ? 1 + Math.sin(t * 26) * (boss.pending && boss.pending.kind === 'ult' ? 0.11 : 0.05) : 1;
       billySprite.scale.setScalar(pulse);
       billySprite.material.color.set(boss.windup > 0 ? 0xffbbbb : 0xffffff);
     }
@@ -612,7 +670,7 @@ function loop() {
     if (telegraphRing) {
       telegraphRing.position.x = billyPos.x; telegraphRing.position.z = billyPos.z;
       telegraphRing.material.opacity = boss.windup > 0 ? 0.85 : Math.max(0, telegraphRing.material.opacity - dt * 3);
-      const rs = boss.windup > 0 ? 1 + (0.55 - boss.windup) * 0.9 : 1;
+      const rs = boss.windup > 0 ? 1 + (1 - boss.windup / (boss.windupTotal || 0.55)) * (boss.pending && boss.pending.kind === 'ult' ? 2.2 : 0.5) : 1;
       telegraphRing.scale.set(rs, rs, 1);
     }
     if (boss.pending) {
@@ -645,7 +703,7 @@ function loop() {
         player.pos.x = THREE.MathUtils.clamp(player.pos.x, -ARENA.x, ARENA.x);
         player.pos.z = THREE.MathUtils.clamp(player.pos.z, ARENA.zMin, ARENA.zMax);
         prevPlayerPos.copy(player.pos);
-        if (grounded) { vy = 3.4; grounded = false; }
+        if (grounded) { vy = 3.4; grounded = false; jumps = 1; }
         hurtPlayer(Math.round(bossCfg.throwDmg * 0.75));
       }
     } else boss.campTimer = Math.max(0, boss.campTimer - dt * 2);
@@ -661,6 +719,14 @@ function loop() {
 
   // projectiles
   projectiles = projectiles.filter((p) => {
+    if (p.kind === 'top') {
+      p.life -= dt;
+      if (p.life <= 0) { scene.remove(p.mesh); return false; }
+      const want = new THREE.Vector3(player.pos.x, 1.1, player.pos.z)
+        .sub(p.mesh.position).normalize().multiplyScalar(8.6);
+      p.vel.lerp(want, Math.min(1, dt * 0.85));
+      p.mesh.rotation.y += p.spin * dt;
+    }
     p.mesh.position.addScaledVector(p.vel, dt);
     p.mesh.rotation.z += p.spin * dt;
     p.mesh.rotation.y += p.spin * 0.6 * dt;
@@ -696,8 +762,8 @@ function resetFight() {
   ended = false;
   player = { pos: new THREE.Vector3(0, 1.65, 8.5), yaw: 0, pitch: 0, hp: 100 };
   boss = { hp: bossCfg.hp, maxHp: bossCfg.hp, throwTimer: 1.9, strafeTimer: 0, rage: false,
-    phase: 0, attackCount: 0, dashTimer: 4.5, dashing: 0, windup: 0, pending: null,
-    campTimer: 0, shockCd: 0 };
+    phase: 0, attackCount: 0, dashTimer: 4.5, dashing: 0, windup: 0, windupTotal: 0,
+    pending: null, campTimer: 0, shockCd: 0, ultStage: 0 };
   playerVel.set(0, 0, 0); prevPlayerPos.copy(player.pos);
   if (telegraphRing) telegraphRing.material.opacity = 0;
   if (shockRing) shockRing.material.opacity = 0;
@@ -712,7 +778,7 @@ function resetFight() {
   tracers = [];
   ammo = weapon.mag; reloading = false; firing = false; firePointer = null;
   lastShot = -1e9; lastMelee = -1e9;
-  vy = 0; grounded = true; meleeAnim = 0;
+  vy = 0; grounded = true; meleeAnim = 0; jumps = 0;
   joy.x = 0; joy.y = 0; joy.active = false; keys = {}; lookPointer = null;
   const knob = document.getElementById('joyKnob');
   if (knob) knob.style.transform = 'translate(-50%, -50%)';
@@ -747,11 +813,11 @@ window.AcmeBoss = {
   stop: stopLoop,
   // regression-test hook (lose -> restart -> shoot must fire)
   _test: {
-    shoot: (t) => shoot(t),
+    shoot: (t) => shoot(t), jump: () => jump(),
     endBattle: (won) => endBattle(won),
     setElapsed: (t) => { if (clock) clock.elapsedTime = t; },
     state: () => ({ ammo, firing, ended, lastShot, reloading,
-      playerHp: player.hp, bossHp: boss.hp, phase: boss.phase,
+      playerHp: player.hp, bossHp: boss.hp, phase: boss.phase, ultStage: boss.ultStage, jumps,
       projectiles: projectiles.length, pending: !!boss.pending }),
   },
 };
