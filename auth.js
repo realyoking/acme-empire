@@ -110,6 +110,12 @@ const state = {
 };
 
 function game() { return (typeof window !== 'undefined' && window.AcmeGame) || null; }
+/* Firebase RTDB writes can hang for minutes on a bad connection; login must
+   never wait on them (v0.21.2 retest: stuck on 登入緊… ~3 min). */
+function withTimeout(p, ms) {
+  return Promise.race([Promise.resolve(p),
+    new Promise(res => setTimeout(() => res(null), ms))]);
+}
 function toast(msg) { const g = game(); if (g && g.toast) g.toast(msg); }
 function el(id) { return document.getElementById(id); }
 
@@ -195,8 +201,8 @@ async function publishPublicProfile(save, uid, username) {
   await armPresence(state.user);
   try {
     const { ref, update } = state.fb.dbFns;
-    await update(ref(state.fb.db, 'acmePublic/profiles/' + uid),
-      profileFromSave(save, username || state.username));
+    await withTimeout(update(ref(state.fb.db, 'acmePublic/profiles/' + uid),
+      profileFromSave(save, username || state.username)), 4000);
     state.publicDenied = false;
     return true;
   } catch (e) {
@@ -216,11 +222,11 @@ async function armPresence(user) {
   }
   try {
     const disc = onDisconnect(ref(state.fb.db, 'acmePublic/profiles/' + user.uid));
-    await disc.update({
+    await withTimeout(disc.update({
       online: false,
       lastSeen: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    }), 3000);
     state.presenceDisconnect = disc;
     state.presenceUid = user.uid;
   } catch (e) {
@@ -232,11 +238,11 @@ async function setPresenceOnline(user) {
   await armPresence(user);
   try {
     const { ref, update, serverTimestamp } = state.fb.dbFns;
-    await update(ref(state.fb.db, 'acmePublic/profiles/' + user.uid), {
+    await withTimeout(update(ref(state.fb.db, 'acmePublic/profiles/' + user.uid), {
       online: true,
       lastSeen: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    }), 4000);
     state.publicDenied = false;
   } catch (e) {
     state.publicDenied = true;
@@ -339,11 +345,11 @@ async function cloudPush(save, expectedUid) {
   persistLocalFor(username, payload);
   const { ref, set } = state.fb.dbFns;
   try {
-    await set(ref(state.fb.db, 'acmeUsers/' + uid), {
+    await withTimeout(set(ref(state.fb.db, 'acmeUsers/' + uid), {
       username: username || '',
       save: payload,
       updatedAt: Date.now(),
-    });
+    }), 5000);
     if (state.user && state.user.uid === uid) state.offline = false;
   } catch (e) {
     if (state.user && state.user.uid === uid) state.offline = true;
@@ -495,10 +501,11 @@ async function init() {
       updateAccountUI();
       notifySession();
       // 先 arm onDisconnect，再載存檔 + 發布 profile（online:true）。
-      await armPresence(user);
-      await cloudLoadAndMerge(user);
+      // 全部有 timeout 上限：網絡差都唔可以卡住喺登入畫面。
+      await withTimeout(armPresence(user), 3500);
+      await withTimeout(cloudLoadAndMerge(user), 9000);
       if (state.user && state.user.uid === user.uid)
-        await setPresenceOnline(user);
+        setPresenceOnline(user); // fire-and-forget,唔阻入 Home
       markReady();
       enterHome();
       setBusy(false);
