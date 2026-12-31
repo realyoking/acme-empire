@@ -167,7 +167,7 @@
   .ig-badge{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:0 0 auto;
     background:linear-gradient(45deg,#f9ce34,#ee2a7b 55%,#6228d7);border:2px solid rgba(255,255,255,.5)}
   .settings-foot{margin-top:14px;text-align:center;font-size:12px;font-weight:700;color:#bcd2ff;letter-spacing:.08em}
-  #toast{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:80;
+  #toast{position:fixed;left:50%;bottom:calc(300px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:80;
     max-width:88vw;padding:12px 20px;border-radius:999px;background:rgba(6,16,38,.92);border:1px solid rgba(255,196,0,.4);
     font-size:14px;font-weight:700;text-align:center;opacity:0;pointer-events:none;transition:.3s ease}
   #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -249,7 +249,7 @@
     background:linear-gradient(180deg,rgba(4,10,26,.28),transparent 26%,transparent 70%,rgba(4,10,26,.35))}
   .ty-hud{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;
     display:flex;gap:8px;align-items:center}
-  .ty-pill{display:flex;align-items:center;gap:7px;background:rgba(6,16,38,.88);
+  .ty-pill{display:flex;align-items:center;gap:7px;white-space:nowrap;flex:0 0 auto;background:rgba(6,16,38,.88);
     border:2px solid rgba(255,196,0,.55);border-radius:999px;padding:7px 14px 7px 9px;
     font-weight:900;font-size:16px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4)}
   .ty-pill img{width:26px;height:26px;object-fit:contain}
@@ -275,10 +275,13 @@
   #tyLift button:disabled{filter:grayscale(.7) brightness(.85);cursor:default}
   #tyLiftLabel{font-weight:900;color:#1c2340;font-size:14px;text-align:center;line-height:1.25;min-width:52px}
   #tyLiftLabel small{display:block;font-size:11px;color:#5a6a8a;font-weight:800}
-  @media (max-width:640px){.ty-hud{flex-wrap:nowrap;gap:5px;left:8px;right:8px}.ty-pill{font-size:13px;padding:5px 8px 5px 6px;gap:4px}
+  @media (max-width:700px){.ty-hud{flex-wrap:wrap;gap:5px;left:8px;right:8px}.ty-pill{font-size:13px;padding:5px 8px 5px 6px;gap:4px}
     .ty-pill img{width:20px;height:20px}.ty-pill.rep{display:none}#tyBuildingName{display:none}
-    #tyStreet{height:36px;font-size:12px;padding:0 9px;white-space:nowrap}#tyBack{width:38px;height:38px;flex:0 0 auto}
-    .ty-goal{top:calc(104px + env(safe-area-inset-top))}}
+    #tyStreet{height:36px;font-size:12px;padding:0 9px;white-space:nowrap;margin-left:0}#tyBack{width:38px;height:38px;flex:0 0 auto;margin-left:auto}
+    .ty-goal{top:calc(112px + env(safe-area-inset-top))}
+    .st-hud{gap:5px;left:8px;right:8px}.st-title{font-size:14px;padding:6px 10px}
+    .st-pill{font-size:12px;padding:5px 9px}#stBack{width:38px;height:38px}
+    #stStatus{top:calc(112px + env(safe-area-inset-top))}}
   .ty-desk{position:absolute;width:min(27vw,190px);transform:translate(-50%,-100%);
     filter:drop-shadow(0 14px 16px rgba(0,0,0,.4))}
   .ty-desk img.desk{width:100%;display:block}
@@ -302,7 +305,7 @@
     opacity:0;transform:scale(.7) rotate(-4deg);transition:.18s;pointer-events:none}
   #actCombo.show{opacity:1;transform:scale(1) rotate(-3deg)}
   #actCombo small{display:block;font-size:11px;text-align:center}
-  #actMarkBtn{position:absolute;z-index:5;right:12px;bottom:calc(118px + env(safe-area-inset-bottom));
+  #actMarkBtn{position:absolute;z-index:5;right:12px;bottom:calc(222px + env(safe-area-inset-bottom));
     border:3px solid #10234d;border-radius:18px;padding:10px 14px;cursor:pointer;font-family:inherit;
     background:linear-gradient(180deg,#fff8e6,#ffe9a8);color:#5a3b00;font-weight:900;font-size:16px;
     box-shadow:0 5px 0 #8a5a00,0 14px 28px rgba(0,0,0,.35)}
@@ -351,14 +354,14 @@
     font-size:21px;font-weight:900;cursor:pointer;font-family:inherit;color:#fff}
   #actJudgeRight{background:linear-gradient(180deg,#35c759,#1f9d4d);box-shadow:0 5px 0 #146c34}
   #actJudgeWrong{background:linear-gradient(180deg,#ff5d5d,#d62839);box-shadow:0 5px 0 #8a1220}
-  .act-mark-head{display:flex;justify-content:space-between;font-weight:900;font-size:16px}
+  .act-mark-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:16px}
   .act-coin{position:absolute;z-index:9;font-size:24px;pointer-events:none;
     transition:transform .75s cubic-bezier(.3,-0.2,.4,1),opacity .75s}
   .act-heart{position:absolute;z-index:6;font-size:22px;pointer-events:none;animation:tyPop 1.1s ease-out both}
   #tycoon.act-pulse{animation:actPulse .35s ease-out}
   @keyframes actPulse{0%{filter:brightness(1.22)}100%{filter:brightness(1)}}
   #actHint{position:absolute;z-index:6;left:50%;transform:translateX(-50%);
-    bottom:calc(122px + env(safe-area-inset-bottom));background:#10234d;color:#ffe45e;
+    bottom:calc(296px + env(safe-area-inset-bottom));background:#10234d;color:#ffe45e;
     border:3px solid #ffe45e;border-radius:999px;padding:9px 18px;font-weight:900;font-size:15px;
     display:none;box-shadow:0 12px 28px rgba(0,0,0,.4);white-space:nowrap}
   #actHint.show{display:block;animation:actBounce .5s ease-in-out infinite alternate}
@@ -743,10 +746,10 @@
   #stCanvas{position:absolute;inset:0}
   .st-hud{position:absolute;z-index:4;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;
     display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .st-title{background:#ffe45e;border:2.5px dashed #1c2340;color:#1c2340;border-radius:14px;
+  .st-title{white-space:nowrap;flex:0 0 auto;background:#ffe45e;border:2.5px dashed #1c2340;color:#1c2340;border-radius:14px;
     padding:7px 14px;font-weight:900;font-size:17px;box-shadow:3px 3px 0 rgba(28,35,64,.85);
     transform:rotate(-1.5deg)}
-  .st-pill{background:rgba(255,248,231,.95);border:2.5px solid #1c2340;color:#1c2340;border-radius:999px;
+  .st-pill{white-space:nowrap;flex:0 0 auto;background:rgba(255,248,231,.95);border:2.5px solid #1c2340;color:#1c2340;border-radius:999px;
     padding:7px 13px;font-weight:900;font-size:14px;box-shadow:3px 3px 0 rgba(28,35,64,.8)}
   .st-pill img{width:20px;height:20px;vertical-align:-4px}
   #stBack{margin-left:auto;width:44px;height:44px;border-radius:50%;border:3px solid #1c2340;
@@ -985,7 +988,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.21.2</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.21.3</span></div>
     <button class="settings-row" id="gfxToggle" type="button">
       <span class="k">畫質<small style="display:block;font-size:12px;font-weight:700;color:#bcd2ff;margin-top:2px">撳一下切換 · 會重新載入</small></span>
       <span class="gfx-pill" id="gfxPill">高畫質</span>
@@ -1137,7 +1140,7 @@
   </div>
   <div class="act-overlay" id="actMark" role="dialog" aria-label="改功課">
     <div class="act-card">
-      <div class="act-mark-head"><span>📝 改功課</span><span id="actMarkScore">啱 0 · 錯 0</span><span id="actMarkTime">30s</span></div>
+      <div class="act-mark-head"><span>📝 改功課</span><span id="actMarkScore">啱 0 · 錯 0</span><span id="actMarkTime">30s</span><button id="actMarkClose" type="button" aria-label="閂改功課" style="border:2.5px solid #1c2340;background:#fff;border-radius:50%;width:32px;height:32px;font-weight:900;cursor:pointer">✕</button></div>
       <div class="act-timer" style="margin-top:10px"><i id="actMarkFill"></i></div>
       <div class="act-paper" id="actPaper">7 × 8 = 56</div>
       <div class="act-judge">
@@ -1304,12 +1307,12 @@
 <script src="active-core.js?v=0.17.0"></script>
 <script src="expansion-core.js?v=0.17.0"></script>
 <script src="daynight-core.js?v=0.20.0"></script>
-<script src="school.js?v=0.21.2"></script>
+<script src="school.js?v=0.21.3"></script>
 <script type="module" src="students.js?v=0.16.0"></script>
-<script type="module" src="tycoon3d.js?v=0.21.2"></script>
-<script type="module" src="boss3d.js?v=0.21.2"></script>
-<script type="module" src="street.js?v=0.21.2"></script>
-<script type="module" src="auth.js?v=0.19.0"></script>
+<script type="module" src="tycoon3d.js?v=0.21.3"></script>
+<script type="module" src="boss3d.js?v=0.21.3"></script>
+<script type="module" src="street.js?v=0.21.3"></script>
+<script type="module" src="auth.js?v=0.21.3"></script>
 <script>
 (function(){
   // Preload the poster that matches this screen's shape (same breakpoints as CSS).
@@ -3268,7 +3271,8 @@
   function renderModeHud(){
     var el=document.getElementById('modeHud'); if(!el)return;
     finishExamIfDone();
-    var bits=['💰 '+window.AcmeModes.pricing(ty.pricing).name];
+    var bits=['🕐 '+window.AcmeClock.formatClock(refreshClockFx()),
+      '💰 '+window.AcmeModes.pricing(ty.pricing).name];
     if(ty.nightClass)bits.push('🌙 夜間班');
     if(examLeftMs()>0)bits.push('📚 考試日 '+Math.ceil(examLeftMs()/1000)+'s');
     if(clockFx.notes.length)bits.push(clockFx.notes.join(' · '));
@@ -3757,9 +3761,10 @@
   }
   function actGain(n,x,y,label){
     ty.coins+=n; ty.earned+=n; ty.activeEarned=(ty.activeEarned||0)+n;
-    if(x!==undefined)popText(x,y,(label||'')+'+$'+n);
-    actCoinFly(x===undefined?50:x,y===undefined?45:y,Math.min(10,4+Math.floor(n/25)));
-    renderTy(); checkStory();
+    try{if(x!==undefined)popText(x,y,(label||'')+'+$'+n);
+    actCoinFly(x===undefined?50:x,y===undefined?45:y,Math.min(10,4+Math.floor(n/25)));}catch(e){}
+    try{renderTy();}catch(e){}
+    try{checkStory();}catch(e){}
   }
   function actCoinFly(x,y,count){
     var target=tyCoins.getBoundingClientRect(), host=tyEl.getBoundingClientRect();
@@ -3913,32 +3918,31 @@
   function actJudge(saysRight){
     if(!actMarking||actMarking.done||!actMarking.paper)return;
     if(ty.markPapers<1){actEndMarking();return;}
+    var paper=actMarking.paper; actMarking.paper=null; /* consume first: no double-judge / infinite farm */
     ty.markPapers--;
     if(ty.markPapers<10&&!ty.markPaperAt)ty.markPaperAt=Date.now();
-    var right=saysRight===actMarking.paper.isRight;
+    var right=saysRight===paper.isRight, coin=0;
     if(right){
       actMarking.correct++;
       ty.markCorrect=(ty.markCorrect||0)+1;
-      var coin=window.AcmeActive.markingCoinPerCorrect(ty.buildingLv)+lv('printer')*2+
+      coin=window.AcmeActive.markingCoinPerCorrect(ty.buildingLv)+lv('printer')*2+
         Math.floor(actMarking.correct/5)*2;
       actMarking.coins+=coin;
-      actGain(coin,50,42,'✓');
     }else{
       actMarking.wrong++;
       actMarking.ends-=2000;
-      popText(50,42,'✗ 批錯咗！−2 秒');
-      activeRender();
     }
-    if(ty.markPapers<1||Date.now()>=actMarking.ends)actEndMarking();
-    else actNextPaper();
-    saveTy();
+    var finished=ty.markPapers<1||Date.now()>=actMarking.ends;
+    if(finished)actEndMarking(); else actNextPaper();
+    if(right)actGain(coin,50,42,'✓');
+    else{try{popText(50,42,'✗ 批錯咗！−2 秒');}catch(e){} try{activeRender();}catch(e){}}
+    try{saveTy();}catch(e){}
   }
   function actEndMarking(){
     if(!actMarking||actMarking.done)return;
-    actMarking.done=true;
+    actMarking.done=true; actMarking.paper=null;
     var judged=actMarking.correct+actMarking.wrong;
     var res=window.AcmeActive.markingBonus(judged,actMarking.correct);
-    if(res.bonus>0)actGain(res.bonus,50,38,'結算獎金 ');
     if(res.repBump>0)ty.repBonus=(ty.repBonus||0)+res.repBump;
     actEl('actPaper').style.display='none';
     actEl('actJudgeRight').style.display='none';
@@ -3950,16 +3954,25 @@
       '（準確率 '+Math.round(res.accuracy*100)+'%）<br>今次賺咗 $'+
       (actMarking.coins+res.bonus)+(res.repBump?' · ⭐ 聲譽上升！':'')+
       '<br><small>功課每 20 秒再嚟一份（上限 10 份）</small>';
-    actPulse(); activeRender();
+    try{actPulse();}catch(e){}
     setTimeout(function(){
       actEl('actMark').classList.remove('show');
-      actMarking=null; activeRender();
+      actMarking=null; try{activeRender();}catch(e){}
     },2400);
-    saveTy(); renderTy();
+    if(res.bonus>0)actGain(res.bonus,50,38,'結算獎金 ');
+    try{activeRender();}catch(e){}
+    try{saveTy();}catch(e){}
+    try{renderTy();}catch(e){}
+  }
+  function actCloseMarking(){
+    if(actMarking&&!actMarking.done){actEndMarking();return;}
+    actEl('actMark').classList.remove('show'); actMarking=null;
+    try{activeRender();}catch(e){}
   }
   actEl('actMarkBtn').addEventListener('click',actStartMarking);
   actEl('actJudgeRight').addEventListener('click',function(){actJudge(true);});
   actEl('actJudgeWrong').addEventListener('click',function(){actJudge(false);});
+  actEl('actMarkClose').addEventListener('click',actCloseMarking);
   /* ----- 黃金學生 ----- */
   function actSpawnGolden(){
     if(actGolden||!window.AcmeTycoon)return;
@@ -4097,8 +4110,10 @@
     var pill=document.getElementById('gameClock');
     var authEl=document.getElementById('authScreen');
     var bootEl=document.getElementById('loading');
+    var inGame=['tycoon','street','school','boss'].some(function(id){
+      var e=document.getElementById(id); return e&&e.classList.contains('show');});
     if(pill)pill.style.display=
-      ((authEl&&authEl.classList.contains('show'))||
+      (inGame||(authEl&&authEl.classList.contains('show'))||
        (bootEl&&!bootEl.classList.contains('done')))?'none':'';
     if(pill){
       var real=new Date();
