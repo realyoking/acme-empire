@@ -1,4 +1,4 @@
-/* 《補習社帝國 Acme Empire》v0.22.1 — 唐子深紀念書院真 3D 七層大樓 + 校園地圖
+/* 《補習社帝國 Acme Empire》v0.22.4 — 唐子深紀念書院真 3D 七層大樓 + 校園地圖
    Building view (school3d.js): 7 floors x 4 named rooms, lift selector,
    tap a room for a small activity/reward (per-room cooldown). Campus view
    keeps the v0.18 SimCity-like-but-easy 6 plots （圖書館/操場/小食部 Lv1-5,
@@ -241,12 +241,33 @@
     if (html !== undefined) e.innerHTML = html;
     return e;
   }
-  function schoolToast(msg) {
+  function schoolToast(msg, ms, reward) {
     if (!toastEl) { if (bridge && bridge.toast) bridge.toast(msg); return; }
     toastEl.textContent = msg;
+    toastEl.classList.toggle('reward', !!reward);
     toastEl.classList.add('show');
     clearTimeout(schoolToast._t);
-    schoolToast._t = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+    schoolToast._t = setTimeout(function () {
+      toastEl.classList.remove('show'); toastEl.classList.remove('reward');
+    }, ms || 2600);
+  }
+  /* v0.22.4 (dih retest): activity reward was easy to miss and the coins HUD
+     looked stale. Big centre pop + coins pill pulse, HUD updated first. */
+  function rewardPop(text) {
+    if (!root) return;
+    var pop = root.querySelector('#scRewardPop');
+    if (pop) {
+      pop.textContent = text;
+      pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
+      clearTimeout(rewardPop._t);
+      rewardPop._t = setTimeout(function () { pop.classList.remove('show'); }, 1700);
+    }
+    var pill = root.querySelector('#scCoinsPill');
+    if (pill) {
+      pill.classList.remove('pulse'); void pill.offsetWidth; pill.classList.add('pulse');
+      clearTimeout(rewardPop._p);
+      rewardPop._p = setTimeout(function () { pill.classList.remove('pulse'); }, 900);
+    }
   }
   function commit() {
     normalize(ty());
@@ -380,7 +401,7 @@
     '@keyframes scBob{from{transform:translateY(0)}to{transform:translateY(-4px)}}',
     '.sc-walker .sc-name{position:absolute;left:50%;top:-20px;transform:translateX(-50%);white-space:nowrap;',
     'background:rgba(10,28,64,.85);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}',
-    '.sc-sheet{position:absolute;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(96vw,560px);',
+    '.sc-sheet{position:absolute;z-index:110;left:50%;bottom:0;transform:translate(-50%,110%);width:min(96vw,560px);',
     'background:url(assets/paper.webp) center/cover #fff8e6;border:3px solid #b57a00;border-bottom:0;',
     'border-radius:24px 24px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));',
     'box-shadow:0 -18px 50px rgba(0,0,0,.45);transition:transform .28s}',
@@ -406,11 +427,19 @@
     '.sc-act.ghost{background:#fff;color:#33415c;box-shadow:0 5px 0 #b9c6dd}',
     '.sc-close{position:absolute;top:10px;right:12px;width:38px;height:38px;border-radius:50%;cursor:pointer;',
     'border:3px solid #10234d;background:#fff;color:#173a85;font-weight:900;font-size:16px}',
-    '.sc-toast{position:absolute;z-index:9;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));',
-    'transform:translate(-50%,16px);background:rgba(10,28,64,.94);color:#fff;border-radius:999px;',
-    'padding:11px 20px;font-weight:800;font-size:15px;opacity:0;visibility:hidden;transition:.25s;',
-    'max-width:min(92vw,calc(100vw - 76px));text-align:center;pointer-events:none}',
+    '.sc-toast{position:absolute;z-index:120;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));',
+    'transform:translate(-50%,16px);background:rgba(10,28,64,.94);color:#fff;border-radius:20px;line-height:1.35;',
+    'padding:11px 18px;font-weight:800;font-size:14.5px;opacity:0;visibility:hidden;transition:.25s;',
+    'width:max-content;max-width:min(88vw,330px);text-align:center;pointer-events:none}',
     '.sc-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}',
+    '.sc-toast.reward{background:linear-gradient(180deg,#2b5cc4,#173a85);border:3px solid #ffd34d;font-size:15px;padding:12px 20px;box-shadow:0 10px 30px rgba(0,0,0,.45)}',
+    '.sc-rewardpop{position:absolute;z-index:121;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);opacity:0;visibility:hidden;pointer-events:none;',
+    'background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;border:4px solid #8a5a00;border-radius:22px;padding:12px 24px;',
+    'font-weight:900;font-size:28px;box-shadow:0 8px 0 #8a5a00,0 22px 44px rgba(0,0,0,.4);transition:opacity .18s,transform .18s;white-space:nowrap}',
+    '.sc-rewardpop.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}',
+    '.sc-pill.pulse{animation:scPulseCoins .45s ease-in-out 2}',
+    '@keyframes scPulseCoins{0%{transform:scale(1)}50%{transform:scale(1.22);background:#ffe9a8}100%{transform:scale(1)}}',
+    '#school .sc-hud img{max-height:26px}',
     '.sc-stars{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s;',
     'background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 32% 8%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 22%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 74% 12%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 88% 28%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 45% 34%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 22% 40%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 66% 40%,#fff 50%,transparent 51%)}',
     '.sc-move-banner{position:absolute;z-index:7;top:calc(104px + env(safe-area-inset-top));left:50%;',
@@ -483,18 +512,18 @@
       '<div class="sc-3dwrap" id="sc3dWrap" style="display:none"><div id="sc3d" style="position:absolute;inset:0"></div></div>' +
       '<div class="sc-campus" id="scCampus">' +
       '<div class="sc-path"></div>' +
-      '<div class="sc-main">' + mainBuildingSvg() + '<img class="sc-main-logo" src="assets/school-logo-shield.webp" alt=""></div>' +
+      '<div class="sc-main">' + mainBuildingSvg() + '<img class="sc-main-logo" src="assets/school-logo-shield.webp?v=0.22.4" alt="" data-fb="🏫"></div>' +
       '<div class="sc-tree" style="left:2%;top:30%">🌳</div>' +
       '<div class="sc-tree" style="right:2%;top:30%">🌳</div>' +
       '<div class="sc-tree" style="left:6%;top:82%">🌲</div>' +
       '<div class="sc-tree" style="right:6%;top:82%">🌲</div>' +
       '<div id="scPlots"></div>' +
       '<div id="scWalkers"></div>' +
-      '<div class="sc-gate"><img class="sc-gate-logo" src="assets/school-logo.webp" alt="' + SCHOOL_NAME + '校徽"><span class="sc-gate-sign">' + SCHOOL_NAME + '</span></div>' +
+      '<div class="sc-gate"><img class="sc-gate-logo" src="assets/school-logo.webp?v=0.22.4" data-fb="🏫" alt="' + SCHOOL_NAME + '校徽"><span class="sc-gate-sign">' + SCHOOL_NAME + '</span></div>' +
       '</div>' +
       '<div class="sc-hud">' +
-      '<span class="sc-title"><img src="assets/school-logo-shield.webp" alt="">' + SCHOOL_NAME + '</span>' +
-      '<span class="sc-pill"><img src="assets/coins.webp" alt="">$<span id="scCoins">0</span></span>' +
+      '<span class="sc-title"><img src="assets/school-logo-shield.webp?v=0.22.4" alt="" data-fb="🏫">' + SCHOOL_NAME + '</span>' +
+      '<span class="sc-pill" id="scCoinsPill"><img src="assets/coins.webp?v=0.22.4" alt="" data-fb="🪙">$<span id="scCoins">0</span></span>' +
       '<button class="sc-back" id="scBack">返補習社 ⌂</button>' +
       '</div>' +
       '<div class="sc-bonus" id="scBonus"></div>' +
@@ -505,6 +534,7 @@
       '<div class="sc-chips" id="scChips" style="display:none"></div>' +
       '<button class="sc-move-banner" id="scMoveBanner" style="display:none"></button>' +
       '<div class="sc-sheet" id="scSheet"></div>' +
+      '<div class="sc-rewardpop" id="scRewardPop"></div>' +
       '<div class="sc-toast" id="scToast"></div>';
     document.body.appendChild(root);
     sheet = root.querySelector('#scSheet');
@@ -589,18 +619,17 @@
     if (now >= (t.school.recruitAt || 0)) {
       t.school.recruitAt = now + RECRUIT_CD_MS;
       var cap = t.seatsOwned || 4;
-      if ((t.pendingStudents || 0) < cap) {
-        t.pendingStudents = (t.pendingStudents || 0) + 1;
-        schoolToast('💬 ' + c.name + '：「' + line + '」佢介紹咗個同學嚟 Acme！🎓');
-      } else {
-        t.coins += 40; t.earned += 40;
-        schoolToast('💬 ' + c.name + '：「' + line + '」招生獎勵 +$40！');
-      }
+      var gotStudent = (t.pendingStudents || 0) < cap;
+      if (gotStudent) t.pendingStudents = (t.pendingStudents || 0) + 1;
+      else { t.coins += 40; t.earned += 40; }
       bridge.save();
+      renderMap(); /* coins HUD updates instantly, before the toast */
       if (bridge.render) bridge.render();
-      renderMap();
+      rewardPop(gotStudent ? '🎓 +1 同學' : '💰 +$40');
+      schoolToast('💬 ' + c.name + '：「' + line + '」' +
+        (gotStudent ? '佢介紹咗個同學嚟 Acme！🎓' : '招生獎勵 +$40！'), 3400, true);
     } else {
-      schoolToast('💬 ' + c.name + '：「' + line + '」');
+      schoolToast('💬 ' + c.name + '：「' + line + '」', 3400);
     }
   }
 
@@ -726,11 +755,12 @@
       var r = doActivity(ty(), id);
       if (!r.ok) { schoolToast('⏳ ' + cdText(r.cdLeftMs || 0)); tapRoom(id); return; }
       bridge.save();
+      hideSheet(); /* v0.22.4: sheet staying open hid the reward (dih retest) */
+      renderMap(); /* coins HUD updates instantly */
       if (bridge.render) bridge.render();
+      rewardPop('💰 +$' + r.reward);
       schoolToast(room.icon + ' ' + r.line + ' +$' + r.reward +
-        (r.student ? ' 仲介紹咗個同學嚟 Acme！🎓' : ''));
-      renderMap();
-      tapRoom(id);
+        (r.student ? ' 仲介紹咗個同學嚟 Acme！🎓' : ''), 3400, true);
     });
   }
 
