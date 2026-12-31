@@ -156,6 +156,11 @@
   .settings-row .v{font-weight:900;color:#fff;text-align:right}
   .settings-row .v small{display:block;font-size:12px;font-weight:700;color:#bcd2ff;margin-top:2px}
   a.settings-row{text-decoration:none;color:#fff}
+  button.settings-row{width:100%;cursor:pointer;font-family:inherit;color:#fff;text-align:left}
+  button.settings-row:active{transform:scale(.99)}
+  .gfx-pill{font-weight:900;color:#10234d;background:linear-gradient(180deg,#ffd34d,#ff9500);
+    border:2px solid #10234d;border-radius:999px;padding:6px 14px;box-shadow:0 3px 0 #8a5a00}
+  .gfx-pill.off{background:linear-gradient(180deg,#b9c6dd,#7d8aa5);color:#10234d;box-shadow:0 3px 0 #42506e}
   a.settings-row:active{transform:scale(.99)}
   .ig{display:flex;align-items:center;gap:10px;font-weight:900}
   .ig svg{width:24px;height:24px;fill:#fff;flex:0 0 auto}
@@ -973,7 +978,11 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.20.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.21.0</span></div>
+    <button class="settings-row" id="gfxToggle" type="button">
+      <span class="k">畫質<small style="display:block;font-size:12px;font-weight:700;color:#bcd2ff;margin-top:2px">撳一下切換 · 會重新載入</small></span>
+      <span class="gfx-pill" id="gfxPill">高畫質</span>
+    </button>
     <div class="settings-row"><span class="k">製作</span><span class="v">ByYKStudio<small>Made by ByYKStudio</small></span></div>
     <a class="settings-row" href="https://www.instagram.com/ByYKStudio" target="_blank" rel="noopener">
       <span class="ig"><span class="ig-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 4 4 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg></span>Instagram</span>
@@ -1288,11 +1297,11 @@
 <script src="active-core.js?v=0.17.0"></script>
 <script src="expansion-core.js?v=0.17.0"></script>
 <script src="daynight-core.js?v=0.20.0"></script>
-<script src="school.js?v=0.20.0"></script>
+<script src="school.js?v=0.21.0"></script>
 <script type="module" src="students.js?v=0.16.0"></script>
-<script type="module" src="tycoon3d.js?v=0.20.0"></script>
-<script type="module" src="boss3d.js?v=0.17.0"></script>
-<script type="module" src="street.js?v=0.20.0"></script>
+<script type="module" src="tycoon3d.js?v=0.21.0"></script>
+<script type="module" src="boss3d.js?v=0.21.0"></script>
+<script type="module" src="street.js?v=0.21.0"></script>
 <script type="module" src="auth.js?v=0.19.0"></script>
 <script>
 (function(){
@@ -3691,6 +3700,20 @@
   var settings=document.getElementById('settings');
   function openSettings(){if(window.AcmeAuth&&window.AcmeAuth.refreshAccountUI)window.AcmeAuth.refreshAccountUI();settings.classList.add('show');settings.setAttribute('aria-hidden','false');}
   function closeSettings(){settings.classList.remove('show');settings.setAttribute('aria-hidden','true');}
+  /* v0.21.0 畫質 toggle （高畫質 / 慳電模式）: gfx.js reads localStorage acmeGfx */
+  var gfxPill=document.getElementById('gfxPill');
+  function renderGfxPill(){
+    var off=false; try{off=localStorage.getItem('acmeGfx')==='off';}catch(e){}
+    gfxPill.textContent=off?'慳電模式':'高畫質';
+    gfxPill.classList.toggle('off',off);
+  }
+  renderGfxPill();
+  document.getElementById('gfxToggle').addEventListener('click',function(){
+    var off=false; try{off=localStorage.getItem('acmeGfx')==='off';}catch(e){}
+    try{localStorage.setItem('acmeGfx',off?'on':'off');}catch(e){}
+    renderGfxPill();
+    setTimeout(function(){location.reload();},250);
+  });
   document.getElementById('settingsBtn').addEventListener('click',openSettings);
   document.getElementById('settingsClose').addEventListener('click',closeSettings);
   settings.addEventListener('click',function(e){if(e.target===settings)closeSettings();});
