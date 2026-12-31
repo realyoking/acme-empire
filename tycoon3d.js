@@ -10,6 +10,7 @@ import {GFX_ON, applyRenderer, softSun, groundMaps, contactShadow, aoStrip, glow
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
+let running = false, watchdog = null, lastFrameAt = 0; // v0.21.8 rAF-stall watchdog
 let dnHemi = null, dnSun = null, dnFill = null, dnState = null; /* v0.20 day/night */
 let desks = [], students = [], items = {}, fanBlades = null;
 let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null, billyTexGlobal=null;
@@ -737,6 +738,10 @@ async function initOnce() {
   applyRenderer(renderer, 1.16, true); // ACES kept (was already on here)
   container.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('acme-tycoon-contextlost'));
+  });
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8fc3e8);
@@ -1198,9 +1203,9 @@ function animateStudent(st, dt) {
   }
 }
 
-function loop() {
-  raf = requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
+function frameStep() {
+  lastFrameAt = performance.now();
+  const dt = Math.min(clock.getDelta(), 0.5);
   const t = clock.elapsedTime;
   camAngle += (camTargetAngle - camAngle) * 0.06;
   const R = 25;
@@ -1239,6 +1244,10 @@ function loop() {
   tickGfx(t); // window caustic shimmer
   renderer.render(scene, camera);
 }
+function loop() {
+  raf = requestAnimationFrame(loop);
+  frameStep();
+}
 
 function setDayNight(t) {
   dnState = t;
@@ -1259,12 +1268,27 @@ window.AcmeTycoon = {
     if (dnState) setDayNight(dnState);
     resize();
     requestAnimationFrame(resize);
+    running = true;
     if (!raf) { clock.start(); loop(); }
+    // v0.21.8: paint one frame synchronously — if rAF is paused (hidden /
+    // headless tester tab) the canvas otherwise stays transparent and only
+    // the CSS blue gradient shows, desks/students never appear.
+    frameStep();
+    if (!watchdog) watchdog = setInterval(() => {
+      if (running && performance.now() - lastFrameAt > 400) frameStep();
+    }, 250);
     return ready;
   },
   stop() {
+    running = false;
     if (raf) cancelAnimationFrame(raf);
     raf = null;
+    if (watchdog) { clearInterval(watchdog); watchdog = null; }
+  },
+  diagnostics() {
+    return { ready, running, desks: desks.length, students: students.length,
+      canvas: renderer ? [renderer.domElement.width, renderer.domElement.height] : null,
+      lastFrameAgoMs: lastFrameAt ? Math.round(performance.now() - lastFrameAt) : null };
   },
   setDeskCount,
   setBuilding,
