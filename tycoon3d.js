@@ -1,10 +1,12 @@
-// 《補習社帝國》經營課室 v0.14.0 — building = space only; desks/chairs bought,
+// 《補習社帝國》經營課室 v0.21.0 畫質升級（木地板 noise/roughness/normal、牆腳 AO、
+// 窗光 caustic shimmer、燈/星 glow、老師 rim halo、低暖太陽）· v0.14.0 — building = space only; desks/chairs bought,
 // placed by player (custom layout), chair levels, multiple teachers.
 // Real furniture models (Kenney Furniture Kit, CC0) + cartoon student sprites
 // matching the game's poster art. Drag to orbit.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bustCanvas } from './students.js?v=0.15.0';
+import {GFX_ON, applyRenderer, softSun, groundMaps, contactShadow, aoStrip, glowSprite, rimHalo, causticPatch, tickGfx,} from './gfx.js?v=0.21.0';
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
@@ -138,6 +140,10 @@ function floorTexture() {
       g.fillRect(0, y, w, 3);
       const joint = (r * 197) % w;
       g.fillRect(joint, y, 3, h / rows);
+      for (let i = 0; i < 260; i++) { // procedural grain speckle per plank
+        g.fillStyle = i % 3 ? 'rgba(120,72,30,.14)' : 'rgba(255,226,170,.16)';
+        g.fillRect((i * 47 + r * 31) % w, y + ((i * 29) % (h / rows)), 7, 2);
+      }
       g.strokeStyle = 'rgba(150,95,45,.35)';
       for (let i = 0; i < 5; i++) {
         g.beginPath();
@@ -224,8 +230,11 @@ function buildRoom() {
   const floorTex = floorTexture();
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
   floorTex.repeat.set(2, 2);
+  const woodMaps = GFX_ON ? groundMaps('wood') : null;
+  if (woodMaps) { woodMaps.roughnessMap.repeat.set(2, 2); woodMaps.normalMap.repeat.set(2, 2); }
   const floor = new THREE.Mesh(new THREE.BoxGeometry(11, 0.3, 9),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 }));
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 1,
+      ...(woodMaps || {}), normalScale: new THREE.Vector2(0.35, 0.35) }));
   floor.position.set(0, -0.15, 0.4); floor.receiveShadow = true;
   room.add(floor);
   room.add(box(11.6, 0.55, 9.6, 0x7a4a24, 0, -0.58, 0.4)); // diorama base
@@ -242,6 +251,22 @@ function buildRoom() {
   room.add(trim1, trim2);
   room.add(box(11, 0.35, 0.36, 0xd9b98a, 0, 0.17, -4.08));
   room.add(box(0.36, 0.35, 9, 0xd9b98a, -5.48, 0.17, 0.4));
+  // v0.21 AO: dark gradient seams where walls meet floor + corner blob
+  const aoBack = aoStrip(11, 1.5, 0.42); aoBack.position.set(0, 0.75, -3.93); room.add(aoBack);
+  const aoLeft = aoStrip(9, 1.5, 0.42);
+  aoLeft.rotation.y = Math.PI / 2; aoLeft.position.set(-5.33, 0.75, 0.4); room.add(aoLeft);
+  const aoFloorBack = aoStrip(11, 1.6, 0.34);
+  aoFloorBack.rotation.x = -Math.PI / 2; aoFloorBack.rotation.z = Math.PI;
+  aoFloorBack.position.set(0, 0.015, -3.2); room.add(aoFloorBack);
+  const aoFloorLeft = aoStrip(9, 1.6, 0.34);
+  aoFloorLeft.rotation.x = -Math.PI / 2; aoFloorLeft.rotation.z = Math.PI / 2;
+  aoFloorLeft.position.set(-4.7, 0.015, 0.4); room.add(aoFloorLeft);
+  // window light patch with animated caustic shimmer on the floorboards
+  const winLight = causticPatch(3.6, 4.6, 0.13);
+  winLight.position.set(-3.4, 0.02, 0.2); winLight.rotation.z = 0.35;
+  room.add(winLight);
+  const winGlow = glowSprite(0xffe9a8, 4.6, 0.20);
+  winGlow.position.set(-5.1, 2.8, -0.3); room.add(winGlow);
 
   // blackboard with real chalk writing
   const board = new THREE.Group();
@@ -259,6 +284,8 @@ function buildRoom() {
     boardStars.add(st);
   }
   boardStars.visible = false;
+  const starGlow = glowSprite(0xffd34d, 5.6, 0.30);
+  starGlow.position.set(0, 1.52, 0.25); boardStars.add(starGlow);
   board.add(boardStars);
   board.position.set(-0.7, 2.6, -3.9);
   room.add(board);
@@ -364,7 +391,14 @@ function buildFurniture() {
   items.plant = placeModel('pottedPlant', 4.85, 0, 3.9, 2.6);
   if (items.plant) items.plant.visible = false;
   items.lamp = placeModel('lampRoundFloor', -5.0, 0, 0.9, 2.3);
-  if (items.lamp) items.lamp.visible = false;
+  if (items.lamp) {
+    items.lamp.visible = false;
+    const lampGlow = glowSprite(0xffdf9e, 2.2, 0.5);
+    lampGlow.position.set(-5.0, 1.85, 0.9);
+    lampGlow.visible = false;
+    scene.add(lampGlow);
+    items.lampGlow = lampGlow;
+  }
   items.sofa = new THREE.Group();
   scene.add(items.sofa);
   items.speaker = placeModel('speaker', 4.95, 0, 0.4, 2.2, -0.5);
@@ -473,6 +507,7 @@ function showItem(name) {
     items.snack.visible = true;
   } else if (items[name]) {
     items[name].visible = true;
+    if (name === 'lamp' && items.lampGlow) items.lampGlow.visible = true;
   }
 }
 
@@ -486,6 +521,7 @@ function spritePlane(texture, height) {
   return mesh;
 }
 function shadowBlob(r = 0.55) {
+  if (GFX_ON) { const ao = contactShadow(r, r * 0.82, 0.38); ao.position.y = 0.03; return ao; }
   const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
   m.rotation.x = -Math.PI / 2;
@@ -558,6 +594,7 @@ function buildDeskUnit(shadows = true, chairLv = 1) {
   book.rotation.y = 0.16;
   g.add(book);
   g.add(box(0.52, 0.025, 0.4, 0x2b5cc4, -0.06, 0.66, 0));
+  const deskAO = contactShadow(0.95, 1.05, 0.30); deskAO.position.set(0, 0.02, 0.25); g.add(deskAO);
   // invisible hit box so layout clicks/drags reliably select the set
   const hit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.9),
     new THREE.MeshBasicMaterial({ visible: false }));
@@ -582,29 +619,23 @@ function progressBar() {
 async function init() {
   if (renderer) return;
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  applyRenderer(renderer, 1.16, true); // ACES kept (was already on here)
   container.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8fc3e8);
-  scene.fog = new THREE.Fog(0x8fc3e8, 30, 52);
+  scene.fog = new THREE.Fog(0x8fc3e8, GFX_ON ? 34 : 30, GFX_ON ? 58 : 52); // subtle: room stays clear
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   clock = new THREE.Clock();
 
   dnHemi = new THREE.HemisphereLight(0xfff6e6, 0x9a7a55, 1.15);
   scene.add(dnHemi);
-  const sun = new THREE.DirectionalLight(0xfff0d6, 2.3); dnSun = sun;
-  sun.position.set(-8, 13, 6);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const sun = new THREE.DirectionalLight(0xffe6bd, 2.45); dnSun = sun;
+  sun.position.set(-11, 8.5, 5); // lower + warmer: long window-light shadows
+  softSun(sun, { normalBias: 0.03 });
   sun.shadow.camera.left = -11; sun.shadow.camera.right = 11;
   sun.shadow.camera.top = 11; sun.shadow.camera.bottom = -11;
-  sun.shadow.bias = -0.0004;
   scene.add(sun);
   const fill = new THREE.DirectionalLight(0xd6e9ff, 0.6); dnFill = fill;
   fill.position.set(9, 7, 10);
@@ -628,7 +659,8 @@ async function init() {
     teacherSprite = new THREE.Group();
     const sp = spritePlane(teacherTex, 2.15);
     sp.position.y = 1.08;
-    teacherSprite.add(sp, shadowBlob(0.5));
+    const halo = rimHalo(0xffd98a, 2.5, 2.7, 0.5); halo.position.set(0, 1.15, -0.06);
+    teacherSprite.add(halo, sp, shadowBlob(0.5));
     teacherSprite.position.set(-1.85, 0, -2.75);
     teacherSprite.userData.sprite = sp;
     scene.add(teacherSprite);
@@ -641,7 +673,8 @@ async function init() {
     billyTeacher = new THREE.Group();
     const sp = spritePlane(billyTex, 2.3);
     sp.position.y = 1.16;
-    billyTeacher.add(sp, shadowBlob(0.52));
+    const bHalo = rimHalo(0xffc98a, 2.6, 2.85, 0.5); bHalo.position.set(0, 1.22, -0.06);
+    billyTeacher.add(bHalo, sp, shadowBlob(0.52));
     billyTeacher.position.set(3.1, 0, -2.8);
     billyTeacher.userData.sprite = sp;
     billyTeacher.visible = false;
@@ -860,7 +893,8 @@ function teacherFigure(t, x) {
   }
   const sp = spritePlane(tex, 2.05);
   sp.position.y = 1.04;
-  g.add(sp, shadowBlob(0.5));
+  const halo = rimHalo(0xffd98a, 2.35, 2.55, 0.45); halo.position.set(0, 1.1, -0.06);
+  g.add(halo, sp, shadowBlob(0.5));
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42),
     new THREE.MeshBasicMaterial({ map: nameplateTexture(t.label || t.name), transparent: true, side: THREE.DoubleSide }));
   plate.position.y = 2.42;
@@ -1011,7 +1045,10 @@ function spawnStudent(studySeconds, student, opts) {
   const group = new THREE.Group();
   const spriteH = (student ? 1.78 : 1.95) * DESK_SCALE;
   const sprite = spritePlane(tex, spriteH);
-  if (opts.golden) sprite.material.color.setHex(0xffd34d);
+  if (opts.golden) {
+    sprite.material.color.setHex(0xffd34d);
+    const gGlow = glowSprite(0xffd34d, 2.6, 0.55); gGlow.position.y = 0.95; group.add(gGlow);
+  }
   sprite.position.y = spriteH / 2;
   group.add(sprite, shadowBlob(0.48 * DESK_SCALE));
   group.position.set(4.6, 0, -3.25);
@@ -1120,6 +1157,7 @@ function loop() {
     if (st.dead) { scene.remove(st.group); scene.remove(st.bar); return false; }
     return true;
   });
+  tickGfx(t); // window caustic shimmer
   renderer.render(scene, camera);
 }
 
