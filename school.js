@@ -230,14 +230,14 @@
     '#school.show{opacity:1;visibility:visible}',
     '.sc-hud{position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;',
     'display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-    '.sc-title{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;border:3px solid #10234d;',
+    '.sc-title{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:0 0 auto;background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;border:3px solid #10234d;',
     '.sc-title img{height:36px;width:auto;display:block;margin:-6px 0 -6px -6px}',
     'border-radius:999px;padding:8px 16px;font-weight:900;font-size:17px;letter-spacing:.06em;',
     'box-shadow:0 4px 0 #0b1e47,0 10px 24px rgba(0,0,0,.3)}',
     '.sc-pill{background:rgba(255,255,255,.94);border:3px solid #10234d;border-radius:999px;',
-    'padding:6px 14px;font-weight:900;font-size:16px;color:#173a85;display:flex;align-items:center;gap:6px}',
+    'padding:6px 14px;font-weight:900;font-size:16px;color:#173a85;display:flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto}',
     '.sc-pill img{width:20px;height:20px}',
-    '.sc-back{margin-left:auto;border:3px solid #10234d;border-radius:999px;cursor:pointer;',
+    '.sc-back{margin-left:auto;white-space:nowrap;flex:0 0 auto;border:3px solid #10234d;border-radius:999px;cursor:pointer;',
     'background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;font-weight:900;font-size:15px;',
     'padding:9px 16px;box-shadow:0 4px 0 #8a5a00}',
     '.sc-back:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5a00}',
@@ -317,8 +317,9 @@
     '.sc-move-banner{position:absolute;z-index:7;top:calc(96px + env(safe-area-inset-top));left:50%;',
     'transform:translateX(-50%);background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;',
     'border:3px solid #8a5a00;border-radius:999px;padding:9px 18px;font-weight:900;font-size:15px;cursor:pointer}',
-    '@media (max-width:640px){.sc-plot{width:31vw}.sc-walker{width:44px;margin-left:-22px}',
-    '.sc-main{top:13%}.sc-title{font-size:15px;padding:7px 12px}}'
+    '@media (max-width:700px){.sc-plot{width:31vw}.sc-walker{width:44px;margin-left:-22px}',
+    '.sc-main{top:16%}.sc-title{font-size:14px;padding:6px 10px}.sc-pill{font-size:13px;padding:5px 10px}',
+    '.sc-back{font-size:13px;padding:7px 11px}.sc-bonus{top:calc(112px + env(safe-area-inset-top))}}'
   ].join('\n');
 
   var PLOT_POS = [
