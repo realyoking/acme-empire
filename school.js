@@ -1,4 +1,4 @@
-/* 《補習社帝國 Acme Empire》v0.22.0 — 唐子深紀念書院真 3D 七層大樓 + 校園地圖
+/* 《補習社帝國 Acme Empire》v0.22.1 — 唐子深紀念書院真 3D 七層大樓 + 校園地圖
    Building view (school3d.js): 7 floors x 4 named rooms, lift selector,
    tap a room for a small activity/reward (per-room cooldown). Campus view
    keeps the v0.18 SimCity-like-but-easy 6 plots （圖書館/操場/小食部 Lv1-5,
@@ -325,10 +325,13 @@
     '#school.show{opacity:1;visibility:visible}',
     '.sc-hud{position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;',
     'display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
-    '.sc-title{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:0 0 auto;background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;border:3px solid #10234d;',
-    '.sc-title img{height:28px;width:auto;display:block;margin:-4px 0 -4px -4px}',
-    'border-radius:999px;padding:6px 12px;font-weight:900;font-size:15px;letter-spacing:.06em;',
+    /* v0.22.1: .sc-title img used to sit INSIDE the unclosed .sc-title rule,
+       so the crest size never applied and the 256px shield covered the top
+       half of the screen (real.yoking IMG_7665). Keep img rule after }. */
+    '.sc-title{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:0 0 auto;background:linear-gradient(180deg,#2b5cc4,#173a85);color:#fff;border:3px solid #10234d;',
+    'border-radius:999px;padding:5px 11px 5px 7px;font-weight:900;font-size:14px;letter-spacing:.05em;',
     'box-shadow:0 4px 0 #0b1e47,0 10px 24px rgba(0,0,0,.3)}',
+    '.sc-title img{height:26px;width:26px;max-height:26px;max-width:26px;object-fit:contain;display:block;flex:0 0 auto}',
     '.sc-pill{background:rgba(255,255,255,.94);border:2.5px solid #10234d;border-radius:999px;',
     'padding:4px 10px;font-weight:900;font-size:13px;color:#173a85;display:flex;align-items:center;gap:5px;white-space:nowrap;flex:0 0 auto}',
     '.sc-pill img{width:20px;height:20px}',
@@ -336,9 +339,10 @@
     'background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;font-weight:900;font-size:13px;',
     'padding:7px 12px;box-shadow:0 4px 0 #8a5a00}',
     '.sc-back:active{transform:translateY(3px);box-shadow:0 1px 0 #8a5a00}',
-    '.sc-bonus{position:absolute;z-index:6;top:calc(58px + env(safe-area-inset-top));left:50%;',
-    'transform:translateX(-50%);background:rgba(10,28,64,.82);color:#ffe9a8;border-radius:999px;',
-    'padding:6px 16px;font-weight:800;font-size:13px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}',
+    '.sc-bonus{position:absolute;z-index:6;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);',
+    'background:rgba(10,28,64,.82);color:#ffe9a8;border-radius:999px;',
+    'padding:5px 12px;font-weight:800;font-size:12px;white-space:nowrap;max-width:calc(100vw - 20px);overflow:hidden;text-overflow:ellipsis}',
+    '#school.sc-building .sc-bonus{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));left:10px;transform:none;max-width:calc(100vw - 84px)}',
     '.sc-campus{position:absolute;inset:0}',
     '.sc-main{position:absolute;left:50%;top:11%;transform:translateX(-50%);width:min(62vw,430px);z-index:2;',
     'filter:drop-shadow(0 14px 18px rgba(20,60,20,.35))}',
@@ -402,41 +406,44 @@
     '.sc-act.ghost{background:#fff;color:#33415c;box-shadow:0 5px 0 #b9c6dd}',
     '.sc-close{position:absolute;top:10px;right:12px;width:38px;height:38px;border-radius:50%;cursor:pointer;',
     'border:3px solid #10234d;background:#fff;color:#173a85;font-weight:900;font-size:16px}',
-    '.sc-toast{position:absolute;z-index:9;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));',
+    '.sc-toast{position:absolute;z-index:9;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));',
     'transform:translate(-50%,16px);background:rgba(10,28,64,.94);color:#fff;border-radius:999px;',
     'padding:11px 20px;font-weight:800;font-size:15px;opacity:0;visibility:hidden;transition:.25s;',
-    'max-width:92vw;text-align:center;pointer-events:none}',
+    'max-width:min(92vw,calc(100vw - 76px));text-align:center;pointer-events:none}',
     '.sc-toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}',
     '.sc-stars{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s;',
     'background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 32% 8%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 22%,#ffe9a8 50%,transparent 51%),radial-gradient(1.5px 1.5px at 74% 12%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 88% 28%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 45% 34%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 22% 40%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 66% 40%,#fff 50%,transparent 51%)}',
-    '.sc-move-banner{position:absolute;z-index:7;top:calc(96px + env(safe-area-inset-top));left:50%;',
+    '.sc-move-banner{position:absolute;z-index:7;top:calc(104px + env(safe-area-inset-top));left:50%;',
     'transform:translateX(-50%);background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;',
     'border:3px solid #8a5a00;border-radius:999px;padding:9px 18px;font-weight:900;font-size:15px;cursor:pointer}',
 
-    '.sc-viewtabs{position:absolute;z-index:6;top:calc(100px + env(safe-area-inset-top));left:10px;display:flex;gap:8px}',
+    '.sc-viewtabs{position:absolute;z-index:6;top:calc(58px + env(safe-area-inset-top));left:10px;display:flex;gap:7px}',
     '.sc-tab{border:3px solid #10234d;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:900;font-size:14px;',
-    'padding:8px 14px;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff8e6;box-shadow:0 4px 0 rgba(16,35,77,.55)}',
+    'padding:7px 11px;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff8e6;box-shadow:0 4px 0 rgba(16,35,77,.55)}',
     '.sc-tab.on{background-image:url(assets/label-gold.webp);transform:translateY(2px);box-shadow:0 2px 0 rgba(16,35,77,.55)}',
     '.sc-3dwrap{position:absolute;inset:0;z-index:2}',
-    '.sc-lift{position:absolute;z-index:6;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;',
-    'background:url(assets/paper.webp) center/cover #fff8e6;border:3px solid #10234d;border-radius:16px;padding:8px 6px;box-shadow:0 6px 0 rgba(16,35,77,.45)}',
-    '.sc-lift b{text-align:center;font-size:12px;color:#5a3b00;letter-spacing:.1em}',
-    '.sc-lift button{border:2.5px solid #10234d;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:900;font-size:14px;',
-    'width:52px;padding:7px 0;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff}',
+    /* v0.22.1: lift is a compact horizontal row under the tabs, not a huge
+       right-hand column covering the outer rooms. */
+    '.sc-lift{position:absolute;z-index:6;left:10px;top:calc(104px + env(safe-area-inset-top));display:flex;flex-direction:row;gap:4px;max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none;',
+    'background:url(assets/paper.webp) center/cover #fff8e6;border:2.5px solid #10234d;border-radius:14px;padding:5px;box-shadow:0 5px 0 rgba(16,35,77,.45)}',
+    '.sc-lift::-webkit-scrollbar{display:none}',
+    '.sc-lift b{display:none}',
+    '.sc-lift button{flex:0 0 auto;border:2px solid #10234d;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:900;font-size:12.5px;',
+    'width:39px;padding:6px 0;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff}',
     '.sc-lift button.on{background-image:url(assets/label-green.webp);color:#0c3d1e}',
-    '.sc-floorname{position:absolute;z-index:6;top:calc(100px + env(safe-area-inset-top));right:10px;background:rgba(10,28,64,.85);',
-    'color:#ffe9a8;border-radius:999px;padding:7px 14px;font-weight:900;font-size:14px;white-space:nowrap}',
+    '.sc-floorname{position:absolute;z-index:6;top:calc(60px + env(safe-area-inset-top));right:10px;background:rgba(10,28,64,.85);',
+    'color:#ffe9a8;border-radius:999px;padding:6px 11px;font-weight:900;font-size:12.5px;white-space:nowrap;max-width:38vw;overflow:hidden;text-overflow:ellipsis}',
     '.sc-chips{position:absolute;z-index:6;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;',
     'overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}',
     '.sc-chips::-webkit-scrollbar{display:none}',
     '.sc-chip{flex:0 0 auto;border:3px solid #10234d;border-radius:14px;cursor:pointer;font-family:inherit;font-weight:900;font-size:15px;',
-    'padding:10px 14px;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff8e6;box-shadow:0 4px 0 rgba(16,35,77,.55)}',
+    'padding:8px 12px;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff8e6;box-shadow:0 4px 0 rgba(16,35,77,.55)}',
     '.sc-chip small{display:block;font-size:11px;color:#8a6a2b;font-weight:800}',
     '.sc-chip:active{transform:translateY(2px)}',
     '.sc-hint{flex:0 0 auto;align-self:center;background:rgba(10,28,64,.85);color:#fff;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px}',
     '@media (max-width:700px){.sc-plot{width:31vw}.sc-walker{width:44px;margin-left:-22px}',
-    '.sc-main{top:16%}.sc-title{font-size:14px;padding:6px 10px}.sc-pill{font-size:13px;padding:5px 10px}',
-    '.sc-back{font-size:13px;padding:7px 11px}.sc-bonus{top:calc(112px + env(safe-area-inset-top))}}'
+    '.sc-main{top:15%}.sc-pill{font-size:12.5px;padding:4px 9px}',
+    '.sc-back{font-size:12.5px;padding:6px 10px}.sc-tab{font-size:13px}}'
   ].join('\n');
 
   var PLOT_POS = [
@@ -613,6 +620,7 @@
     view = v;
     if (!root) return;
     var building = v === 'building';
+    root.classList.toggle('sc-building', building);
     root.querySelector('#scCampus').style.display = building ? 'none' : '';
     root.querySelector('#sc3dWrap').style.display = building ? '' : 'none';
     root.querySelector('#scLift').style.display = building ? '' : 'none';
@@ -644,6 +652,7 @@
     if (!threeOk) {
       schoolToast('3D 大樓載入唔到，先睇住校園空地啦 🌳');
       view = 'campus';
+      root.classList.remove('sc-building');
       root.querySelector('#scCampus').style.display = '';
       root.querySelector('#sc3dWrap').style.display = 'none';
       root.querySelector('#scLift').style.display = 'none';
@@ -668,12 +677,12 @@
       b.classList.toggle('on', Number(b.getAttribute('data-floor')) === curFloor);
     });
     var nameEl = root.querySelector('#scFloorName');
-    nameEl.textContent = curFloor < 0 ? '🏫 全棟七層 · 拖嚟轉 · 撳房入去玩'
+    nameEl.textContent = curFloor < 0 ? '🏫 全棟七層'
       : FLOORS[curFloor].label + ' ' + FLOORS[curFloor].name;
     var chips = root.querySelector('#scChips');
     chips.innerHTML = '';
     if (curFloor < 0) {
-      chips.appendChild(el('span', 'sc-hint', '🛗 撳右邊升降機去每一層，或者直接撳間房'));
+      chips.appendChild(el('span', 'sc-hint', '🛗 撳上面升降機去每一層，或者直接撳間房'));
       FLOORS.forEach(function (f, fi) {
         var b = el('button', 'sc-chip', f.label + ' ' + f.name + '<small>' +
           f.rooms.map(function (r) { return r.icon; }).join(' ') + '</small>');

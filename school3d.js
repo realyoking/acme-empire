@@ -1,4 +1,4 @@
-// 《補習社帝國》v0.22.0 — 唐子深紀念書院真 3D 七層大樓（dollhouse cutaway）。
+// 《補習社帝國》v0.22.1 — 唐子深紀念書院真 3D 七層大樓（dollhouse cutaway）。
 // 7 floors x 4 named rooms, drag to orbit, tap a room / classmate sprite,
 // lift selector focuses one floor (others dim). Phone-first: low mesh count
 // (~250 simple boxes), one 1024 shadow map in 高畫質， none in 慳電模式，
@@ -190,16 +190,31 @@ function buildScene() {
   if (dnState) applyDayNight(dnState);
 }
 
+function aspectNow() {
+  return Math.max(0.4, container.clientWidth / Math.max(1, container.clientHeight));
+}
 function fitDist(w, h) {
-  const aspect = Math.max(0.4, container.clientWidth / Math.max(1, container.clientHeight));
-  const t = Math.tan(THREE.MathUtils.degToRad(22.5));
-  return Math.max(h / 2 / t, w / 2 / (t * aspect)) * 1.12;
+  /* v0.22.1: use the live (portrait-widened) FOV and no extra 12% margin —
+     fixed 45deg FOV + fit width 19 + margin left the building tiny at the
+     bottom of a phone screen (real.yoking IMG_7665). */
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  return Math.max(h / 2 / t, w / 2 / (t * aspectNow())) * 1.02;
 }
 function setFloor(f) {
   curFloor = f;
   const H = FLOOR_H * 7;
-  if (f < 0) { targetGoal.set(0, H / 2 - 0.4, 0); distGoal = fitDist(19, H + 4); }
-  else { targetGoal.set(0, f * FLOOR_H + FLOOR_H / 2, 0); distGoal = fitDist(18.5, 6.5); }
+  const portrait = aspectNow() < 0.75;
+  if (f < 0) {
+    /* Portrait: fit a slightly cropped width so the 7 storeys fill the
+       space between the header/tabs/lift row and the bottom chips, shifted
+       down a little so it sits below the tabs instead of behind them.
+       Only the plinth edges crop; every room label stays on screen. */
+    targetGoal.set(0, H / 2 + (portrait ? 0.7 : -0.4), 0);
+    distGoal = fitDist(portrait ? 16.5 : 18.6, H + 3.2);
+  } else {
+    targetGoal.set(0, f * FLOOR_H + FLOOR_H / 2 + (portrait ? 0.4 : 0), 0);
+    distGoal = fitDist(portrait ? 16.3 : 18.2, 6.4);
+  }
   floorMats.forEach((mats, fi) => {
     const dim = f >= 0 && fi !== f;
     mats.forEach(m => { m.transparent = true; m.opacity = dim ? 0.16 : 1; m.depthWrite = !dim; });
@@ -211,7 +226,9 @@ function resize() {
   if (!renderer || !container) return;
   const w = container.clientWidth || 1, h = container.clientHeight || 1;
   renderer.setSize(w, h, false);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h;
+  camera.fov = camera.aspect < 0.65 ? 60 : camera.aspect < 1 ? 52 : 45;
+  camera.updateProjectionMatrix();
   setFloor(curFloor);
 }
 function applyDayNight(t) {
@@ -296,6 +313,7 @@ function mount(el, o) {
     if (renderer.domElement.parentNode !== el) el.appendChild(renderer.domElement);
     if (!built) buildScene();
     resize();
+    dist = distGoal; target.copy(targetGoal);
     running = true; lastTs = performance.now();
     if (!raf) raf = requestAnimationFrame(frame);
     return true;
