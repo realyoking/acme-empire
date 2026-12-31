@@ -1,4 +1,5 @@
-// 《補習社帝國》補習街 v0.19.0（賺夠 $500 解鎖） — Firebase-only multiplayer.
+// 《補習社帝國》補習街 v0.21.0 畫質升級（Reel 12 技：ACES/低暖太陽/AO/noise 地面/
+// roughness+normal/葉透光+rim/glow 水窪倒影+caustics/距離霧）· v0.19.0（賺夠 $500 解鎖） — Firebase-only multiplayer.
 // 16 plots along one street, each account owns a persistent centre that
 // stays on the street while offline; buildings grow through 15 levels.
 // Login, cloud save, presence, plot claims and the global leaderboard all
@@ -14,6 +15,7 @@ import {
   attractiveness, chooseCentre, cleanStats, sanitizeProfile,
   rankProfiles, choosePlot, lastSeenText, isPermissionDenied,
 } from './street-core.js?v=0.19.0';
+import {GFX_ON, applyRenderer, softSun, grassTexture, groundMaps, leafMaterial, contactShadow, glowSprite, setGlowNight, rimHaloSprite, puddle, hazePlane, tickGfx,} from './gfx.js?v=0.21.0';
 
 export { attractiveness, chooseCentre, cleanStats, FLYER_BOOST_MS, FLYER_COOLDOWN_MS };
 const PLOTS = PLOTS_PER_STREET;
@@ -42,7 +44,7 @@ let dnHemi = null, dnSun = null, dnState = null; /* v0.20 day/night */
 let opts = null;              // callbacks + building data from index.html
 let plots = [];               // {group, owner|null, buildingGroup, ownerSig}
 let ownPlot = -1, ownUid = null, currentStreet = 1;
-let avatar, avatarLabel, avatarPos = new THREE.Vector3(0, 0, 4.5), avatarDir = 1, moving = false;
+let avatar, avatarLabel, avatarHalo = null, avatarAO = null, avatarPos = new THREE.Vector3(0, 0, 4.5), avatarDir = 1, moving = false;
 let remotes = new Map();      // id -> {sprite,label,target:Vector3,dir,plot}
 let npcs = [];               // walking students （搶學生）
 let walkerTimer = 3, localBoostUntil = 0, lastFlyerAt = 0;
@@ -214,9 +216,10 @@ function tree(x, z, s = 1) {
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.5, 8), mat(0x8a5a33));
   trunk.position.y = 0.75; trunk.castShadow = true; g.add(trunk);
   [[0, 2.1, 0, 1.05], [-0.62, 1.65, 0.15, 0.72], [0.62, 1.7, -0.1, 0.78]].forEach(([x2, y, z2, r]) => {
-    const c = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), mat(0x3da35d, 0.95));
+    const c = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), leafMaterial());
     c.position.set(x2, y, z2); c.castShadow = true; g.add(c);
   });
+  const ao = contactShadow(1.25, 1.05, 0.36); ao.position.y = 0.02; g.add(ao);
   g.position.set(x, 0, z); g.scale.setScalar(s);
   return g;
 }
@@ -227,63 +230,92 @@ function lamp(x, z) {
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12),
     new THREE.MeshStandardMaterial({ color: 0xfff3b0, emissive: 0xffd34d, emissiveIntensity: 0.9 }));
   bulb.position.y = 3.5; g.add(bulb);
+  const glow = glowSprite(0xffd98a, 2.6, 0.5); glow.position.y = 3.5; g.add(glow);
+  const ao = contactShadow(0.55, 0.45, 0.3); ao.position.y = 0.02; g.add(ao);
   g.position.set(x, 0, z);
   return g;
 }
 function buildScene(container) {
   renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  applyRenderer(renderer, 1.14); // v0.21 ACES filmic (was missing on street)
   container.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8fd3f4);
-  scene.fog = new THREE.Fog(0xa8dcf5, 70, 150);
+  scene.fog = new THREE.Fog(0xa8dcf5, GFX_ON ? 46 : 70, GFX_ON ? 118 : 150); // foreground clear, skyline hazes
   camera = new THREE.PerspectiveCamera(55, 1, 0.1, 300);
   clock = new THREE.Clock();
 
   dnHemi = new THREE.HemisphereLight(0xdff4ff, 0x8a9a6a, 1.05);
   scene.add(dnHemi);
-  const sun = new THREE.DirectionalLight(0xfff2d8, 2.0); dnSun = sun;
-  sun.position.set(24, 38, 20);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const sun = new THREE.DirectionalLight(0xffe3b3, 2.25); dnSun = sun;
+  sun.position.set(30, 21, 17); // low warm sun -> long soft shadows
+  softSun(sun, { normalBias: 0.55 });
   sun.shadow.camera.left = -45; sun.shadow.camera.right = 45;
   sun.shadow.camera.top = 35; sun.shadow.camera.bottom = -35;
   sun.shadow.camera.far = 110;
   scene.add(sun); scene.add(sun.target);
   scene.userData.sun = sun;
+  if (GFX_ON) { // warm rim/back light so canopies + sprites pop off the sky
+    const rim = new THREE.DirectionalLight(0xffc98a, 0.85);
+    rim.position.set(-26, 14, -30);
+    scene.add(rim);
+  }
 
   // ground: grass base, road, sidewalks
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(220, 90), mat(0x7ec850, 1));
+  const grassTex = GFX_ON ? grassTexture() : null;
+  if (grassTex) grassTex.repeat.set(42, 17);
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(220, 90),
+    GFX_ON ? new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 })
+           : mat(0x7ec850, 1));
   grass.rotation.x = -Math.PI / 2; grass.position.y = -0.03; grass.receiveShadow = true;
   scene.add(grass);
   const roadTex = canvasTexture(512, 256, (g, w, h) => {
     g.fillStyle = '#3c4657'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,.06)';
-    for (let i = 0; i < 500; i++) g.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = i % 4 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.20)';
+      g.fillRect((i * 61) % w, (i * 97) % h, 3, 2);
+    }
+    for (let i = 0; i < 14; i++) { // worn shiny patches / patched tar
+      g.fillStyle = 'rgba(16,20,28,.12)';
+      g.beginPath(); g.ellipse((i * 83) % w, (i * 47) % h, 26 + (i % 4) * 12, 9 + (i % 3) * 5, 0, 0, 7); g.fill();
+    }
     g.fillStyle = '#ffd34d';
     for (let x = 10; x < w; x += 86) g.fillRect(x, h / 2 - 5, 48, 10);
     g.fillStyle = 'rgba(255,255,255,.9)';
     g.fillRect(0, 12, w, 7); g.fillRect(0, h - 19, w, 7);
   });
   roadTex.wrapS = THREE.RepeatWrapping; roadTex.repeat.set(9, 1);
+  const roadMaps = GFX_ON ? groundMaps('road') : null;
+  if (roadMaps) { roadMaps.roughnessMap.repeat.set(18, 2); roadMaps.normalMap.repeat.set(18, 2); }
   const road = new THREE.Mesh(new THREE.PlaneGeometry(150, 8.4),
-    new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.95 }));
+    new THREE.MeshStandardMaterial({ map: roadTex, roughness: 1,
+      ...(roadMaps || {}), normalScale: new THREE.Vector2(0.55, 0.55) }));
   road.rotation.x = -Math.PI / 2; road.receiveShadow = true;
   scene.add(road);
   [-5.9, 5.9].forEach(z => {
     const walkTex = canvasTexture(256, 128, (g, w, h) => {
       g.fillStyle = '#e8ddc8'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { // procedural grain + worn patches
+        g.fillStyle = i % 3 ? 'rgba(140,118,84,.16)' : 'rgba(255,252,240,.20)';
+        g.fillRect((i * 37) % w, (i * 53) % h, 3, 2);
+      }
+      const edge = g.createLinearGradient(0, 0, 0, h); // AO darkening at kerb edges
+      edge.addColorStop(0, 'rgba(60,48,28,.30)'); edge.addColorStop(0.18, 'rgba(60,48,28,0)');
+      edge.addColorStop(0.82, 'rgba(60,48,28,0)'); edge.addColorStop(1, 'rgba(60,48,28,.30)');
+      g.fillStyle = edge; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(120,100,70,.45)'; g.lineWidth = 3;
       for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
       g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
     });
     walkTex.wrapS = THREE.RepeatWrapping; walkTex.repeat.set(16, 1);
+    const walkMaps = GFX_ON ? groundMaps('walk') : null;
+    if (walkMaps) { walkMaps.roughnessMap.repeat.set(24, 2); walkMaps.normalMap.repeat.set(24, 2); }
     const walk = new THREE.Mesh(new THREE.PlaneGeometry(150, 3.4),
-      new THREE.MeshStandardMaterial({ map: walkTex, roughness: 1 }));
+      new THREE.MeshStandardMaterial({ map: walkTex, roughness: 1,
+        ...(walkMaps || {}), normalScale: new THREE.Vector2(0.4, 0.4) }));
     walk.rotation.x = -Math.PI / 2; walk.position.set(0, 0.01, z); walk.receiveShadow = true;
     scene.add(walk);
   });
@@ -296,6 +328,19 @@ function buildScene(container) {
       stripe.receiveShadow = true;
       scene.add(stripe);
     }
+  });
+
+  // reflective puddles along the kerb (planar-reflection + caustics adaptation)
+  [[-31, -3.4, 5.2, 1.7], [-9.5, 3.55, 4.4, 1.5], [13, -3.5, 5.8, 1.8],
+   [34, 3.45, 4.6, 1.5], [52, -3.4, 5.0, 1.6], [-52, 3.5, 4.8, 1.6]].forEach(([x, z, w, d]) => {
+    const p = puddle(w, d); p.position.set(x, 0.035, z); scene.add(p);
+  });
+  // distance haze sheets in front of the skyline (volumetric fog fake)
+  [[0, 7, -27, 190, 15, 0.20], [0, 6, 30, 190, 13, 0.14]].forEach(([x, y, z, w, h, o]) => {
+    const hz = hazePlane(w, h, 0xdff2ff, o);
+    hz.position.set(x, y, z);
+    if (z > 0) hz.rotation.y = Math.PI;
+    scene.add(hz);
   });
 
   // distant HK skyline + hills + clouds
@@ -346,6 +391,8 @@ function buildScene(container) {
     new THREE.MeshStandardMaterial({ map: archTex, transparent: true, side: THREE.DoubleSide }));
   arch.position.set(0, 7.6, 0);
   scene.add(arch);
+  const archGlow = glowSprite(0xffd34d, 9, 0.30); archGlow.position.set(0, 7.6, 0.4);
+  scene.add(archGlow);
   [-6.8, 6.8].forEach(x => {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 7.6, 10), mat(0xd62839, 0.6));
     post.position.set(x, 3.8, 0); post.castShadow = true; scene.add(post);
@@ -355,6 +402,10 @@ function buildScene(container) {
   avatar = charSprite(AVATAR_SPRITES[0], 2.35);
   avatar.position.copy(avatarPos);
   scene.add(avatar);
+  avatarHalo = rimHaloSprite(0xffd98a, 3.1, 0.18);
+  scene.add(avatarHalo);
+  avatarAO = contactShadow(0.85, 0.6, 0.34);
+  scene.add(avatarAO);
   avatarLabel = null;
 
   bindInput(container);
@@ -370,7 +421,9 @@ function renderPlot(i) {
     plot.building.traverse(o => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
-        if (m.map) m.map.dispose(); m.dispose();
+        if (m.userData && m.userData.gfxShared) return; // shared gfx cache survives rebuilds
+        if (m.map && !(m.map.userData && m.map.userData.gfxShared)) m.map.dispose();
+        m.dispose();
       });
     });
     plot.building = null;
@@ -382,6 +435,7 @@ function renderPlot(i) {
   const slab = box(7.6, 0.22, 6.4, owner ? 0xd9c9a8 : 0xa8d98a, 0, 0.11, 0);
   slab.castShadow = false;
   g.add(slab);
+  const slabAO = contactShadow(4.1, 3.5, 0.26); slabAO.position.y = 0.24; g.add(slabAO);
 
   if (!owner) {
     // empty plot: grass, 待租 board, little fence, tree
@@ -420,7 +474,7 @@ function renderPlot(i) {
     g.add(box(2.4, 0.22, 1.0, 0xb9c6dd, 0, 0.2, 2.15));
     [-2.5, 2.5].forEach(x => {
       g.add(box(0.9, 0.55, 0.9, 0xc46a4a, x, 0.42, 2.0));
-      const bush = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 10), mat(0x3da35d, 0.95));
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 10), leafMaterial());
       bush.position.set(x, 0.95, 2.0); bush.castShadow = true; g.add(bush);
     });
     if (b.level >= 8) {
@@ -429,6 +483,9 @@ function renderPlot(i) {
         new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb300, emissiveIntensity: 1.6 }));
       led.position.set(0, height - 0.35, depth / 2 - 0.42);
       g.add(led);
+      const ledGlow = glowSprite(0xffc400, width * 1.15, 0.34);
+      ledGlow.position.set(0, height - 0.35, depth / 2 - 0.2);
+      g.add(ledGlow);
     }
     if (b.level >= 11) {
       // rooftop ACME sign
@@ -1238,6 +1295,8 @@ function animate() {
   avatar.position.set(avatarPos.x,
     moving ? Math.abs(Math.sin(time * 9)) * 0.16 : Math.sin(time * 2.2) * 0.04, avatarPos.z);
   avatar.scale.x = 2.35 * avatarDir;
+  if (avatarHalo) avatarHalo.position.set(avatarPos.x, 1.25, avatarPos.z - 0.25);
+  if (avatarAO) avatarAO.position.set(avatarPos.x, 0.03, avatarPos.z);
   if (avatarLabel) avatarLabel.position.set(avatarPos.x, 2.95, avatarPos.z);
   publishPosition(false);
 
@@ -1268,6 +1327,7 @@ function animate() {
     });
   });
   if (beamMat) beamMat.opacity = 0.26 + Math.sin(time * 2.4) * 0.09;
+  tickGfx(time); // puddle caustic shimmer
 
   // camera follow (portrait-friendly: higher + further back)
   const portrait = camera.aspect < 0.8;
@@ -1279,7 +1339,7 @@ function animate() {
   camera.lookAt(camTarget.x, 1.6 + Math.max(0, (ownData().level - 6)) * 0.6, camTarget.z - 2.5);
   const sun = scene.userData.sun;
   if (sun) {
-    sun.position.set(avatarPos.x + 24, 38, 20);
+    sun.position.set(avatarPos.x + 30, 21, 17);
     sun.target.position.set(avatarPos.x, 0, 0);
   }
   renderer.render(scene, camera);
@@ -1295,6 +1355,7 @@ function setDayNight(t) {
   if (dnHemi) dnHemi.intensity = t.hemi;
   if (dnSun) { dnSun.intensity = t.sun;
     dnSun.color.setRGB(t.sunColor[0]/255, t.sunColor[1]/255, t.sunColor[2]/255); }
+  setGlowNight(1 - Math.min(1, (t.sun || 0) / 2.2)); // lamps/LED bloom after dark
 }
 window.AcmeStreet = {
   setDayNight,
