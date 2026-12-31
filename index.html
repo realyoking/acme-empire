@@ -978,7 +978,7 @@
       <button class="settings-close" id="settingsClose" aria-label="關閉設定">✕</button>
     </div>
     <div class="settings-row" id="accountRow" style="display:none"><span class="k">校長帳號</span><span class="v" id="accountName"></span></div>
-    <div class="settings-row"><span class="k">版本</span><span class="v">v0.21.0</span></div>
+    <div class="settings-row"><span class="k">版本</span><span class="v">v0.21.1</span></div>
     <button class="settings-row" id="gfxToggle" type="button">
       <span class="k">畫質<small style="display:block;font-size:12px;font-weight:700;color:#bcd2ff;margin-top:2px">撳一下切換 · 會重新載入</small></span>
       <span class="gfx-pill" id="gfxPill">高畫質</span>
@@ -1297,11 +1297,11 @@
 <script src="active-core.js?v=0.17.0"></script>
 <script src="expansion-core.js?v=0.17.0"></script>
 <script src="daynight-core.js?v=0.20.0"></script>
-<script src="school.js?v=0.21.0"></script>
+<script src="school.js?v=0.21.1"></script>
 <script type="module" src="students.js?v=0.16.0"></script>
-<script type="module" src="tycoon3d.js?v=0.21.0"></script>
-<script type="module" src="boss3d.js?v=0.21.0"></script>
-<script type="module" src="street.js?v=0.21.0"></script>
+<script type="module" src="tycoon3d.js?v=0.21.1"></script>
+<script type="module" src="boss3d.js?v=0.21.1"></script>
+<script type="module" src="street.js?v=0.21.1"></script>
 <script type="module" src="auth.js?v=0.19.0"></script>
 <script>
 (function(){
@@ -1652,36 +1652,36 @@
      expr:'focused',hair:'fringe',accessory:'glasses',img:'assets/char-billy.webp?v=0.16.1',
      gate:function(){return ty.earned>=500;},gateText:'累積賺夠 $500',
      gateProgress:function(){return '$'+Math.min(ty.earned,500)+'/$500';},
-     hp:1200,throwDmg:16,rageDmg:22,moveSpeed:4.2,rageSpeed:6.0,throwMs:1500,rageThrowMs:950,
+     hp:900,throwDmg:16,rageDmg:22,moveSpeed:4.2,rageSpeed:6.0,throwMs:1500,rageThrowMs:950,
      reward:2400,rematchReward:900,boardTitle:'BILLY AU',boardSub:'如是者 · 掙扎 · 罰抄三次',
-     boardFoot:'SSS · SAS · ASA · 先除後乘',
+     boardFoot:'SSS · SAS · ASA · 先除後乘',ultKind:'struggle',ultName:'掙扎！罰抄三次',ultLine:'如是者——掙扎啦！罰抄三次！',
      lines:['如是者！','掙扎啦！','罰抄三次！','先除後乘！','證明俾我睇！']},
     {id:'windson',name:'WindSon 風的兒子',short:'WindSon',icon:'🧪',subject:'科學',price:18000,
      salary:90,fee:30,study:0.5,trainBase:4000,prefFloor:2,seed:911,
      expr:'happy',hair:'messy',accessory:'glasses',img:'assets/char-windson.webp?v=0.16.1',
      gate:function(){return ty.earned>=3000;},gateText:'累積賺夠 $3,000',
      gateProgress:function(){return '$'+Math.min(ty.earned,3000)+'/$3,000';},
-     hp:1800,throwDmg:18,rageDmg:25,moveSpeed:4.6,rageSpeed:6.4,throwMs:1350,rageThrowMs:850,
+     hp:1350,throwDmg:18,rageDmg:25,moveSpeed:4.6,rageSpeed:6.4,throwMs:1350,rageThrowMs:850,
      reward:4500,rematchReward:1800,boardTitle:'WINDSON',boardSub:'風的兒子 · Bio + Phy + Chem',
-     boardFoot:'H₂O · F = ma · 光合作用',
+     boardFoot:'H₂O · F = ma · 光合作用',ultKind:'tornado',ultName:'風的兒子 · 實驗旋風',ultLine:'風嚟喇——實驗旋風！',
      lines:['Chill 啲啦～','做實驗囉！','風嚟喇！','唔使咁緊張嘅','科學精神！']},
     {id:'zhou',name:'周老師',icon:'📖',short:'周老師',subject:'中文',price:25000,
      salary:120,fee:45,study:0.4,trainBase:5000,prefFloor:1,seed:922,
      expr:'focused',hair:'long',accessory:'none',img:'assets/char-chow.webp',
      gate:function(){return ty.buildingLv>=3;},gateText:'大廈升到 Lv3',
      gateProgress:function(){return '大廈 Lv'+ty.buildingLv+'/3';},
-     hp:2500,throwDmg:21,rageDmg:29,moveSpeed:4.4,rageSpeed:6.2,throwMs:1250,rageThrowMs:780,
+     hp:1875,throwDmg:21,rageDmg:29,moveSpeed:4.4,rageSpeed:6.2,throwMs:1250,rageThrowMs:780,
      reward:7500,rematchReward:2700,boardTitle:'周老師',boardSub:'你唔在乎你嘅成績，我都在乎我嘅聲譽',
-     boardFoot:'留人堂 · 自大 · 去馬鞍山轉爆旋陀螺',
+     boardFoot:'留人堂 · 自大 · 去馬鞍山轉爆旋陀螺',ultKind:'top',ultName:'去馬鞍山轉爆旋陀螺',ultLine:'自大！去馬鞍山轉爆旋陀螺啦！',
      lines:['你唔在乎你嘅成績，我都在乎我嘅聲譽！','自大！','留人堂！','去馬鞍山轉爆旋陀螺啦！','企好！']},
     {id:'mrslee',name:'Mrs Lee',short:'Mrs Lee',icon:'👩‍🏫',subject:'數學',price:40000,
      salary:200,fee:80,study:0.8,trainBase:8000,prefFloor:0,seed:933,
      expr:'confident',hair:'bob',accessory:'none',img:'assets/char-mrslee.webp',
      gate:function(){return ty.buildingLv>=5;},gateText:'大廈升到 Lv5',
      gateProgress:function(){return '大廈 Lv'+ty.buildingLv+'/5';},
-     hp:3400,throwDmg:24,rageDmg:34,moveSpeed:4.8,rageSpeed:6.8,throwMs:1150,rageThrowMs:700,
+     hp:2550,throwDmg:24,rageDmg:34,moveSpeed:4.8,rageSpeed:6.8,throwMs:1150,rageThrowMs:700,
      reward:12000,rematchReward:3600,boardTitle:'MRS LEE',boardSub:'數學測驗 · 0 分嘅回憶',
-     boardFoot:'先除後乘 · 一步一步嚟',
+     boardFoot:'先除後乘 · 一步一步嚟',ultKind:'paperRain',ultName:'0 分測驗卷雨',ultLine:'0 分！測驗卷雨嚟喇！',
      lines:['0 分！','企住！','你溫咗書未？','測驗卷嚟喇！','唔好走！']},
     {id:'assistant',name:'助教',short:'助教',icon:'🧑‍🏫',subject:'綜合',price:800,
      salary:15,fee:6,study:0.08,trainBase:600,prefFloor:0,seed:950,
@@ -2503,7 +2503,7 @@
           boss:{hp:t.hp,throwDmg:t.throwDmg,rageDmg:t.rageDmg,
             moveSpeed:t.moveSpeed,rageSpeed:t.rageSpeed,
             throwMs:t.throwMs,rageThrowMs:t.rageThrowMs,
-            spriteUrl:bossAvatar(t),boardTitle:t.boardTitle,
+            spriteUrl:bossAvatar(t),ultKind:t.ultKind,ultName:t.ultName,ultLine:t.ultLine,boardTitle:t.boardTitle,
             boardSub:t.boardSub,boardFoot:t.boardFoot},
           onHud:function(h){
             if(h.bossHp!==undefined)
@@ -2535,6 +2535,7 @@
               document.getElementById('bossPhase').textContent=h.phase;
               bossSay(t.short+'：'+t.lines[1]);
             }
+            if(h.ult){document.getElementById('bossPhase').textContent='💥 大招：'+h.ult;bossSay(t.short+'：'+(h.ultLine||h.ult));}
             if(h.telegraph)bossSay(h.telegraph);
             if(h.rage){
               document.getElementById('bossPhase').textContent='🔥 掙扎模式';
