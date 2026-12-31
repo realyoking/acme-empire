@@ -1,4 +1,4 @@
-// v0.21.6: Hive retest fixes — grading farm/stuck, toast + marking button
+// v0.21.10: Hive retest fixes — grading farm/stuck, toast + marking button
 // overlap, top-bar capsules, portrait classroom blank, login hang.
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -8,9 +8,9 @@ const tycoon = fs.readFileSync(new URL('../tycoon3d.js', import.meta.url), 'utf8
 const auth = fs.readFileSync(new URL('../auth.js', import.meta.url), 'utf8');
 const school = fs.readFileSync(new URL('../school.js', import.meta.url), 'utf8');
 
-assert.ok(html.includes('v0.21.6'), 'version bumped');
+assert.ok(html.includes('v0.21.10'), 'version bumped');
 for (const f of ['school.js', 'tycoon3d.js', 'auth.js'])
-  assert.ok(html.includes(f + '?v=0.21.6'), f + ' cache-busted');
+  assert.ok(html.includes(f + '?v=0.21.10'), f + ' cache-busted');
 
 // grading: paper consumed before paying, close button exists
 assert.ok(html.includes('actMarking.paper=null; /* consume first'), 'paper consumed first');
