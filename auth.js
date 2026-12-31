@@ -252,16 +252,16 @@ async function setPresenceOnline(user) {
 async function markPresenceOffline(user) {
   if (!state.fb || !user) return;
   if (state.presenceDisconnect && state.presenceUid === user.uid) {
-    try { await state.presenceDisconnect.cancel(); } catch (e) {}
+    try { await withTimeout(state.presenceDisconnect.cancel(), 2000); } catch (e) {}
   }
   state.presenceDisconnect = null; state.presenceUid = null;
   try {
     const { ref, update, serverTimestamp } = state.fb.dbFns;
-    await update(ref(state.fb.db, 'acmePublic/profiles/' + user.uid), {
+    await withTimeout(update(ref(state.fb.db, 'acmePublic/profiles/' + user.uid), {
       online: false,
       lastSeen: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    }), 3000);
   } catch (e) { /* rules 未開通就由 onDisconnect/下次登入修正 */ }
 }
 
@@ -408,6 +408,15 @@ async function submitAuth() {
     try { localStorage.setItem('acme-account-name', v.name); } catch (e) {}
     // onAuthStateChanged 會接手載入雲端存檔 + 入 Home
     if (state.ready && state.user && state.user.uid === cred.user.uid) { /* 已處理 */ }
+    // 保底 watchdog：登入成功但 10 秒都未入到 Home（雲端載入出錯/卡住），
+    // 唔好永遠停喺「登入緊…」— 解鎖個掣 + 出離線掣俾玩家揀。
+    setTimeout(() => {
+      if (!state.entered && state.user && state.user.uid === cred.user.uid) {
+        err.textContent = '登入咗但載入存檔好慢，可以等陣，或者用離線模式入去先';
+        const off = el('authOffline'); if (off) off.style.display = '';
+        setBusy(false);
+      }
+    }, 10000);
   } catch (e) {
     err.textContent = (e && e.message === 'timeout')
       ? '登入等太耐喇，網絡可能好慢。再試一次，或者用離線模式入去先'
@@ -452,7 +461,7 @@ async function init() {
     // 仲登入緊先寫到自己 profile：明確 offline，唔好等 onDisconnect。
     // street.js 經 session change 會即刻拆 listeners / reset ownPlot。
     if (state.user) await markPresenceOffline(state.user);
-    try { await state.fb.authFns.signOut(state.fb.auth); } catch (e) {}
+    try { await withTimeout(state.fb.authFns.signOut(state.fb.auth), 4000); } catch (e) {}
     state.user = null; state.username = ''; state.entered = false;
     state.offlineMode = false;
     notifySession();
@@ -505,9 +514,12 @@ async function init() {
       updateAccountUI();
       notifySession();
       // 先 arm onDisconnect，再載存檔 + 發布 profile（online:true）。
-      // 全部有 timeout 上限：網絡差都唔可以卡住喺登入畫面。
-      await withTimeout(armPresence(user), 3500);
-      await withTimeout(cloudLoadAndMerge(user), 9000);
+      // 全部有 timeout 上限，而且 finally 一定入 Home：任何一步出錯
+      // （v0.21.3 retest 卡「登入緊…」>50 秒）都唔可以卡死登入畫面。
+      try {
+        await withTimeout(armPresence(user), 2000);
+        await withTimeout(cloudLoadAndMerge(user), 7000);
+      } catch (e) { /* 載入出錯照入 Home，用本地存檔 */ }
       if (state.user && state.user.uid === user.uid)
         setPresenceOnline(user); // fire-and-forget,唔阻入 Home
       markReady();
