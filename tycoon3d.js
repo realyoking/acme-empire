@@ -748,6 +748,8 @@ async function init() {
   el.addEventListener('click', onTap);
   resize();
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 }
 
 function resize() {
@@ -756,7 +758,9 @@ function resize() {
   const h = container.clientHeight || window.innerHeight;
   renderer.setSize(w, h);
   const aspect = w / h;
-  const view = aspect < 0.8 ? 9.0 : 7.4;
+  /* portrait: widen until ~4.6 world units fit each side, else desks/students
+     fall off-screen and the classroom looks blank (540x1170 retest) */
+  const view = Math.max(aspect < 0.8 ? 9.0 : 7.4, 6.07 / Math.max(aspect, 0.3));
   camera.left = -view * aspect / 1.32;
   camera.right = view * aspect / 1.32;
   camera.top = view / 1.32;
@@ -1179,6 +1183,7 @@ window.AcmeTycoon = {
     await init();
     if (dnState) setDayNight(dnState);
     resize();
+    requestAnimationFrame(resize);
     if (!raf) { clock.start(); loop(); }
     return ready;
   },
