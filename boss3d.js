@@ -1,8 +1,10 @@
-// 《補習社帝國》老師 Boss 戰 v0.17.0 — FPS arena vs 4 teachers, hard mode:
+// 《補習社帝國》老師 Boss 戰 v0.21.0 畫質升級（地板 roughness/normal、牆腳 AO、
+// 槍口/紅燈 glow、Boss rim halo、霧調校保公平）· v0.17.0 — FPS arena vs 4 teachers, hard mode:
 // predictive aimed papers, 3-paper fan, rage nova, dash, phases 70/40/15%, anti-camp shockwave
 // Left joystick / WASD to move, drag to aim, fire button / click to shoot pencils.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {GFX_ON, applyRenderer, softSun, groundMaps, contactShadow, aoStrip, glowSprite, rimHalo,} from './gfx.js?v=0.21.0';
 
 const container = document.getElementById('bossArena');
 let renderer, scene, camera, clock, raf = null, ready = false;
@@ -26,7 +28,7 @@ let bossCfg = { hp: 1200, throwDmg: 16, rageDmg: 22, moveSpeed: 4.2, rageSpeed: 
   boardTitle: 'BILLY AU', boardSub: '如是者 · 掙扎 · 罰抄三次',
   boardFoot: 'SSS · SAS · ASA · 先除後乘' };
 let boardFaceMesh = null;
-let gunGroup, muzzleFlash;
+let gunGroup, muzzleFlash, muzzleGlow = null, bossHalo = null;
 const ARENA = { x: 8.6, zMin: -11.5, zMax: 10.5 };
 
 function mat(color, rough = 0.85) {
@@ -48,31 +50,29 @@ function canvasTexture(w, h, draw) {
 async function init() {
   if (renderer) return;
   renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
+  applyRenderer(renderer, 1.14, true); // ACES kept (was already on here)
   container.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1a2440);
-  scene.fog = new THREE.Fog(0x1a2440, 24, 46);
+  scene.fog = new THREE.Fog(0x1a2440, GFX_ON ? 20 : 24, GFX_ON ? 42 : 46); // depth reads, boss at ~18 stays clear
   camera = new THREE.PerspectiveCamera(72, 1, 0.1, 100);
   clock = new THREE.Clock();
 
   scene.add(new THREE.HemisphereLight(0xfff6e6, 0x5a4a6a, 1.0));
-  const sun = new THREE.DirectionalLight(0xfff0d6, 2.1);
-  sun.position.set(-8, 14, 4);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const sun = new THREE.DirectionalLight(0xffe6bd, 2.25);
+  sun.position.set(-11, 9, 5); // lower + warmer, long soft shadows
+  softSun(sun, { normalBias: 0.04 });
   sun.shadow.camera.left = -14; sun.shadow.camera.right = 14;
   sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
   scene.add(sun);
   const red = new THREE.PointLight(0xff4444, 12, 22);
   red.position.set(0, 4.5, -10);
   scene.add(red);
+  const redGlow = glowSprite(0xff5544, 7.5, 0.42); // fake bloom on the red light
+  redGlow.position.set(0, 4.5, -11.6);
+  scene.add(redGlow);
 
   buildArena();
   await buildBilly();
@@ -114,12 +114,19 @@ function buildArena() {
       g.fillStyle = r % 2 ? '#bd8148' : '#d69c5e';
       g.fillRect(0, r * h / 6, w, h / 6);
       g.fillStyle = 'rgba(110,64,26,.6)'; g.fillRect(0, r * h / 6, w, 3);
+      for (let i = 0; i < 300; i++) {
+        g.fillStyle = i % 3 ? 'rgba(90,52,20,.15)' : 'rgba(255,220,165,.15)';
+        g.fillRect((i * 43 + r * 17) % w, r * h / 6 + ((i * 31) % (h / 6)), 8, 2);
+      }
     }
   });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
   floorTex.repeat.set(4, 5);
+  const arenaMaps = GFX_ON ? groundMaps('arena') : null;
+  if (arenaMaps) { arenaMaps.roughnessMap.repeat.set(4, 5); arenaMaps.normalMap.repeat.set(4, 5); }
   const floor = new THREE.Mesh(new THREE.BoxGeometry(19, 0.3, 25),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.85 }));
+    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 1,
+      ...(arenaMaps || {}), normalScale: new THREE.Vector2(0.4, 0.4) }));
   floor.position.set(0, -0.15, -0.5); floor.receiveShadow = true;
   scene.add(floor);
 
@@ -132,6 +139,13 @@ function buildArena() {
   scene.add(box(19, 0.7, 0.45, 0xd64550, 0, 5.6, -12.68));
   scene.add(box(0.45, 0.7, 25, 0x2b5cc4, -9.48, 5.6, -0.5));
   scene.add(box(0.45, 0.7, 25, 0x2b5cc4, 9.48, 5.6, -0.5));
+  // v0.21 AO seams at wall bases / corners
+  const aoBack = aoStrip(19, 2.0, 0.45); aoBack.position.set(0, 1.0, -12.45); scene.add(aoBack);
+  const aoL = aoStrip(25, 2.0, 0.4); aoL.rotation.y = Math.PI / 2; aoL.position.set(-9.25, 1.0, -0.5); scene.add(aoL);
+  const aoR = aoStrip(25, 2.0, 0.4); aoR.rotation.y = -Math.PI / 2; aoR.position.set(9.25, 1.0, -0.5); scene.add(aoR);
+  const aoFloor = aoStrip(19, 2.6, 0.36);
+  aoFloor.rotation.x = -Math.PI / 2; aoFloor.rotation.z = Math.PI;
+  aoFloor.position.set(0, 0.015, -11.2); scene.add(aoFloor);
 
   // giant blackboard behind Billy
   const boardTex = makeBoardTexture();
@@ -161,6 +175,7 @@ function buildArena() {
   [[-7.5, -1, 0xd64550], [7.5, -1, 0x2b5cc4], [-7.5, 6, 0xffc400], [7.5, 6, 0x35c759]].forEach(([x, z, c]) => {
     scene.add(box(1.7, 1.7, 1.7, c, x, 0.85, z));
     scene.add(box(1.2, 1.2, 1.2, 0xf3e3c8, x, 2.3, z));
+    const ao = contactShadow(1.35, 1.35, 0.36); ao.position.set(x, 0.02, z); scene.add(ao);
   });
   // telegraph ring (wind-up) + shockwave ring (anti-camp)
   telegraphRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.45, 40),
@@ -191,10 +206,17 @@ async function buildBilly() {
     billySprite.position.y = 1.32;
     billy.add(billySprite);
   }
-  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 }));
-  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03;
-  billy.add(blob);
+  if (GFX_ON) {
+    const ao = contactShadow(0.95, 0.8, 0.42); ao.position.y = 0.03; billy.add(ao);
+    bossHalo = rimHalo(0xff6a55, 3.8, 4.0, 0.72); // warm/red rim: boss pops, never hidden
+    bossHalo.position.set(0, 1.45, -0.08);
+    billy.add(bossHalo);
+  } else {
+    const blob = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 }));
+    blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03;
+    billy.add(blob);
+  }
   billy.position.copy(billyPos);
   scene.add(billy);
 }
@@ -223,6 +245,9 @@ function buildGun() {
     new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0 }));
   muzzleFlash.position.z = -0.58;
   gunGroup.add(muzzleFlash);
+  muzzleGlow = glowSprite(0xffd34d, 0.55, 0);
+  muzzleGlow.position.z = -0.58;
+  gunGroup.add(muzzleGlow);
   gunGroup.position.set(0.34, -0.32, -0.75);
   camera.add(gunGroup);
   scene.add(camera);
@@ -364,6 +389,7 @@ function shoot(now) {
   if (ammo === 0) reload();
   gunGroup.position.z = -0.64;
   muzzleFlash.material.opacity = 0.95;
+  if (muzzleGlow && muzzleGlow.material) muzzleGlow.material.opacity = 0.85;
   muzzleFlash.scale.setScalar(0.8 + Math.random() * 0.7);
   for (let pellet = 0; pellet < weapon.pellets; pellet++) {
     const dir = new THREE.Vector3(
@@ -544,6 +570,8 @@ function loop() {
   gunGroup.position.z += (-0.75 - gunGroup.position.z) * 0.25;
   gunGroup.position.y = -0.32 + Math.sin(t * 2.2) * 0.008;
   if (muzzleFlash.material.opacity > 0) muzzleFlash.material.opacity -= dt * 14;
+  if (muzzleGlow && muzzleGlow.material && muzzleGlow.material.opacity > 0)
+    muzzleGlow.material.opacity = Math.max(0, muzzleGlow.material.opacity - dt * 11);
 
   // Boss AI v0.17: fast strafe + dash + patterned attacks + anti-camp
   if (billy && !ended) {
@@ -693,6 +721,7 @@ function resetFight() {
     gunGroup.position.set(0.34, -0.32, -0.75);
   }
   if (muzzleFlash) muzzleFlash.material.opacity = 0;
+  if (muzzleGlow && muzzleGlow.material) muzzleGlow.material.opacity = 0;
 }
 
 window.AcmeBoss = {
