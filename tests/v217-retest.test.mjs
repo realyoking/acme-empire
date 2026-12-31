@@ -1,11 +1,11 @@
-// v0.21.10: Hive v0.21.6 retest — blank classroom, silent homework, book tabs.
+// v0.21.11: Hive v0.21.6 retest — blank classroom, silent homework, book tabs.
 import fs from 'node:fs';
 import assert from 'node:assert';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const tycoon = fs.readFileSync(new URL('../tycoon3d.js', import.meta.url), 'utf8');
-assert.ok(html.includes('v0.21.10'), 'version bumped');
+assert.ok(html.includes('v0.21.11'), 'version bumped');
 for (const f of ['school.js','tycoon3d.js','auth.js'])
-  assert.ok(html.includes(f + '?v=0.21.10'), f + ' cache-busted');
+  assert.ok(html.includes(f + '?v=0.21.11'), f + ' cache-busted');
 // classroom renders before assets finish; assets background + timeouts
 const initBody = tycoon.slice(tycoon.indexOf('async function initOnce'));
 assert.ok(initBody.indexOf('buildRoom()') < initBody.indexOf('loadAssetsBackground()'),
