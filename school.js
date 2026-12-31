@@ -1,6 +1,9 @@
-/* 《補習社帝國 Acme Empire》v0.18.1 — 唐子深紀念書院學校地圖（+校徽 logo）
-   SimCity-like but easy: 6 plots, build 圖書館/操場/小食部 (Lv1-5),
-   move/swap freely, demolish = full refund, no upkeep, no penalties.
+/* 《補習社帝國 Acme Empire》v0.22.0 — 唐子深紀念書院真 3D 七層大樓 + 校園地圖
+   Building view (school3d.js): 7 floors x 4 named rooms, lift selector,
+   tap a room for a small activity/reward (per-room cooldown). Campus view
+   keeps the v0.18 SimCity-like-but-easy 6 plots （圖書館/操場/小食部 Lv1-5,
+   move/swap freely, demolish = full refund, no upkeep, no penalties) and
+   the walking classmates incl. 唐子森 (also billboards inside the 3D).
    Pure logic (bonuses/prices/ops) is DOM-free and unit-tested in
    tests/school.test.mjs. UI is injected by init(bridge) from index.html;
    bridge = {getTy, save, render, toast, dialogue, armSpawner}. */
@@ -42,9 +45,96 @@
   ];
   var RECRUIT_CD_MS = 90000;
 
+  /* v0.22.0 七層大樓：每層 4 間房，間間有嘢做。act = 活動（cd 分鐘冷卻，
+     min-max 金幣獎勵，student = 介紹新同學嚟 Acme 嘅機會）。 */
+  function R(id, name, icon, kind, color, desc, label, cd, min, max, student, lines) {
+    return { id: id, name: name, icon: icon, kind: kind, color: color, desc: desc,
+      act: { label: label, cd: cd, min: min, max: max, student: student || 0, lines: lines } };
+  }
+  var FLOORS = [
+    { label: '1樓', name: '禮堂 · 小食部', trim: 0xe8452c, rooms: [
+      R('hall','禮堂','🎤','hall',0xf6d9c8,'全校集會同表演嘅地方，音響好正。','搞午間表演',10,40,90,0.35,['表演完，全場拍爛手掌！','有家長睇完，即刻問 Acme 點報名。']),
+      R('canteen','小食部','🍪','canteen',0xfff0c9,'魚蛋燒賣珍珠奶茶，排隊排到出門口。','幫手賣小食',4,20,45,0,['魚蛋賣晒！老闆俾咗封利是你。','珍珠奶茶大賣，賺到零用錢。']),
+      R('office','校務處','🗂️','office',0xdce8f7,'交表、攞通告、問嘢都嚟呢度。','幫手派通告',5,15,35,0.15,['通告派晒，校務處姐姐請你飲嘢。','順手幫 Acme 宣傳咗兩句。']),
+      R('medical','醫療室','🩺','medical',0xe2f4e4,'唔舒服就嚟瞓陣，護士姐姐好溫柔。','幫手整理藥櫃',6,15,30,0,['藥櫃整齊晒，護士姐姐讚你細心。','順便學識咗點包紮傷口。'])
+    ]},
+    { label: '2樓', name: '課室層', trim: 0xffc400, rooms: [
+      R('class3a','3A課室','📐','class',0xfdf3d8,'你自己班房，黑板寫滿數學公式。','幫同學溫數學',5,20,50,0.3,['同學明晒先除後乘，話放學去 Acme！','全班小測平均分升咗！']),
+      R('class3b','3B課室','📖','class',0xe4f0ff,'隔籬班，成日同你哋鬥高分。','同3B鬥背書',5,20,50,0.2,['背書贏咗3B，威晒！','3B同學問你點溫書咁叻。']),
+      R('staffroom','教員室','☕','staff',0xf3e2d3,'老師改簿飲咖啡嘅地方，入去要敲門。','幫老師搬簿',6,25,55,0,['Mrs Lee 讚你乖，唔使罰抄。','Billy 話：「如是者，你好幫得手。」']),
+      R('lockers','儲物櫃廊','🎒','locker',0xe8e2f7,'成排儲物櫃，成日有人唔記得密碼。','幫同學開櫃',4,12,30,0.1,['開到櫃喇！同學請你食糖。','搵返本唔見咗嘅練習簿。'])
+    ]},
+    { label: '3樓', name: '圖書館層', trim: 0x2b5cc4, rooms: [
+      R('library3','圖書館','📚','library',0xf4e3c2,'成層都係書，溫書一流。','溫書一小時',6,30,65,0.15,['溫到入晒腦，考試有信心！','借咗本好書，介紹俾同學。']),
+      R('studyroom','自修室','✏️','study',0xeef3e2,'靜到聽到自己心跳，專心溫書。','做練習卷',5,25,55,0,['做完一份卷，對答案啱晒！','專注力升咗，返 Acme 教人都有火。']),
+      R('computer','電腦室','💻','computer',0xd9ecff,'學打字、寫程式、做簡報。','學寫程式',7,30,70,0.1,['寫咗個小遊戲出嚟，同學圍住睇！','打字快咗，功課快手好多。']),
+      R('reading','閱讀角','🛋️','reading',0xffe6ee,'豆袋梳化加漫畫，放鬆一陣。','睇漫畫放鬆',4,12,28,0.1,['睇完一本漫畫，心情大好。','同同學交換漫畫，傾到 Acme。'])
+    ]},
+    { label: '4樓', name: '科學層', trim: 0x3f9e4d, rooms: [
+      R('phylab','物理實驗室','🧲','lab',0xe2f0e8,'電路、力學、光學，樣樣都好玩。','做電路實驗',7,35,75,0.1,['燈泡著咗！全組歡呼。','WindSon 話你有科學家潛質。']),
+      R('chemlab','化學實驗室','🧪','lab',0xe6e2f7,'試管燒杯，唔好亂溝嘢。','做化學實驗',7,35,75,0.1,['變色實驗成功，靚到爆！','冇爆炸，安全完成，叻！']),
+      R('biolab','生物實驗室','🔬','lab',0xe2f4dc,'顯微鏡睇細胞，放大幾百倍。','用顯微鏡觀察',6,30,65,0.1,['睇到細胞喺度郁，好神奇！','畫咗幅生物圖，老師貼堂。']),
+      R('stem','STEM室','🤖','stem',0xd9e6ff,'機械人、3D打印、無人機。','砌機械人',8,40,85,0.2,['機械人識行識轉彎，同學嘩嘩聲！','有人問可唔可以去 Acme 學砌。'])
+    ]},
+    { label: '5樓', name: '藝術層', trim: 0xff8fab, rooms: [
+      R('music','音樂室','🎹','music',0xf3e2f7,'鋼琴、鼓、結他，夾band好地方。','練琴同夾band',6,30,65,0.2,['彈完一首歌，全班拍手！','夾band夾到新朋友。']),
+      R('art','美術室','🎨','art',0xfff0d9,'顏料畫紙，牆上貼滿同學作品。','畫一幅畫',6,28,60,0.1,['畫作貼咗上牆，威威！','有人想買你幅畫，賺到少少。']),
+      R('dance','舞蹈室','💃','dance',0xffe2ec,'大鏡牆，練舞一流。','練舞',5,25,55,0.15,['跳到成身汗，動作齊晒！','同學話想跟你學跳舞。']),
+      R('drama','戲劇室','🎭','drama',0xf6d9d9,'小舞台加紅幕，演戲好有feel。','排戲劇',7,35,75,0.25,['排到喊位全場靜晒，演技爆發！','觀眾話要嚟 Acme 睇你表演。'])
+    ]},
+    { label: '6樓', name: '體育層', trim: 0xf28c28, rooms: [
+      R('gym','室內體育館','🏀','gym',0xf7ead0,'落雨都打到波，籃框好新。','打籃球',5,25,55,0.2,['三分波入咗！全場起哄。','打完波，同學約放學去 Acme 溫書。']),
+      R('fitness','健身室','🏋️','fitness',0xe2e8f0,'跑步機加啞鈴，操fit自己。','做gym',5,22,48,0,['操到手瓜起𦟌，型晒！','體能升咗，返工都有精神。']),
+      R('tt','乒乓球室','🏓','tt',0xd9ecff,'快打旋球，反應要快。','打乒乓球',4,20,45,0.1,['殺波成功，贏咗一局！','同唐子森打到難分難解。']),
+      R('climb','攀石牆','🧗','climb',0xf3e8d3,'爬到頂㩒鐘，挑戰自己。','挑戰攀石',6,30,65,0.1,['爬到頂喇！㩒鐘嗰下超有成功感。','手震震但好開心。'])
+    ]},
+    { label: '7樓', name: '天台', trim: 0x5aa7d6, rooms: [
+      R('garden','天台花園','🌻','garden',0xe4f4dc,'種花種菜，望到成個市區。','淋花種菜',5,22,50,0.1,['向日葵開花喇，靚到爆！','收成咗一籃菜，賣俾小食部。']),
+      R('astro','觀星台','🔭','astro',0xdde2f7,'天文望遠鏡，夜晚睇星一流。','睇星星',8,35,80,0.15,['睇到土星個環，好震撼！','同學圍住問天文嘢。']),
+      R('court','天台球場','⚽','court',0xe2f4dc,'天台踢波，風景無敵。','天台踢波',5,25,55,0.2,['入咗一球世界波！','踢完波成班人去 Acme。']),
+      R('greenhouse','溫室','🌱','greenhouse',0xe8f7e2,'玻璃屋種植物，暖笠笠。','照顧植物',5,22,48,0.1,['番茄紅晒，收成豐富！','植物生得好，生物老師讚你。'])
+    ]}
+  ];
+  var ROOM_BY_ID = {};
+  FLOORS.forEach(function (f, fi) {
+    f.rooms.forEach(function (r) { r.floor = fi; ROOM_BY_ID[r.id] = r; });
+  });
+  function roomById(id) { return ROOM_BY_ID[id] || null; }
+  function roomCdLeftMs(ty, id, now) {
+    var room = roomById(id);
+    if (!room || !ty.school || !ty.school.rooms) return 0;
+    var last = ty.school.rooms[id] || 0;
+    if (!last) return 0;
+    return Math.max(0, last + room.act.cd * 60000 - (now || Date.now()));
+  }
+  /* Do a room activity: cooldown-gated coin reward, sometimes a new
+     student is recruited to Acme (pendingStudents, capped by seats). */
+  function doActivity(ty, id, now, rand) {
+    normalize(ty);
+    var room = roomById(id);
+    if (!room) return { ok: false, reason: 'noroom' };
+    now = now || Date.now();
+    rand = rand || Math.random;
+    var left = roomCdLeftMs(ty, id, now);
+    if (left > 0) return { ok: false, reason: 'cooldown', cdLeftMs: left };
+    ty.school.rooms[id] = now;
+    var a = room.act;
+    var reward = Math.round(a.min + rand() * (a.max - a.min));
+    var student = false;
+    if (a.student > 0 && rand() < a.student) {
+      var cap = ty.seatsOwned || 4;
+      if ((ty.pendingStudents || 0) < cap) { ty.pendingStudents = (ty.pendingStudents || 0) + 1; student = true; }
+      else reward += 20;
+    }
+    ty.coins += reward;
+    ty.earned = (ty.earned || 0) + reward;
+    var line = a.lines[Math.floor(rand() * a.lines.length) % a.lines.length];
+    return { ok: true, reward: reward, student: student, line: line, room: room };
+  }
+
   /* ---------- pure logic ---------- */
   function emptySchool() {
-    return { plots: [null, null, null, null, null, null], visited: false, recruitAt: 0 };
+    return { plots: [null, null, null, null, null, null], visited: false, recruitAt: 0, rooms: {} };
   }
   function normalize(ty) {
     if (!ty.school || typeof ty.school !== 'object') ty.school = emptySchool();
@@ -61,6 +151,10 @@
     });
     s.visited = !!s.visited;
     s.recruitAt = (typeof s.recruitAt === 'number') ? s.recruitAt : 0;
+    if (!s.rooms || typeof s.rooms !== 'object' || Array.isArray(s.rooms)) s.rooms = {};
+    Object.keys(s.rooms).forEach(function (id) {
+      if (!ROOM_BY_ID[id] || typeof s.rooms[id] !== 'number' || !(s.rooms[id] > 0)) delete s.rooms[id];
+    });
     return s;
   }
   /* cost to build at Lv1, or upgrade from lv to lv+1 (lv>=1). null at MAX. */
@@ -137,6 +231,7 @@
   var root = null, sheet = null, toastEl = null, moveFrom = -1, selected = -1;
   var dnState = null; /* v0.20 day/night */
   var walkers = [], rafId = null, lastTick = 0, incomeTimer = null;
+  var view = 'building', curFloor = -1, threeOk = false; /* v0.22.0 */
   var lineIdx = {};
 
   function ty() { return bridge.getTy(); }
@@ -282,7 +377,7 @@
     '.sc-walker .sc-name{position:absolute;left:50%;top:-20px;transform:translateX(-50%);white-space:nowrap;',
     'background:rgba(10,28,64,.85);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900}',
     '.sc-sheet{position:absolute;z-index:8;left:50%;bottom:0;transform:translate(-50%,110%);width:min(96vw,560px);',
-    'background:linear-gradient(180deg,#fff8e6,#ffeec4);border:3px solid #b57a00;border-bottom:0;',
+    'background:url(assets/paper.webp) center/cover #fff8e6;border:3px solid #b57a00;border-bottom:0;',
     'border-radius:24px 24px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));',
     'box-shadow:0 -18px 50px rgba(0,0,0,.45);transition:transform .28s}',
     '.sc-sheet.show{transform:translate(-50%,0)}',
@@ -317,6 +412,28 @@
     '.sc-move-banner{position:absolute;z-index:7;top:calc(96px + env(safe-area-inset-top));left:50%;',
     'transform:translateX(-50%);background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;',
     'border:3px solid #8a5a00;border-radius:999px;padding:9px 18px;font-weight:900;font-size:15px;cursor:pointer}',
+
+    '.sc-viewtabs{position:absolute;z-index:6;top:calc(100px + env(safe-area-inset-top));left:10px;display:flex;gap:8px}',
+    '.sc-tab{border:3px solid #10234d;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:900;font-size:14px;',
+    'padding:8px 14px;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff8e6;box-shadow:0 4px 0 rgba(16,35,77,.55)}',
+    '.sc-tab.on{background-image:url(assets/label-gold.webp);transform:translateY(2px);box-shadow:0 2px 0 rgba(16,35,77,.55)}',
+    '.sc-3dwrap{position:absolute;inset:0;z-index:2}',
+    '.sc-lift{position:absolute;z-index:6;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;',
+    'background:url(assets/paper.webp) center/cover #fff8e6;border:3px solid #10234d;border-radius:16px;padding:8px 6px;box-shadow:0 6px 0 rgba(16,35,77,.45)}',
+    '.sc-lift b{text-align:center;font-size:12px;color:#5a3b00;letter-spacing:.1em}',
+    '.sc-lift button{border:2.5px solid #10234d;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:900;font-size:14px;',
+    'width:52px;padding:7px 0;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff}',
+    '.sc-lift button.on{background-image:url(assets/label-green.webp);color:#0c3d1e}',
+    '.sc-floorname{position:absolute;z-index:6;top:calc(100px + env(safe-area-inset-top));right:10px;background:rgba(10,28,64,.85);',
+    'color:#ffe9a8;border-radius:999px;padding:7px 14px;font-weight:900;font-size:14px;white-space:nowrap}',
+    '.sc-chips{position:absolute;z-index:6;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;',
+    'overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}',
+    '.sc-chips::-webkit-scrollbar{display:none}',
+    '.sc-chip{flex:0 0 auto;border:3px solid #10234d;border-radius:14px;cursor:pointer;font-family:inherit;font-weight:900;font-size:15px;',
+    'padding:10px 14px;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff8e6;box-shadow:0 4px 0 rgba(16,35,77,.55)}',
+    '.sc-chip small{display:block;font-size:11px;color:#8a6a2b;font-weight:800}',
+    '.sc-chip:active{transform:translateY(2px)}',
+    '.sc-hint{flex:0 0 auto;align-self:center;background:rgba(10,28,64,.85);color:#fff;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px}',
     '@media (max-width:700px){.sc-plot{width:31vw}.sc-walker{width:44px;margin-left:-22px}',
     '.sc-main{top:16%}.sc-title{font-size:14px;padding:6px 10px}.sc-pill{font-size:13px;padding:5px 10px}',
     '.sc-back{font-size:13px;padding:7px 11px}.sc-bonus{top:calc(112px + env(safe-area-inset-top))}}'
@@ -356,7 +473,8 @@
     root.setAttribute('aria-hidden', 'true');
     root.innerHTML =
       '<div class="sc-stars" aria-hidden="true"></div>' +
-      '<div class="sc-campus">' +
+      '<div class="sc-3dwrap" id="sc3dWrap" style="display:none"><div id="sc3d" style="position:absolute;inset:0"></div></div>' +
+      '<div class="sc-campus" id="scCampus">' +
       '<div class="sc-path"></div>' +
       '<div class="sc-main">' + mainBuildingSvg() + '<img class="sc-main-logo" src="assets/school-logo-shield.webp" alt=""></div>' +
       '<div class="sc-tree" style="left:2%;top:30%">🌳</div>' +
@@ -373,6 +491,11 @@
       '<button class="sc-back" id="scBack">返補習社 ⌂</button>' +
       '</div>' +
       '<div class="sc-bonus" id="scBonus"></div>' +
+      '<div class="sc-viewtabs"><button class="sc-tab" id="scTabBuilding">🏫 七層大樓</button>' +
+      '<button class="sc-tab" id="scTabCampus">🌳 校園空地</button></div>' +
+      '<div class="sc-floorname" id="scFloorName" style="display:none"></div>' +
+      '<div class="sc-lift" id="scLift" style="display:none"><b>升降機</b></div>' +
+      '<div class="sc-chips" id="scChips" style="display:none"></div>' +
       '<button class="sc-move-banner" id="scMoveBanner" style="display:none"></button>' +
       '<div class="sc-sheet" id="scSheet"></div>' +
       '<div class="sc-toast" id="scToast"></div>';
@@ -384,6 +507,21 @@
       moveFrom = -1;
       renderMap();
     });
+    root.querySelector('#scTabBuilding').addEventListener('click', function () { setView('building'); });
+    root.querySelector('#scTabCampus').addEventListener('click', function () { setView('campus'); });
+    var lift = root.querySelector('#scLift');
+    var allBtn = el('button', '', '全部');
+    allBtn.setAttribute('data-floor', '-1');
+    allBtn.addEventListener('click', function () { selectFloor(-1); });
+    lift.appendChild(allBtn);
+    for (var fi = FLOORS.length - 1; fi >= 0; fi--) {
+      (function (f) {
+        var b = el('button', '', FLOORS[f].label);
+        b.setAttribute('data-floor', String(f));
+        b.addEventListener('click', function () { selectFloor(f); });
+        lift.appendChild(b);
+      })(fi);
+    }
     makeWalkers();
     if (dnState) setDayNight(dnState);
   }
@@ -469,6 +607,124 @@
       : '撳空地起圖書館／操場／小食部，幫補習社加成！';
   }
 
+
+  /* ---------- v0.22.0 building view ---------- */
+  function setView(v) {
+    view = v;
+    if (!root) return;
+    var building = v === 'building';
+    root.querySelector('#scCampus').style.display = building ? 'none' : '';
+    root.querySelector('#sc3dWrap').style.display = building ? '' : 'none';
+    root.querySelector('#scLift').style.display = building ? '' : 'none';
+    root.querySelector('#scChips').style.display = building ? '' : 'none';
+    root.querySelector('#scFloorName').style.display = building ? '' : 'none';
+    root.querySelector('#scTabBuilding').classList.toggle('on', building);
+    root.querySelector('#scTabCampus').classList.toggle('on', !building);
+    hideSheet();
+    if (building) start3d();
+    else if (window.AcmeSchool3D) window.AcmeSchool3D.stop();
+    renderMap();
+  }
+  function start3d() {
+    if (!window.AcmeSchool3D) { threeOk = false; }
+    else {
+      threeOk = window.AcmeSchool3D.mount(root.querySelector('#sc3d'), {
+        floors: FLOORS, classmates: CLASSMATES,
+        onRoom: function (id, f) { if (curFloor !== f) selectFloor(f); tapRoom(id); },
+        onClassmate: function (id) {
+          var c = CLASSMATES.filter(function (x) { return x.id === id; })[0];
+          if (c) tapClassmate(c);
+        }
+      });
+      if (threeOk) {
+        window.AcmeSchool3D.setFloor(curFloor);
+        if (dnState) window.AcmeSchool3D.setDayNight(dnState);
+      }
+    }
+    if (!threeOk) {
+      schoolToast('3D 大樓載入唔到，先睇住校園空地啦 🌳');
+      view = 'campus';
+      root.querySelector('#scCampus').style.display = '';
+      root.querySelector('#sc3dWrap').style.display = 'none';
+      root.querySelector('#scLift').style.display = 'none';
+      root.querySelector('#scChips').style.display = 'none';
+      root.querySelector('#scFloorName').style.display = 'none';
+      root.querySelector('#scTabBuilding').classList.remove('on');
+      root.querySelector('#scTabCampus').classList.add('on');
+    }
+  }
+  function selectFloor(f) {
+    curFloor = f;
+    if (window.AcmeSchool3D && view === 'building') window.AcmeSchool3D.setFloor(f);
+    renderBuildingUi();
+  }
+  function cdText(ms) {
+    var s = Math.ceil(ms / 1000);
+    return s >= 60 ? Math.ceil(s / 60) + ' 分鐘後再嚟' : s + ' 秒後再嚟';
+  }
+  function renderBuildingUi() {
+    if (!root) return;
+    root.querySelectorAll('#scLift button').forEach(function (b) {
+      b.classList.toggle('on', Number(b.getAttribute('data-floor')) === curFloor);
+    });
+    var nameEl = root.querySelector('#scFloorName');
+    nameEl.textContent = curFloor < 0 ? '🏫 全棟七層 · 拖嚟轉 · 撳房入去玩'
+      : FLOORS[curFloor].label + ' ' + FLOORS[curFloor].name;
+    var chips = root.querySelector('#scChips');
+    chips.innerHTML = '';
+    if (curFloor < 0) {
+      chips.appendChild(el('span', 'sc-hint', '🛗 撳右邊升降機去每一層，或者直接撳間房'));
+      FLOORS.forEach(function (f, fi) {
+        var b = el('button', 'sc-chip', f.label + ' ' + f.name + '<small>' +
+          f.rooms.map(function (r) { return r.icon; }).join(' ') + '</small>');
+        b.addEventListener('click', function () { selectFloor(fi); });
+        chips.appendChild(b);
+      });
+    } else {
+      var all = el('button', 'sc-chip', '🏫 睇全棟<small>七層一齊睇</small>');
+      all.addEventListener('click', function () { selectFloor(-1); });
+      chips.appendChild(all);
+      FLOORS[curFloor].rooms.forEach(function (r) {
+        var left = roomCdLeftMs(ty(), r.id);
+        var b = el('button', 'sc-chip', r.icon + ' ' + r.name + '<small>' +
+          (left > 0 ? '⏳ ' + cdText(left) : r.act.label + ' · $' + r.act.min + '-' + r.act.max) + '</small>');
+        b.addEventListener('click', function () { tapRoom(r.id); });
+        chips.appendChild(b);
+      });
+    }
+  }
+  function tapRoom(id) {
+    var room = roomById(id);
+    if (!room) return;
+    if (curFloor !== room.floor) selectFloor(room.floor);
+    var left = roomCdLeftMs(ty(), id);
+    sheet.innerHTML = '<button class="sc-close" data-close aria-label="閂">✕</button>' +
+      '<h2>' + room.icon + ' ' + room.name + ' <small style="font-size:14px;color:#8a6a2b">' +
+      FLOORS[room.floor].label + ' · ' + FLOORS[room.floor].name + '</small></h2>' +
+      '<p class="sc-sub">' + room.desc + '</p>' +
+      '<div class="sc-actions">' +
+      (left > 0
+        ? '<button class="sc-act cant" disabled>⏳ 休息緊<small>' + cdText(left) + '</small></button>'
+        : '<button class="sc-act" data-act>' + room.act.label +
+          '<small>獎勵 $' + room.act.min + '-' + room.act.max +
+          (room.act.student ? ' · 有機會介紹同學嚟 Acme' : '') + '</small></button>') +
+      '<button class="sc-act ghost" data-close2>閂埋佢</button></div>';
+    sheet.classList.add('show');
+    sheet.querySelector('[data-close]').addEventListener('click', hideSheet);
+    sheet.querySelector('[data-close2]').addEventListener('click', hideSheet);
+    var act = sheet.querySelector('[data-act]');
+    if (act) act.addEventListener('click', function () {
+      var r = doActivity(ty(), id);
+      if (!r.ok) { schoolToast('⏳ ' + cdText(r.cdLeftMs || 0)); tapRoom(id); return; }
+      bridge.save();
+      if (bridge.render) bridge.render();
+      schoolToast(room.icon + ' ' + r.line + ' +$' + r.reward +
+        (r.student ? ' 仲介紹咗個同學嚟 Acme！🎓' : ''));
+      renderMap();
+      tapRoom(id);
+    });
+  }
+
   function renderMap() {
     if (!root) return;
     var t = ty();
@@ -482,6 +738,7 @@
       banner.textContent = '搬緊「' + BUILDINGS[p.type].name + '」— 撳個位放低（撳呢度取消）';
     } else banner.style.display = 'none';
 
+    renderBuildingUi();
     var wrap = root.querySelector('#scPlots');
     wrap.innerHTML = '';
     t.school.plots.forEach(function (p, idx) {
@@ -609,7 +866,7 @@
         { label: '起操場先！', reply: [{ who: 'tangzisen', text: '踢波！放學終於有地方玩喇。' }] },
         { label: '起小食部先！', reply: [{ who: 'tangzisen', text: '魚蛋燒賣我全包，唔該！' }] }
       ] },
-      { who: 'tangzisen', text: '學校起得好，同學開心，仲會介紹朋友去你間 Acme 補習添。' },
+      { who: 'tangzisen', text: '學校大樓有七層㗎，禮堂圖書館實驗室天台樣樣有，撳升降機逐層去玩啦！起得好仲會介紹朋友去你間 Acme 補習添。' },
       { who: 'student', text: '好！' + SCHOOL_NAME + '，由今日起慢慢起大佢！', end: true }
     ];
   }
@@ -624,8 +881,9 @@
       bridge.dialogue(firstVisitScript(), '入學校！', function () { open(); });
       return;
     }
-    renderMap();
     root.classList.add('show');
+    setView(view);
+    renderMap();
     root.setAttribute('aria-hidden', 'false');
     lastTick = performance.now();
     if (!rafId) rafId = requestAnimationFrame(stepWalkers);
@@ -634,6 +892,7 @@
     if (!root) return;
     hideSheet();
     moveFrom = -1;
+    if (window.AcmeSchool3D) window.AcmeSchool3D.stop();
     root.classList.remove('show');
     root.setAttribute('aria-hidden', 'true');
     if (bridge.render) bridge.render();
@@ -664,6 +923,7 @@
   /* v0.20 全服日夜: sky gradient + stars follow game time */
   function setDayNight(t) {
     dnState = t;
+    if (window.AcmeSchool3D && t) window.AcmeSchool3D.setDayNight(t);
     if (!root || !t) return;
     function css(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
     var sky = css(t.sky);
@@ -673,10 +933,13 @@
       ' 34%,' + css(t.overlay) + ' 46%,' + ground + ' 47%,' + ground2 + ' 100%)';
     var stars = root.querySelector('.sc-stars');
     if (stars) stars.style.opacity = String(t.stars);
+    if (window.AcmeSchool3D) window.AcmeSchool3D.setDayNight(t);
   }
 
   var api = {
     SCHOOL_NAME: SCHOOL_NAME, BUILDINGS: BUILDINGS, CLASSMATES: CLASSMATES,
+    FLOORS: FLOORS, roomById: roomById, doActivity: doActivity,
+    roomCdLeftMs: roomCdLeftMs,
     MAX_LV: MAX_LV, PLOTS: PLOTS,
     normalize: normalize, costFor: costFor, totalCostTo: totalCostTo,
     bonuses: bonuses, buildOn: buildOn, upgrade: upgrade,
