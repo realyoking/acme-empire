@@ -616,7 +616,22 @@ function progressBar() {
   return g;
 }
 
-async function init() {
+let initPromise = null;
+function init() {
+  if (ready) return Promise.resolve();
+  if (initPromise) return initPromise;
+  // Memoize: a second start() while models/textures are still loading must
+  // wait for the SAME init, not render the empty blue scene (v0.21.3 retest:
+  // first entry = blue canvas, no desks/students, refresh fixed it).
+  initPromise = initOnce().catch((e) => {
+    initPromise = null; ready = false;
+    if (renderer && renderer.domElement) renderer.domElement.remove();
+    renderer = null;
+    throw e;
+  });
+  return initPromise;
+}
+async function initOnce() {
   if (renderer) return;
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   applyRenderer(renderer, 1.16, true); // ACES kept (was already on here)
