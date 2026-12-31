@@ -63,7 +63,7 @@ class Clock {
   getDelta() { return 0.016; }
 }
 const THREE = {
-  Vector3, Clock, Scene: Fake, PerspectiveCamera: Fake, WebGLRenderer: Fake,
+  Vector3, Vector2: class { constructor(x, y) { this.x = x; this.y = y; } }, Clock, Scene: Fake, PerspectiveCamera: Fake, WebGLRenderer: Fake,
   HemisphereLight: Fake, DirectionalLight: Fake, PointLight: Fake,
   Mesh: Fake, Group: Fake, BoxGeometry: Fake, PlaneGeometry: Fake,
   CircleGeometry: Fake, RingGeometry: Fake, CylinderGeometry: Fake, ConeGeometry: Fake,
@@ -93,7 +93,13 @@ let rafCb = null;
 const windowStub = { innerWidth: 800, innerHeight: 600, devicePixelRatio: 1,
   handlers: {},
   addEventListener(ev, fn) { (this.handlers[ev] ||= []).push(fn); } };
-const sandbox = { THREE, GLTFLoader: class { load() {} },
+const gfxStub = { GFX_ON: true,
+  applyRenderer(r) { r.setPixelRatio = () => {}; r.shadowMap = {}; },
+  softSun(s) { s.shadow = s.shadow || { mapSize: { set() {} }, camera: {} }; },
+  groundMaps: () => null, contactShadow: () => new THREE.Group(),
+  aoStrip: () => new THREE.Group(), glowSprite: () => new THREE.Group(),
+  rimHalo: () => new THREE.Group() };
+const sandbox = { THREE, GLTFLoader: class { load() {} }, ...gfxStub,
   document: documentStub, window: windowStub, console, setTimeout, clearTimeout,
   requestAnimationFrame(cb) { rafCb = cb; return 1; },
   cancelAnimationFrame() { rafCb = null; } };
