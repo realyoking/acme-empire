@@ -738,7 +738,7 @@ async function initOnce() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   applyRenderer(renderer, 1.16, true); // ACES kept (was already on here)
   container.appendChild(renderer.domElement);
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+  renderer.domElement.style.cssText = 'position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;touch-action:none'; // v0.21.10 above 2D underlay
   renderer.domElement.addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); paintedOk = false;
     window.dispatchEvent(new CustomEvent('acme-tycoon-contextlost'));
