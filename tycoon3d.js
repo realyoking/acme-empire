@@ -10,7 +10,8 @@ import {GFX_ON, applyRenderer, softSun, groundMaps, contactShadow, aoStrip, glow
 
 const container = document.getElementById('tyFloor');
 let renderer, scene, camera, clock, raf = null, ready = false;
-let running = false, watchdog = null, lastFrameAt = 0; // v0.21.8 rAF-stall watchdog
+let running = false, watchdog = null, lastFrameAt = 0; // rAF-stall watchdog
+let paintedOk = false, paintedAt = 0, lastVerifyAt = 0; // v0.21.9 real-paint proof
 let dnHemi = null, dnSun = null, dnFill = null, dnState = null; /* v0.20 day/night */
 let desks = [], students = [], items = {}, fanBlades = null;
 let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null, billyTexGlobal=null;
@@ -739,7 +740,7 @@ async function initOnce() {
   container.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
   renderer.domElement.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault();
+    e.preventDefault(); paintedOk = false;
     window.dispatchEvent(new CustomEvent('acme-tycoon-contextlost'));
   });
 
@@ -1203,6 +1204,35 @@ function animateStudent(st, dt) {
   }
 }
 
+/* v0.21.9: prove the canvas actually painted the room, not just that
+   start() resolved. Hive v0.21.9 retest: module loaded, start resolved,
+   yet only the CSS blue gradient showed for 20s+ and the 2D fallback
+   never fired because its timer only ran while the module was missing.
+   Sample the drawing buffer synchronously after render (before the
+   compositor clears it): a blank/transparent/solid-sky canvas has ~1
+   colour bucket; the real room has many. */
+function verifyPainted() {
+  lastVerifyAt = performance.now();
+  try {
+    const src = renderer && renderer.domElement;
+    if (!src || !src.width || !src.height) { paintedOk = false; return false; }
+    const c = document.createElement('canvas'); c.width = 48; c.height = 27;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) { paintedOk = false; return false; }
+    g.drawImage(src, 0, 0, 48, 27);
+    const d = g.getImageData(0, 0, 48, 27).data;
+    let opaque = 0; const buckets = new Set();
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 200) {
+        opaque++;
+        buckets.add(((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5));
+      }
+    }
+    paintedOk = opaque > 1000 && buckets.size >= 12;
+    if (paintedOk) paintedAt = performance.now();
+    return paintedOk;
+  } catch (e) { paintedOk = false; return false; }
+}
 function frameStep() {
   lastFrameAt = performance.now();
   const dt = Math.min(clock.getDelta(), 0.5);
@@ -1243,6 +1273,8 @@ function frameStep() {
   });
   tickGfx(t); // window caustic shimmer
   renderer.render(scene, camera);
+  const nowMs = performance.now();
+  if ((!paintedOk && nowMs - lastVerifyAt > 500) || (paintedOk && nowMs - paintedAt > 8000)) verifyPainted();
 }
 function loop() {
   raf = requestAnimationFrame(loop);
@@ -1270,17 +1302,18 @@ window.AcmeTycoon = {
     requestAnimationFrame(resize);
     running = true;
     if (!raf) { clock.start(); loop(); }
-    // v0.21.8: paint one frame synchronously — if rAF is paused (hidden /
+    // v0.21.9: paint one frame synchronously — if rAF is paused (hidden /
     // headless tester tab) the canvas otherwise stays transparent and only
     // the CSS blue gradient shows, desks/students never appear.
     frameStep();
+    verifyPainted();
     if (!watchdog) watchdog = setInterval(() => {
       if (running && performance.now() - lastFrameAt > 400) frameStep();
     }, 250);
     return ready;
   },
   stop() {
-    running = false;
+    running = false; paintedOk = false;
     if (raf) cancelAnimationFrame(raf);
     raf = null;
     if (watchdog) { clearInterval(watchdog); watchdog = null; }
@@ -1288,6 +1321,7 @@ window.AcmeTycoon = {
   diagnostics() {
     return { ready, running, desks: desks.length, students: students.length,
       canvas: renderer ? [renderer.domElement.width, renderer.domElement.height] : null,
+      paintedOk, paintedAgoMs: paintedAt ? Math.round(performance.now() - paintedAt) : null,
       lastFrameAgoMs: lastFrameAt ? Math.round(performance.now() - lastFrameAt) : null };
   },
   setDeskCount,
