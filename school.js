@@ -214,6 +214,18 @@
   var CSS = [
     '#school{position:fixed;inset:0;z-index:33;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .3s;',
     'background:linear-gradient(180deg,#6db9e8 0%,#a8dcf5 34%,#cdeffd 46%,#8fd07a 47%,#5da84e 100%);',
+    (function(){ try { return localStorage.getItem('acmeGfx') !== 'off'; } catch (e) { return true; } })()
+      ? '#school::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;' +
+        'background:radial-gradient(120% 70% at 50% 108%,transparent 55%,rgba(18,52,20,.28) 100%),' +
+        'radial-gradient(3px 2px at 18% 62%,rgba(30,90,35,.35) 50%,transparent 51%),' +
+        'radial-gradient(3px 2px at 42% 78%,rgba(190,230,130,.4) 50%,transparent 51%),' +
+        'radial-gradient(3px 2px at 66% 66%,rgba(30,90,35,.3) 50%,transparent 51%),' +
+        'radial-gradient(3px 2px at 84% 84%,rgba(190,230,130,.35) 50%,transparent 51%),' +
+        'radial-gradient(4px 3px at 30% 90%,rgba(30,90,35,.3) 50%,transparent 51%),' +
+        'radial-gradient(4px 3px at 74% 94%,rgba(30,90,35,.35) 50%,transparent 51%)}' +
+        '.sc-plot.built .sc-ground{background:linear-gradient(180deg,#84cc66,#4e9440);' +
+        'box-shadow:inset 0 -18px 24px rgba(18,52,20,.35),inset 0 10px 14px rgba(255,255,220,.25)}'
+      : '',
     'font-family:inherit;-webkit-tap-highlight-color:transparent}',
     '#school.show{opacity:1;visibility:visible}',
     '.sc-hud{position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;',
