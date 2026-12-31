@@ -1,14 +1,14 @@
-// v0.21.8: Hive v0.21.7 retest — classroom still blank blue gradient.
+// v0.21.9: Hive v0.21.7 retest — classroom still blank blue gradient.
 import fs from 'node:fs';
 import assert from 'node:assert';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const tycoon = fs.readFileSync(new URL('../tycoon3d.js', import.meta.url), 'utf8');
-assert.ok(html.includes('v0.21.8'), 'version bumped');
+assert.ok(html.includes('v0.21.9'), 'version bumped');
 for (const f of ['school.js','tycoon3d.js','auth.js'])
-  assert.ok(html.includes(f + '?v=0.21.8'), f + ' cache-busted');
+  assert.ok(html.includes(f + '?v=0.21.9'), f + ' cache-busted');
 // synchronous first frame + rAF-stall watchdog (hidden/headless tab)
 assert.ok(tycoon.includes('function frameStep()'), 'frameStep');
-assert.ok(tycoon.includes('frameStep();\n    if (!watchdog)'), 'sync first paint in start');
+assert.ok(tycoon.includes('frameStep();\n    verifyPainted();'), 'sync first paint + verify in start');
 assert.ok(tycoon.includes('performance.now() - lastFrameAt > 400'), 'watchdog补帧');
 assert.ok(tycoon.includes('webglcontextlost'), 'context lost handled');
 assert.ok(tycoon.includes('diagnostics()'), 'diagnostics exposed');
@@ -16,6 +16,6 @@ assert.ok(tycoon.includes('diagnostics()'), 'diagnostics exposed');
 assert.ok(html.includes('function showTyFallback()'), 'fallback fn');
 assert.ok(html.includes('平面課室模式'), 'fallback label');
 assert.ok(html.includes('assets/bg-classroom.webp') && html.includes('assets/desk.webp'), 'fallback art');
-assert.ok(html.includes('if(tries===40)showTyFallback()'), 'fallback after ~6s');
+assert.ok(html.includes('paintWatch'), 'fallback via paint watchdog (v0.21.9)');
 assert.ok(html.includes('hideTyFallback();'), 'fallback removed when 3D loads');
 console.log('v218 retest ok');
