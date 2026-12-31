@@ -400,16 +400,20 @@ async function submitAuth() {
   const email = usernameToEmail(v.name);
   try {
     const { signInWithEmailAndPassword, createUserWithEmailAndPassword } = state.fb.authFns;
-    const cred = mode === 'login'
-      ? await signInWithEmailAndPassword(state.fb.auth, email, pw)
-      : await createUserWithEmailAndPassword(state.fb.auth, email, pw);
+    const cred = await withTimeout(mode === 'login'
+      ? signInWithEmailAndPassword(state.fb.auth, email, pw)
+      : createUserWithEmailAndPassword(state.fb.auth, email, pw), 15000);
+    if (!cred) throw new Error('timeout');
     state.username = v.name;
     try { localStorage.setItem('acme-account-name', v.name); } catch (e) {}
     // onAuthStateChanged 會接手載入雲端存檔 + 入 Home
     if (state.ready && state.user && state.user.uid === cred.user.uid) { /* 已處理 */ }
   } catch (e) {
-    err.textContent = authErrorText(e && e.code);
-    if (e && e.code === 'auth/network-request-failed') {
+    err.textContent = (e && e.message === 'timeout')
+      ? '登入等太耐喇，網絡可能好慢。再試一次，或者用離線模式入去先'
+      : authErrorText(e && e.code);
+    if ((e && e.code === 'auth/network-request-failed') ||
+        (e && e.message === 'timeout')) {
       const off = el('authOffline'); if (off) off.style.display = '';
     }
     setBusy(false);
