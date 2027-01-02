@@ -1,0 +1,604 @@
+{
+  "versions": [
+    {
+      "version": "0.22.128",
+      "label": "v0.22.128（最新測試版）",
+      "path": "./"
+    },
+    {
+      "version": "0.22.127",
+      "label": "v0.22.127（測試版）",
+      "path": "versions/v0.22.127/"
+    },
+    {
+      "version": "0.22.126",
+      "label": "v0.22.126（測試版）",
+      "path": "versions/v0.22.126/"
+    },
+    {
+      "version": "0.22.125",
+      "label": "v0.22.125（測試版）",
+      "path": "versions/v0.22.125/"
+    },
+    {
+      "version": "0.22.124",
+      "label": "v0.22.124（測試版）",
+      "path": "versions/v0.22.124/"
+    },
+    {
+      "version": "0.22.123",
+      "label": "v0.22.123（測試版）",
+      "path": "versions/v0.22.123/"
+    },
+    {
+      "version": "0.22.122",
+      "label": "v0.22.122（測試版）",
+      "path": "versions/v0.22.122/"
+    },
+    {
+      "version": "0.22.121",
+      "label": "v0.22.121（測試版）",
+      "path": "versions/v0.22.121/"
+    },
+    {
+      "version": "0.22.120",
+      "label": "v0.22.120（測試版）",
+      "path": "versions/v0.22.120/"
+    },
+    {
+      "version": "0.22.119",
+      "label": "v0.22.119（測試版）",
+      "path": "versions/v0.22.119/"
+    },
+    {
+      "version": "0.22.118",
+      "label": "v0.22.118（測試版）",
+      "path": "versions/v0.22.118/"
+    },
+    {
+      "version": "0.22.117",
+      "label": "v0.22.117（測試版）",
+      "path": "versions/v0.22.117/"
+    },
+    {
+      "version": "0.22.116",
+      "label": "v0.22.116（測試版）",
+      "path": "versions/v0.22.116/"
+    },
+    {
+      "version": "0.22.115",
+      "label": "v0.22.115（測試版）",
+      "path": "versions/v0.22.115/"
+    },
+    {
+      "version": "0.22.114",
+      "label": "v0.22.114（測試版）",
+      "path": "versions/v0.22.114/"
+    },
+    {
+      "version": "0.22.113",
+      "label": "v0.22.113（測試版）",
+      "path": "versions/v0.22.113/"
+    },
+    {
+      "version": "0.22.112",
+      "label": "v0.22.112（測試版）",
+      "path": "versions/v0.22.112/"
+    },
+    {
+      "version": "0.22.111",
+      "label": "v0.22.111（測試版）",
+      "path": "versions/v0.22.111/"
+    },
+    {
+      "version": "0.22.110",
+      "label": "v0.22.110（測試版）",
+      "path": "versions/v0.22.110/"
+    },
+    {
+      "version": "0.22.109",
+      "label": "v0.22.109（測試版）",
+      "path": "versions/v0.22.109/"
+    },
+    {
+      "version": "0.22.108",
+      "label": "v0.22.108（測試版）",
+      "path": "versions/v0.22.108/"
+    },
+    {
+      "version": "0.22.107",
+      "label": "v0.22.107（測試版）",
+      "path": "versions/v0.22.107/"
+    },
+    {
+      "version": "0.22.106",
+      "label": "v0.22.106（測試版）",
+      "path": "versions/v0.22.106/"
+    },
+    {
+      "version": "0.22.105",
+      "label": "v0.22.105（測試版）",
+      "path": "versions/v0.22.105/"
+    },
+    {
+      "version": "0.22.104",
+      "label": "v0.22.104（測試版）",
+      "path": "versions/v0.22.104/"
+    },
+    {
+      "version": "0.22.103",
+      "label": "v0.22.103（測試版）",
+      "path": "versions/v0.22.103/"
+    },
+    {
+      "version": "0.22.102",
+      "label": "v0.22.102（測試版）",
+      "path": "versions/v0.22.102/"
+    },
+    {
+      "version": "0.22.101",
+      "label": "v0.22.101（測試版）",
+      "path": "versions/v0.22.101/"
+    },
+    {
+      "version": "0.22.100",
+      "label": "v0.22.100（測試版）",
+      "path": "versions/v0.22.100/"
+    },
+    {
+      "version": "0.22.99",
+      "label": "v0.22.99（測試版）",
+      "path": "versions/v0.22.99/"
+    },
+    {
+      "version": "0.22.98",
+      "label": "v0.22.98（測試版）",
+      "path": "versions/v0.22.98/"
+    },
+    {
+      "version": "0.22.97",
+      "label": "v0.22.97（測試版）",
+      "path": "versions/v0.22.97/"
+    },
+    {
+      "version": "0.22.96",
+      "label": "v0.22.96（測試版）",
+      "path": "versions/v0.22.96/"
+    },
+    {
+      "version": "0.22.95",
+      "label": "v0.22.95（測試版）",
+      "path": "versions/v0.22.95/"
+    },
+    {
+      "version": "0.22.94",
+      "label": "v0.22.94（測試版）",
+      "path": "versions/v0.22.94/"
+    },
+    {
+      "version": "0.22.93",
+      "label": "v0.22.93（測試版）",
+      "path": "versions/v0.22.93/"
+    },
+    {
+      "version": "0.22.92",
+      "label": "v0.22.92（測試版）",
+      "path": "versions/v0.22.92/"
+    },
+    {
+      "version": "0.22.91",
+      "label": "v0.22.91（測試版）",
+      "path": "versions/v0.22.91/"
+    },
+    {
+      "version": "0.22.90",
+      "label": "v0.22.90（測試版）",
+      "path": "versions/v0.22.90/"
+    },
+    {
+      "version": "0.22.89",
+      "label": "v0.22.89（測試版）",
+      "path": "versions/v0.22.89/"
+    },
+    {
+      "version": "0.22.88",
+      "label": "v0.22.88（測試版）",
+      "path": "versions/v0.22.88/"
+    },
+    {
+      "version": "0.22.87",
+      "label": "v0.22.87（測試版）",
+      "path": "versions/v0.22.87/"
+    },
+    {
+      "version": "0.22.86",
+      "label": "v0.22.86（測試版）",
+      "path": "versions/v0.22.86/"
+    },
+    {
+      "version": "0.22.85",
+      "label": "v0.22.85（測試版）",
+      "path": "versions/v0.22.85/"
+    },
+    {
+      "version": "0.22.84",
+      "label": "v0.22.84（測試版）",
+      "path": "versions/v0.22.84/"
+    },
+    {
+      "version": "0.22.83",
+      "label": "v0.22.83（測試版）",
+      "path": "versions/v0.22.83/"
+    },
+    {
+      "version": "0.22.82",
+      "label": "v0.22.82（測試版）",
+      "path": "versions/v0.22.82/"
+    },
+    {
+      "version": "0.22.81",
+      "label": "v0.22.81（測試版）",
+      "path": "versions/v0.22.81/"
+    },
+    {
+      "version": "0.22.80",
+      "label": "v0.22.80（測試版）",
+      "path": "versions/v0.22.80/"
+    },
+    {
+      "version": "0.22.79",
+      "label": "v0.22.79（測試版）",
+      "path": "versions/v0.22.79/"
+    },
+    {
+      "version": "0.22.78",
+      "label": "v0.22.78（測試版）",
+      "path": "versions/v0.22.78/"
+    },
+    {
+      "version": "0.22.77",
+      "label": "v0.22.77（測試版）",
+      "path": "versions/v0.22.77/"
+    },
+    {
+      "version": "0.22.76",
+      "label": "v0.22.76（測試版）",
+      "path": "versions/v0.22.76/"
+    },
+    {
+      "version": "0.22.75",
+      "label": "v0.22.75（測試版）",
+      "path": "versions/v0.22.75/"
+    },
+    {
+      "version": "0.22.74",
+      "label": "v0.22.74（測試版）",
+      "path": "versions/v0.22.74/"
+    },
+    {
+      "version": "0.22.73",
+      "label": "v0.22.73（測試版）",
+      "path": "versions/v0.22.73/"
+    },
+    {
+      "version": "0.22.72",
+      "label": "v0.22.72（測試版）",
+      "path": "versions/v0.22.72/"
+    },
+    {
+      "version": "0.22.71",
+      "label": "v0.22.71（測試版）",
+      "path": "versions/v0.22.71/"
+    },
+    {
+      "version": "0.22.70",
+      "label": "v0.22.70（測試版）",
+      "path": "versions/v0.22.70/"
+    },
+    {
+      "version": "0.22.69",
+      "label": "v0.22.69（測試版）",
+      "path": "versions/v0.22.69/"
+    },
+    {
+      "version": "0.22.68",
+      "label": "v0.22.68（測試版）",
+      "path": "versions/v0.22.68/"
+    },
+    {
+      "version": "0.22.67",
+      "label": "v0.22.67（測試版）",
+      "path": "versions/v0.22.67/"
+    },
+    {
+      "version": "0.22.66",
+      "label": "v0.22.66（測試版）",
+      "path": "versions/v0.22.66/"
+    },
+    {
+      "version": "0.22.65",
+      "label": "v0.22.65（測試版）",
+      "path": "versions/v0.22.65/"
+    },
+    {
+      "version": "0.22.64",
+      "label": "v0.22.64（測試版）",
+      "path": "versions/v0.22.64/"
+    },
+    {
+      "version": "0.22.63",
+      "label": "v0.22.63（測試版）",
+      "path": "versions/v0.22.63/"
+    },
+    {
+      "version": "0.22.62",
+      "label": "v0.22.62（測試版）",
+      "path": "versions/v0.22.62/"
+    },
+    {
+      "version": "0.22.61",
+      "label": "v0.22.61（測試版）",
+      "path": "versions/v0.22.61/"
+    },
+    {
+      "version": "0.22.60",
+      "label": "v0.22.60（測試版）",
+      "path": "versions/v0.22.60/"
+    },
+    {
+      "version": "0.22.59",
+      "label": "v0.22.59（測試版）",
+      "path": "versions/v0.22.59/"
+    },
+    {
+      "version": "0.22.58",
+      "label": "v0.22.58（測試版）",
+      "path": "versions/v0.22.58/"
+    },
+    {
+      "version": "0.22.57",
+      "label": "v0.22.57（測試版）",
+      "path": "versions/v0.22.57/"
+    },
+    {
+      "version": "0.22.56",
+      "label": "v0.22.56（測試版）",
+      "path": "versions/v0.22.56/"
+    },
+    {
+      "version": "0.22.55",
+      "label": "v0.22.55（測試版）",
+      "path": "versions/v0.22.55/"
+    },
+    {
+      "version": "0.22.54",
+      "label": "v0.22.54（測試版）",
+      "path": "versions/v0.22.54/"
+    },
+    {
+      "version": "0.22.53",
+      "label": "v0.22.53（測試版）",
+      "path": "versions/v0.22.53/"
+    },
+    {
+      "version": "0.22.52",
+      "label": "v0.22.52（測試版）",
+      "path": "versions/v0.22.52/"
+    },
+    {
+      "version": "0.22.51",
+      "label": "v0.22.51（測試版）",
+      "path": "versions/v0.22.51/"
+    },
+    {
+      "version": "0.22.50",
+      "label": "v0.22.50（測試版）",
+      "path": "versions/v0.22.50/"
+    },
+    {
+      "version": "0.22.49",
+      "label": "v0.22.49（測試版）",
+      "path": "versions/v0.22.49/"
+    },
+    {
+      "version": "0.22.48",
+      "label": "v0.22.48（測試版）",
+      "path": "versions/v0.22.48/"
+    },
+    {
+      "version": "0.22.47",
+      "label": "v0.22.47（測試版）",
+      "path": "versions/v0.22.47/"
+    },
+    {
+      "version": "0.22.46",
+      "label": "v0.22.46（測試版）",
+      "path": "versions/v0.22.46/"
+    },
+    {
+      "version": "0.22.45",
+      "label": "v0.22.45（測試版）",
+      "path": "versions/v0.22.45/"
+    },
+    {
+      "version": "0.22.44",
+      "label": "v0.22.44（測試版）",
+      "path": "versions/v0.22.44/"
+    },
+    {
+      "version": "0.22.43",
+      "label": "v0.22.43（測試版）",
+      "path": "versions/v0.22.43/"
+    },
+    {
+      "version": "0.22.42",
+      "label": "v0.22.42（測試版）",
+      "path": "versions/v0.22.42/"
+    },
+    {
+      "version": "0.22.41",
+      "label": "v0.22.41（測試版）",
+      "path": "versions/v0.22.41/"
+    },
+    {
+      "version": "0.22.40",
+      "label": "v0.22.40（測試版）",
+      "path": "versions/v0.22.40/"
+    },
+    {
+      "version": "0.22.39",
+      "label": "v0.22.39（測試版）",
+      "path": "versions/v0.22.39/"
+    },
+    {
+      "version": "0.22.38",
+      "label": "v0.22.38（測試版）",
+      "path": "versions/v0.22.38/"
+    },
+    {
+      "version": "0.22.37",
+      "label": "v0.22.37（測試版）",
+      "path": "versions/v0.22.37/"
+    },
+    {
+      "version": "0.22.36",
+      "label": "v0.22.36（測試版）",
+      "path": "versions/v0.22.36/"
+    },
+    {
+      "version": "0.22.35",
+      "label": "v0.22.35（測試版）",
+      "path": "versions/v0.22.35/"
+    },
+    {
+      "version": "0.22.34",
+      "label": "v0.22.34（測試版）",
+      "path": "versions/v0.22.34/"
+    },
+    {
+      "version": "0.22.33",
+      "label": "v0.22.33（測試版）",
+      "path": "versions/v0.22.33/"
+    },
+    {
+      "version": "0.22.32",
+      "label": "v0.22.32（測試版）",
+      "path": "versions/v0.22.32/"
+    },
+    {
+      "version": "0.22.31",
+      "label": "v0.22.31（測試版）",
+      "path": "versions/v0.22.31/"
+    },
+    {
+      "version": "0.22.30",
+      "label": "v0.22.30（測試版）",
+      "path": "versions/v0.22.30/"
+    },
+    {
+      "version": "0.22.29",
+      "label": "v0.22.29（測試版）",
+      "path": "versions/v0.22.29/"
+    },
+    {
+      "version": "0.22.28",
+      "label": "v0.22.28（測試版）",
+      "path": "versions/v0.22.28/"
+    },
+    {
+      "version": "0.22.27",
+      "label": "v0.22.27（測試版）",
+      "path": "versions/v0.22.27/"
+    },
+    {
+      "version": "0.22.26",
+      "label": "v0.22.26（測試版）",
+      "path": "versions/v0.22.26/"
+    },
+    {
+      "version": "0.22.25",
+      "label": "v0.22.25（測試版）",
+      "path": "versions/v0.22.25/"
+    },
+    {
+      "version": "0.22.24",
+      "label": "v0.22.24（測試版）",
+      "path": "versions/v0.22.24/"
+    },
+    {
+      "version": "0.22.23",
+      "label": "v0.22.23（測試版）",
+      "path": "versions/v0.22.23/"
+    },
+    {
+      "version": "0.22.22",
+      "label": "v0.22.22（測試版）",
+      "path": "versions/v0.22.22/"
+    },
+    {
+      "version": "0.22.21",
+      "label": "v0.22.21（測試版）",
+      "path": "versions/v0.22.21/"
+    },
+    {
+      "version": "0.22.20",
+      "label": "v0.22.20（測試版）",
+      "path": "versions/v0.22.20/"
+    },
+    {
+      "version": "0.22.19",
+      "label": "v0.22.19（測試版）",
+      "path": "versions/v0.22.19/"
+    },
+    {
+      "version": "0.22.18",
+      "label": "v0.22.18（測試版）",
+      "path": "versions/v0.22.18/"
+    },
+    {
+      "version": "0.22.17",
+      "label": "v0.22.17（測試版）",
+      "path": "versions/v0.22.17/"
+    },
+    {
+      "version": "0.22.16",
+      "label": "v0.22.16（測試版）",
+      "path": "versions/v0.22.16/"
+    },
+    {
+      "version": "0.22.15",
+      "label": "v0.22.15（測試版）",
+      "path": "versions/v0.22.15/"
+    },
+    {
+      "version": "0.22.14",
+      "label": "v0.22.14（測試版）",
+      "path": "versions/v0.22.14/"
+    },
+    {
+      "version": "0.22.13",
+      "label": "v0.22.13（測試版）",
+      "path": "versions/v0.22.13/"
+    },
+    {
+      "version": "0.22.12",
+      "label": "v0.22.12（測試版）",
+      "path": "versions/v0.22.12/"
+    },
+    {
+      "version": "0.22.11",
+      "label": "v0.22.11（測試版）",
+      "path": "versions/v0.22.11/"
+    },
+    {
+      "version": "0.22.10",
+      "label": "v0.22.10（測試版）",
+      "path": "versions/v0.22.10/"
+    },
+    {
+      "version": "0.22.6",
+      "label": "v0.22.6（正式版）",
+      "path": "versions/v0.22.6/"
+    }
+  ]
+}

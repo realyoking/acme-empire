@@ -1,4 +1,8 @@
-/* 《補習社帝國 Acme Empire》v0.22.4 — 唐子深紀念書院真 3D 七層大樓 + 校園地圖
+/* 《補習社帝國 Acme Empire》— 唐子深紀念書院真 3D 七層大樓 + 真 3D 校園外面地面
+   Campus outside ground is true 3D too (campus3d.js, kign 2027-01-02):
+   grass/path/3D school exterior/6 plot structures/classmate billboards,
+   orbit+pinch, raycast taps into the same build UI below. The flat 2D
+   campus stays as WebGL-failure fallback.
    Building view (school3d.js): 7 floors x 4 named rooms, lift selector,
    tap a room for a small activity/reward (per-room cooldown). Campus view
    keeps the v0.18 SimCity-like-but-easy 6 plots （圖書館/操場/小食部 Lv1-5,
@@ -232,6 +236,7 @@
   var dnState = null; /* v0.20 day/night */
   var walkers = [], rafId = null, lastTick = 0, incomeTimer = null;
   var view = 'building', curFloor = -1, threeOk = false; /* v0.22.0 */
+  var campus3dOk = false; /* v0.22.95 3D campus ground */
   var lineIdx = {};
 
   function ty() { return bridge.getTy(); }
@@ -344,7 +349,7 @@
       : '',
     'font-family:inherit;-webkit-tap-highlight-color:transparent}',
     '#school.show{opacity:1;visibility:visible}',
-    '.sc-hud{position:absolute;z-index:6;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;',
+    '.sc-hud{position:absolute;z-index:8;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;',
     'display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
     /* v0.22.1: .sc-title img used to sit INSIDE the unclosed .sc-title rule,
        so the crest size never applied and the 256px shield covered the top
@@ -446,11 +451,16 @@
     'transform:translateX(-50%);background:linear-gradient(180deg,#ffd34d,#ff9500);color:#3a2400;',
     'border:3px solid #8a5a00;border-radius:999px;padding:9px 18px;font-weight:900;font-size:15px;cursor:pointer}',
 
-    '.sc-viewtabs{position:absolute;z-index:6;top:calc(58px + env(safe-area-inset-top));left:10px;display:flex;gap:7px}',
+    '.sc-viewtabs{position:absolute;z-index:6;top:calc(58px + env(safe-area-inset-top));left:10px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100vw - 20px)}',
+    '.sc-liang{display:inline-flex;align-items:center;gap:6px;border:3px solid #7a1f1f;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:900;font-size:14px;padding:3px 10px 3px 4px;color:#fff;background:linear-gradient(180deg,#e8452c,#b02a14);box-shadow:0 4px 0 rgba(90,10,10,.6);text-align:left;line-height:1.15}',
+    '.sc-liang img{height:34px;width:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}',
+    '.sc-liang small{display:block;font-size:10.5px;color:#ffe9a8;font-weight:800}',
+    '.sc-liang:active{transform:translateY(2px)}',
     '.sc-tab{border:3px solid #10234d;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:900;font-size:14px;',
     'padding:7px 11px;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff8e6;box-shadow:0 4px 0 rgba(16,35,77,.55)}',
     '.sc-tab.on{background-image:url(assets/label-gold.webp);transform:translateY(2px);box-shadow:0 2px 0 rgba(16,35,77,.55)}',
     '.sc-3dwrap{position:absolute;inset:0;z-index:2}',
+    '.sc-campushint{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));background:rgba(10,28,64,.82);color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;font-size:12.5px;white-space:nowrap;pointer-events:none}',
     /* v0.22.1: lift is a compact horizontal row under the tabs, not a huge
        right-hand column covering the outer rooms. */
     '.sc-lift{position:absolute;z-index:6;left:10px;top:calc(104px + env(safe-area-inset-top));display:flex;flex-direction:row;gap:4px;max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none;',
@@ -460,7 +470,8 @@
     '.sc-lift button{flex:0 0 auto;border:2px solid #10234d;border-radius:9px;cursor:pointer;font-family:inherit;font-weight:900;font-size:12.5px;',
     'width:39px;padding:6px 0;color:#10234d;background:url(assets/label-cream.webp) center/100% 100% no-repeat #fff}',
     '.sc-lift button.on{background-image:url(assets/label-green.webp);color:#0c3d1e}',
-    '.sc-floorname{position:absolute;z-index:6;top:calc(60px + env(safe-area-inset-top));right:10px;background:rgba(10,28,64,.85);',
+    /* v0.22.12: floorname below lift row + pointer-events none — it covered the wrapped 返補習社 button (handteacher6 screenshot) */
+    '.sc-floorname{position:absolute;z-index:6;top:calc(158px + env(safe-area-inset-top));right:10px;pointer-events:none;background:rgba(10,28,64,.85);',
     'color:#ffe9a8;border-radius:999px;padding:6px 11px;font-weight:900;font-size:12.5px;white-space:nowrap;max-width:38vw;overflow:hidden;text-overflow:ellipsis}',
     '.sc-chips{position:absolute;z-index:6;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;',
     'overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}',
@@ -510,25 +521,28 @@
     root.innerHTML =
       '<div class="sc-stars" aria-hidden="true"></div>' +
       '<div class="sc-3dwrap" id="sc3dWrap" style="display:none"><div id="sc3d" style="position:absolute;inset:0"></div></div>' +
+      '<div class="sc-3dwrap" id="scCampus3dWrap" style="display:none"><div id="scCampus3d" style="position:absolute;inset:0"></div></div>' +
+      '<div class="sc-campushint" id="scCampusHint" style="display:none">🌳 拖動旋轉 · 雙指縮放 · 撳空地起建築</div>' +
       '<div class="sc-campus" id="scCampus">' +
       '<div class="sc-path"></div>' +
-      '<div class="sc-main">' + mainBuildingSvg() + '<img class="sc-main-logo" src="assets/school-logo-shield.webp?v=0.22.6" alt="" data-fb="🏫"></div>' +
+      '<div class="sc-main">' + mainBuildingSvg() + '<img class="sc-main-logo" src="assets/school-logo-shield.webp?v=0.22.12" alt="" data-fb="🏫"></div>' +
       '<div class="sc-tree" style="left:2%;top:30%">🌳</div>' +
       '<div class="sc-tree" style="right:2%;top:30%">🌳</div>' +
       '<div class="sc-tree" style="left:6%;top:82%">🌲</div>' +
       '<div class="sc-tree" style="right:6%;top:82%">🌲</div>' +
       '<div id="scPlots"></div>' +
       '<div id="scWalkers"></div>' +
-      '<div class="sc-gate"><img class="sc-gate-logo" src="assets/school-logo.webp?v=0.22.6" data-fb="🏫" alt="' + SCHOOL_NAME + '校徽"><span class="sc-gate-sign">' + SCHOOL_NAME + '</span></div>' +
+      '<div class="sc-gate"><img class="sc-gate-logo" src="assets/school-logo.webp?v=0.22.12" data-fb="🏫" alt="' + SCHOOL_NAME + '校徽"><span class="sc-gate-sign">' + SCHOOL_NAME + '</span></div>' +
       '</div>' +
       '<div class="sc-hud">' +
-      '<span class="sc-title"><img src="assets/school-logo-shield.webp?v=0.22.6" alt="" data-fb="🏫">' + SCHOOL_NAME + '</span>' +
-      '<span class="sc-pill" id="scCoinsPill"><img src="assets/coins.webp?v=0.22.6" alt="" data-fb="🪙">$<span id="scCoins">0</span></span>' +
-      '<button class="sc-back" id="scBack">返補習社 ⌂</button>' +
+      '<span class="sc-title"><img src="assets/school-logo-shield.webp?v=0.22.12" alt="" data-fb="🏫">' + SCHOOL_NAME + '</span>' +
+      '<span class="sc-pill" id="scCoinsPill"><img src="assets/coins.webp?v=0.22.12" alt="" data-fb="🪙">$<span id="scCoins">0</span></span>' +
+      '<button class="sc-back" id="scBack">返補習社</button>' +
       '</div>' +
       '<div class="sc-bonus" id="scBonus"></div>' +
       '<div class="sc-viewtabs"><button class="sc-tab" id="scTabBuilding">🏫 七層大樓</button>' +
-      '<button class="sc-tab" id="scTabCampus">🌳 校園空地</button></div>' +
+      '<button class="sc-tab" id="scTabCampus">🌳 校園空地</button>' +
+      '<button class="sc-liang" id="scLiang" aria-label="挑戰梁建0 學校物理老師"><img src="assets/char-liangjian0.webp?v=0.22.93" alt=""><span>挑戰梁建0<small id="scLiangSub">學校物理老師</small></span></button></div>' +
       '<div class="sc-floorname" id="scFloorName" style="display:none"></div>' +
       '<div class="sc-lift" id="scLift" style="display:none"><b>升降機</b></div>' +
       '<div class="sc-chips" id="scChips" style="display:none"></div>' +
@@ -546,6 +560,18 @@
     });
     root.querySelector('#scTabBuilding').addEventListener('click', function () { setView('building'); });
     root.querySelector('#scTabCampus').addEventListener('click', function () { setView('campus'); });
+    root.querySelector('#scLiang').addEventListener('click', function () {
+      // v0.22.98 (dih retest FAIL: click silently returned to classroom):
+      // any failure must be VISIBLE and keep the school open for retry,
+      // never a silent bounce back to the classroom.
+      try {
+        if (!bridge.challengeLiang) throw new Error('challengeLiang 未接駁');
+        bridge.challengeLiang();
+      } catch (e) {
+        schoolToast('⚠️ 挑戰梁建0 開唔到：' + ((e && e.message) || e) +
+          '（截圖俾 Reze 睇，再撳多次試下）', 6000);
+      }
+    });
     var lift = root.querySelector('#scLift');
     var allBtn = el('button', '', '全部');
     allBtn.setAttribute('data-floor', '-1');
@@ -650,7 +676,6 @@
     if (!root) return;
     var building = v === 'building';
     root.classList.toggle('sc-building', building);
-    root.querySelector('#scCampus').style.display = building ? 'none' : '';
     root.querySelector('#sc3dWrap').style.display = building ? '' : 'none';
     root.querySelector('#scLift').style.display = building ? '' : 'none';
     root.querySelector('#scChips').style.display = building ? '' : 'none';
@@ -658,9 +683,45 @@
     root.querySelector('#scTabBuilding').classList.toggle('on', building);
     root.querySelector('#scTabCampus').classList.toggle('on', !building);
     hideSheet();
-    if (building) start3d();
-    else if (window.AcmeSchool3D) window.AcmeSchool3D.stop();
+    if (building) {
+      // v0.22.111: release (not just stop) the other view's context
+      if (window.AcmeCampus3D) (window.AcmeCampus3D.release || window.AcmeCampus3D.stop).call(window.AcmeCampus3D);
+      root.querySelector('#scCampus').style.display = 'none';
+      root.querySelector('#scCampus3dWrap').style.display = 'none';
+      root.querySelector('#scCampusHint').style.display = 'none';
+      start3d();
+    } else {
+      if (window.AcmeSchool3D) (window.AcmeSchool3D.release || window.AcmeSchool3D.stop).call(window.AcmeSchool3D);
+      startCampus3d();
+    }
     renderMap();
+  }
+  /* v0.22.95: campus outside ground in true 3D (campus3d.js). Falls back
+     to the flat 2D campus if WebGL/module unavailable — never blank. */
+  function startCampus3d() {
+    campus3dOk = false;
+    /* show the wrap BEFORE mount so the canvas gets a real size */
+    root.querySelector('#scCampus').style.display = 'none';
+    root.querySelector('#scCampus3dWrap').style.display = '';
+    if (window.AcmeCampus3D) {
+      campus3dOk = window.AcmeCampus3D.mount(root.querySelector('#scCampus3d'), {
+        classmates: CLASSMATES,
+        onPlot: function (idx) { tapPlot(idx); },
+        onClassmate: function (id) {
+          var c = CLASSMATES.filter(function (x) { return x.id === id; })[0];
+          if (c) tapClassmate(c);
+        }
+      });
+      if (campus3dOk) {
+        var t = ty(); normalize(t);
+        window.AcmeCampus3D.update(t.school.plots, moveFrom);
+        if (dnState) window.AcmeCampus3D.setDayNight(dnState);
+      }
+    }
+    root.querySelector('#scCampus').style.display = campus3dOk ? 'none' : '';
+    root.querySelector('#scCampus3dWrap').style.display = campus3dOk ? '' : 'none';
+    root.querySelector('#scCampusHint').style.display = campus3dOk ? '' : 'none';
+    if (!campus3dOk && window.AcmeCampus3D) (window.AcmeCampus3D.release || window.AcmeCampus3D.stop).call(window.AcmeCampus3D);
   }
   function start3d() {
     if (!window.AcmeSchool3D) { threeOk = false; }
@@ -682,8 +743,8 @@
       schoolToast('3D 大樓載入唔到，先睇住校園空地啦 🌳');
       view = 'campus';
       root.classList.remove('sc-building');
-      root.querySelector('#scCampus').style.display = '';
       root.querySelector('#sc3dWrap').style.display = 'none';
+      startCampus3d();
       root.querySelector('#scLift').style.display = 'none';
       root.querySelector('#scChips').style.display = 'none';
       root.querySelector('#scFloorName').style.display = 'none';
@@ -770,6 +831,13 @@
     normalize(t);
     root.querySelector('#scCoins').textContent = t.coins;
     root.querySelector('#scBonus').textContent = bonusText();
+    var liangSub = root.querySelector('#scLiangSub');
+    if (liangSub && bridge.liangState) {
+      var ls = bridge.liangState();
+      liangSub.textContent = ls.beaten ? '學校物理老師 · 已打贏，可再戰／聘請'
+        : ls.gate ? '學校物理老師 · 可以挑戰喇！'
+        : '學校物理老師 · 🔒 ' + ls.gateText + '（' + ls.gateProgress + '）';
+    }
     var banner = root.querySelector('#scMoveBanner');
     if (moveFrom >= 0) {
       var p = t.school.plots[moveFrom];
@@ -793,6 +861,7 @@
       b.addEventListener('click', function () { tapPlot(idx); });
       wrap.appendChild(b);
     });
+    if (window.AcmeCampus3D) window.AcmeCampus3D.update(t.school.plots, moveFrom);
   }
 
   function tapPlot(idx) {
@@ -931,10 +1000,18 @@
     if (!root) return;
     hideSheet();
     moveFrom = -1;
-    if (window.AcmeSchool3D) window.AcmeSchool3D.stop();
+    // v0.22.111: release both school contexts before returning to the
+    // classroom so its fresh context is the only live one
+    if (window.AcmeSchool3D) (window.AcmeSchool3D.release || window.AcmeSchool3D.stop).call(window.AcmeSchool3D);
+    if (window.AcmeCampus3D) (window.AcmeCampus3D.release || window.AcmeCampus3D.stop).call(window.AcmeCampus3D);
     root.classList.remove('show');
     root.setAttribute('aria-hidden', 'true');
     if (bridge.render) bridge.render();
+    /* v0.22.102: returning to the classroom must re-run its entry
+       hook (loading overlay + paint watchdog). School overlays the
+       classroom without stopping it, and the school/campus contexts
+       can get the classroom context killed while hidden. */
+    if (bridge.onClose) { try { bridge.onClose(); } catch (e) {} }
   }
   function isOpen() { return !!(root && root.classList.contains('show')); }
 
@@ -963,6 +1040,7 @@
   function setDayNight(t) {
     dnState = t;
     if (window.AcmeSchool3D && t) window.AcmeSchool3D.setDayNight(t);
+    if (window.AcmeCampus3D && t) window.AcmeCampus3D.setDayNight(t);
     if (!root || !t) return;
     function css(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
     var sky = css(t.sky);

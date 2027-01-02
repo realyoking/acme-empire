@@ -13,6 +13,43 @@ let renderer, scene, camera, clock, raf = null, ready = false;
 let running = false, watchdog = null, lastFrameAt = 0; // rAF-stall watchdog
 let paintedOk = false, paintedAt = 0, lastVerifyAt = 0; // v0.21.9 real-paint proof
 let paintFailStreak = 0, paintSample = null; // v0.21.12 latch + diagnostics
+let contextLost = false, qualityTier = 0, rebuildCount = 0, listenersBound = false;
+let rebuildPromise = null; // v0.22.110: never stack rebuilds (see rebuild())
+/* v0.22.111 (dih Chrome v110: boss lose -> classroom stuck 515s,
+   ctx=LOST paint=NO rebuild=380): the rebuild loop itself exhausted
+   Chrome. Every contextlost scheduled a rebuild 700ms later; each new
+   context was lost again (other scenes' contexts still live: school/
+   campus/street only ever stop()ed, never released), so ~1 rebuild/s
+   for 8+ minutes, each stacking window listeners. Structural fix:
+   (a) index/school release EVERY other scene's context on entry, so
+   only ONE WebGL context is live at a time; (b) auto-rebuild is
+   capped + exponential backoff, reset only by proven paint, a fresh
+   entry, or the manual retry button; (c) contextlost first waits for
+   webglcontextrestored instead of instantly tearing down; (d)
+   intentional release (forceContextLoss) no longer fires the
+   '3D interrupted' toast/rebuild path; (e) window listeners bind once. */
+const REBUILD_DELAYS = [2500, 5000, 12000, 30000, 60000];
+let rebuildStreak = 0, nextRebuildAt = 0, rebuildTimer = null;
+function scheduleRebuild(firstWaitMs) {
+  if (rebuildTimer || rebuildStreak >= REBUILD_DELAYS.length) return;
+  const wait = Math.max(firstWaitMs || 0, nextRebuildAt - Date.now(), 0);
+  rebuildTimer = setTimeout(() => {
+    rebuildTimer = null;
+    if (running && contextLost) rebuild().catch(() => {});
+  }, wait);
+}
+function disposeScene() {
+  if (!scene) return;
+  scene.traverse((o) => {
+    if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} }
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material])
+      .forEach((m) => { if (!(m.userData && m.userData.gfxShared)) {
+        try { m.dispose(); } catch (e) {} } });
+  });
+}
+let step = 'module'; // v0.22.103 debug: which stage is stuck
+let assetsLoading = false; // v0.22.100 rebuild-safe asset load
+let initGen = 0; // stale window listeners from dead renderers no-op
 let dnHemi = null, dnSun = null, dnFill = null, dnState = null; /* v0.20 day/night */
 let desks = [], students = [], items = {}, fanBlades = null;
 let boardStars, boardFace, trimMats = [], posterMesh, teacherSprite, billyTeacher=null, billyTexGlobal=null;
@@ -233,7 +270,8 @@ function buildRoom() {
   const floorTex = floorTexture();
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
   floorTex.repeat.set(2, 2);
-  const woodMaps = GFX_ON ? groundMaps('wood') : null;
+  let woodMaps = null;
+  try { woodMaps = GFX_ON ? groundMaps('wood') : null; } catch (e) { woodMaps = null; }
   if (woodMaps) { woodMaps.roughnessMap.repeat.set(2, 2); woodMaps.normalMap.repeat.set(2, 2); }
   const floor = new THREE.Mesh(new THREE.BoxGeometry(11, 0.3, 9),
     new THREE.MeshStandardMaterial({ map: floorTex, roughness: 1,
@@ -711,7 +749,8 @@ function loadAssetsBackground() {
     if (mrsLeeTex) mrsLeeTex.colorSpace = THREE.SRGBColorSpace;
     teacherTexById = { billy: billyTexGlobal, mrslee: mrsLeeTex };
     for (const [id, src] of [['windson', 'assets/char-windson.webp?v=0.16.1'],
-                             ['zhou', 'assets/char-chow.webp']]) {
+                             ['zhou', 'assets/char-chow.webp'],
+                             ['liangjian0', 'assets/char-liangjian0.webp?v=0.22.93']]) {
       const t = await loadTex(src);
       if (t) { t.colorSpace = THREE.SRGBColorSpace; teacherTexById[id] = t; }
     }
@@ -735,19 +774,59 @@ function init() {
   return initPromise;
 }
 async function initOnce() {
+  step = 'init:renderer';
   if (renderer) return;
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false }); // v0.21.12 opaque canvas above the 2D underlay
+  const gen = ++initGen;
+  // v0.22.100 (dih v0.22.98 retest FAIL item9: blank blue gradient
+  // 10-20s+, re-enter same): the old retry only re-called start() on a
+  // possibly dead/non-compositing context, so nothing ever recovered.
+  // Now: capped pixel ratio up front (weak phones choked at DPR 2 +
+  // 2048 shadow map), and rebuild() tears the renderer down and
+  // recreates it at a lower quality tier. Still always real 3D.
+  // v0.22.103 Chrome/Google-app compat: context creation can throw
+  // there (GPU blocklist / high-performance request) while Safari
+  // accepts it. Fall back through plainer attributes before giving up.
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: qualityTier < 2, alpha: false,
+      powerPreference: 'high-performance' });
+  } catch (e1) {
+    step = 'init:renderer-fallback';
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+    } catch (e2) {
+      renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false,
+        powerPreference: 'default', failIfMajorPerformanceCaveat: false });
+    }
+  }
   applyRenderer(renderer, 1.16, true); // ACES kept (was already on here)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,
+    qualityTier === 0 ? 1.5 : qualityTier === 1 ? 1.25 : 1));
+  if (qualityTier >= 2) renderer.shadowMap.enabled = false;
   container.appendChild(renderer.domElement);
-  renderer.domElement.style.cssText = 'position:absolute;inset:0;z-index:2;width:100%;height:100%;display:block;touch-action:none;opacity:0'; // v0.21.12 above underlay, hidden until real room paint verified
+  renderer.domElement.style.cssText = 'position:absolute;inset:0;z-index:2;width:100%;height:100%;display:block;touch-action:none;opacity:1'; // v0.22.98 always visible, no 2D fallback
   renderer.domElement.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault(); paintedOk = false; paintFailStreak = 0; syncCanvasVisibility();
+    e.preventDefault();
+    if (gen !== initGen) return; // intentional release of a dead canvas
+    contextLost = true;
+    paintedOk = false; paintFailStreak = 0; syncCanvasVisibility();
     window.dispatchEvent(new CustomEvent('acme-tycoon-contextlost'));
+    // v0.22.111: give Chrome a chance to restore THIS context first
+    // (preventDefault above allows it); only rebuild if still lost
+    // after the backoff wait. Instant rebuilds looped to 380.
+    if (running) scheduleRebuild(REBUILD_DELAYS[0]);
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    if (gen !== initGen) return;
+    contextLost = false;
+    if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = null; }
+    syncCanvasVisibility();
+    try { resize(); frameStep(); verifyPainted(); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('acme-tycoon-contextrestored'));
   });
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8fc3e8); renderer.setClearColor(0x8fc3e8, 1); // v0.21.12 opaque sky; canvas stays opacity:0 until the room itself is pixel-proven, so a blank canvas still cannot cover the 2D underlay
-  scene.fog = new THREE.Fog(0x8fc3e8, GFX_ON ? 34 : 30, GFX_ON ? 58 : 52); // subtle: room stays clear
+  scene.fog = new THREE.Fog(0x8fc3e8, 42, 80); // v0.22.104 camera is ~31 away; old fog from 30 could wash room to sky-only
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   clock = new THREE.Clock();
 
@@ -755,7 +834,8 @@ async function initOnce() {
   scene.add(dnHemi);
   const sun = new THREE.DirectionalLight(0xffe6bd, 2.45); dnSun = sun;
   sun.position.set(-11, 8.5, 5); // lower + warmer: long window-light shadows
-  softSun(sun, { normalBias: 0.03 });
+  softSun(sun, { normalBias: 0.03, mapSize: qualityTier === 0 ? 1024 : 512 });
+  if (qualityTier >= 2) sun.castShadow = false;
   sun.shadow.camera.left = -11; sun.shadow.camera.right = 11;
   sun.shadow.camera.top = 11; sun.shadow.camera.bottom = -11;
   scene.add(sun);
@@ -766,12 +846,25 @@ async function initOnce() {
   // v0.21.7: render the room FIRST. Models/textures load in the background
   // with timeouts — a slow/hung asset must never leave a blank blue
   // classroom (v0.21.6 retest: gradient only, no desks/students for 30s+).
-  buildRoom();
-  buildFurniture();
-  buildEditHelpers();
-  ready = true;
-  setBuilding(buildingInfo);
-  loadAssetsBackground();
+  step = 'init:room';
+  /* v0.22.104 (Safari: works once, after reload only sky+UI): a throw
+     in any build step used to abort init after the scene/sky existed,
+     leaving sky-only forever. Isolate each step, record it in step
+     for the debug line, and always leave a real room standing. */
+  try { buildRoom(); } catch (e) {
+    step = 'init:room-fallback';
+    try {
+      const floor = box(11, 0.3, 9, 0xc98d54, 0, -0.15, 0.4);
+      const back = box(11, 4.8, 0.3, 0xf6e7cb, 0, 2.4, -4.1);
+      const left = box(0.3, 4.8, 9, 0xf0dcba, -5.5, 2.4, 0.4);
+      scene.add(floor, back, left);
+    } catch (e2) {}
+  }
+  try { buildFurniture(); } catch (e) { step = 'init:furniture-failed'; }
+  try { buildEditHelpers(); } catch (e) {}
+  ready = true; if (step === 'init:room') step = 'ready';
+  try { setBuilding(buildingInfo); } catch (e) { step = 'init:building-failed'; }
+  try { loadAssetsBackground(); } catch (e) {}
 
   const el = renderer.domElement;
   el.addEventListener('pointerdown', (e) => {
@@ -788,7 +881,7 @@ async function initOnce() {
     }
     dragging = true;
   });
-  window.addEventListener('pointermove', (e) => {
+  const onWindowPointerMove = (e) => {
     if (dragDesk) {
       dragMoved += 1;
       const p = floorPoint(e);
@@ -810,8 +903,8 @@ async function initOnce() {
     camTargetAngle = THREE.MathUtils.clamp(
       camTargetAngle - (e.clientX - lastX) * 0.004, Math.PI / 4 - 0.6, Math.PI / 4 + 0.6);
     lastX = e.clientX;
-  });
-  window.addEventListener('pointerup', (e) => {
+  };
+  const onWindowPointerUp = (e) => {
     if (dragDesk) {
       const seat = layoutData[currentFloor][dragDesk.idx];
       if (dragValid && dragDesk.cell) { seat.x = dragDesk.cell.x; seat.z = dragDesk.cell.z; }
@@ -823,12 +916,17 @@ async function initOnce() {
       return;
     }
     dragging = false;
-  });
+  };
   el.addEventListener('click', onTap);
   resize();
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', () => setTimeout(resize, 250));
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+  if (!listenersBound) { // v0.22.111: window listeners bind ONCE, not per rebuild
+    listenersBound = true;
+    window.addEventListener('pointermove', onWindowPointerMove);
+    window.addEventListener('pointerup', onWindowPointerUp);
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+  }
 }
 
 function resize() {
@@ -1022,10 +1120,10 @@ function rebuildDesks() {
     const g = buildDeskUnit(shadows, seat.chairLv || 1);
     g.position.set(seat.x, 0, seat.z);
     g.rotation.y = (seat.rot || 0) * Math.PI / 180;
-    g.scale.setScalar(0.01);
+    g.scale.setScalar(DESK_SCALE * 0.55); // v0.22.110 visible even if pop stalls
     if (seat.broken) { g.rotation.z = 0.14; g.position.y = -0.06; }
     scene.add(g);
-    desks.push({ group: g, x: seat.x, z: seat.z, index: i, targetScale: DESK_SCALE, pop: 0 });
+    desks.push({ group: g, x: seat.x, z: seat.z, index: i, targetScale: DESK_SCALE, pop: 0.55 });
   });
   if (editMode && selectedIdx >= 0 && seats[selectedIdx])
     moveSelectRing(seats[selectedIdx].x, seats[selectedIdx].z, true);
@@ -1213,11 +1311,12 @@ function animateStudent(st, dt) {
    compositor clears it): a blank/transparent/solid-sky canvas has ~1
    colour bucket; the real room has many. */
 function syncCanvasVisibility() {
-  // v0.21.12: opaque canvas sits ABOVE the 2D underlay (z2 vs z1) but
-  // stays opacity:0 until verifyPainted proves the real room painted;
-  // until then / if proof genuinely lapses, the 2D classroom shows.
+  // v0.22.98 (kign: "make no 2D even so lag / My friend only get 2D"):
+  // canvas is ALWAYS visible. paintedOk is now diagnostics only — a
+  // failed/slow paint proof must never hide the 3D room or reveal a
+  // flat 2D classroom. Lag is acceptable; 2D is not.
   if (renderer && renderer.domElement)
-    renderer.domElement.style.opacity = paintedOk ? '1' : '0';
+    renderer.domElement.style.opacity = '1';
 }
 function verifyPainted() {
   lastVerifyAt = performance.now();
@@ -1232,44 +1331,68 @@ function verifyPainted() {
     // middle band, so paintedOk stayed false forever, the canvas
     // stayed opacity:0 and the flat 2D classroom covered the real
     // 2.5D room on a working Android device (handteacher6 report).
-    const W = 64, H = Math.max(16, Math.min(128, Math.round(64 * src.height / src.width)));
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    if (!g) throw new Error('no 2d ctx');
-    g.drawImage(src, 0, 0, W, H);
-    const d = g.getImageData(0, 0, W, H).data;
-    let opaque = 0, dominant = 0; const buckets = new Map();
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] > 200) {
+    // v0.22.103: read pixels straight from GL (same task, right after
+    // render). drawImage(WebGL canvas) without preserveDrawingBuffer
+    // returns blank on some GPUs/browsers even when the scene IS
+    // painting — proof never satisfied, loading chip stuck forever
+    // on a good phone (friend report). readPixels is the ground truth.
+    let buckets = new Map(), dominant = 0, opaque = 0, total = 0;
+    const gl = renderer.getContext();
+    const sw = Math.min(256, src.width), sh = Math.min(128, src.height);
+    const px = new Uint8Array(sw * sh * 4);
+    gl.readPixels(Math.floor((src.width - sw) / 2),
+      Math.floor((src.height - sh) / 2), sw, sh,
+      gl.RGBA, gl.UNSIGNED_BYTE, px);
+    for (let i = 0; i < px.length; i += 16) { // stride-sample
+      total++;
+      if (px[i + 3] > 200) {
         opaque++;
-        const k = ((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5);
+        const k = ((px[i] >> 5) << 6) | ((px[i + 1] >> 5) << 3) | (px[i + 2] >> 5);
         const n = (buckets.get(k) || 0) + 1; buckets.set(k, n);
         if (n > dominant) dominant = n;
       }
     }
-    const total = W * H;
     // Real room: many colours and the sky is not ~everything.
     // Blank transparent: opaque ~0. Solid sky only: 1 bucket, dominant ~100%.
     const pass = opaque / total > 0.5 && buckets.size >= 12 && dominant / total < 0.92;
-    paintSample = { w: W, h: H, opaqueFrac: +(opaque / total).toFixed(3),
+    paintSample = { opaqueFrac: +(opaque / total).toFixed(3),
       buckets: buckets.size, dominantFrac: +(dominant / total).toFixed(3), pass };
     if (pass) {
       paintedOk = true; paintFailStreak = 0; paintedAt = performance.now();
-    } else if (paintedOk && ++paintFailStreak < 3) {
-      // Latch: one bad re-check (resize, tab switch, momentary stall)
-      // must not drop a working 3D classroom back to flat 2D.
-      paintedAt = performance.now();
+      rebuildStreak = 0; nextRebuildAt = 0; // proven paint: backoff resets
+    } else if (paintedOk && ++paintFailStreak < 2) {
+      // v0.22.102: tolerate ONE bad re-check, but NEVER refresh
+      // paintedAt on failure — the old latch stamped a failed verify
+      // as fresh paint, so a blank blue canvas kept a valid-looking
+      // proof (and no loading chip / no retry) for ~16-24s.
     } else {
       paintedOk = false;
     }
     syncCanvasVisibility();
     return paintedOk;
   } catch (e) {
-    if (!(paintedOk && ++paintFailStreak < 3)) paintedOk = false;
+    if (!(paintedOk && ++paintFailStreak < 2)) paintedOk = false;
     syncCanvasVisibility(); return paintedOk;
   }
 }
 function frameStep() {
+  if (!renderer || !scene || !camera || contextLost) return;
+  // v0.22.102: some phones kill the GL context without firing
+  // webglcontextlost (too many live contexts). Poll isContextLost so
+  // the entry watchdog sees the truth and rebuilds.
+  try {
+    const gl = renderer.getContext();
+    if (gl && gl.isContextLost()) {
+      contextLost = true; paintedOk = false;
+      window.dispatchEvent(new CustomEvent('acme-tycoon-contextlost'));
+      /* v0.22.110: a silently-killed context (boss/school return on
+         weak phones) fires no canvas event, so nothing scheduled the
+         rebuild the event path schedules — room shell + LOST forever.
+         Schedule it here too; rebuild() is single-flight. */
+      if (running) scheduleRebuild(REBUILD_DELAYS[0]);
+      return;
+    }
+  } catch (e) {}
   lastFrameAt = performance.now();
   const dt = Math.min(clock.getDelta(), 0.5);
   const t = clock.elapsedTime;
@@ -1310,7 +1433,7 @@ function frameStep() {
   tickGfx(t); // window caustic shimmer
   renderer.render(scene, camera);
   const nowMs = performance.now();
-  if ((!paintedOk && nowMs - lastVerifyAt > 500) || (paintedOk && nowMs - paintedAt > 8000)) verifyPainted();
+  if ((!paintedOk && nowMs - lastVerifyAt > 500) || (paintedOk && nowMs - paintedAt > 2000)) verifyPainted(); // v0.22.102 stale proof expires fast
 }
 function loop() {
   raf = requestAnimationFrame(loop);
@@ -1323,16 +1446,101 @@ function setDayNight(t) {
   const sky = new THREE.Color(t.sky[0]/255, t.sky[1]/255, t.sky[2]/255);
   scene.background = sky; renderer.setClearColor(sky, 1); // v0.21.12 opaque day/night sky
   if (scene.fog) scene.fog.color.copy(sky);
-  if (dnHemi) dnHemi.intensity = t.hemi;
-  if (dnSun) { dnSun.intensity = t.sun;
+  if (dnHemi) dnHemi.intensity = Math.max(0.55, t.hemi); // v0.22.104 room always readable
+  if (dnSun) { dnSun.intensity = Math.max(0.5, t.sun);
     dnSun.color.setRGB(t.sunColor[0]/255, t.sunColor[1]/255, t.sunColor[2]/255); }
   if (dnFill) dnFill.intensity = 0.25 + t.hemi * 0.3;
 }
+/* v0.22.100: full renderer teardown + recreate at a lower quality
+   tier. This is the recovery the v0.22.98 retry lacked: start() on a
+   dead context resolved happily and painted nothing forever. Layout,
+   building and teacher list survive (module state, not scene state);
+   desks/teachers rebuild from them in setBuilding/renderTeachers. */
+function teardown() {
+  const wasRunning = running;
+  initGen++; // stale canvas events (incl. our own forceContextLoss) no-op
+  if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = null; }
+  if (raf) cancelAnimationFrame(raf); raf = null;
+  disposeScene();
+  if (renderer) {
+    try { renderer.dispose(); } catch (e) {}
+    try { renderer.forceContextLoss(); } catch (e) {}
+    if (renderer.domElement) renderer.domElement.remove();
+  }
+  renderer = null; scene = null; camera = null; clock = null;
+  ready = false; initPromise = null; contextLost = false;
+  paintedOk = false; paintFailStreak = 0; paintedAt = 0;
+  desks = []; students = []; items = {}; fanBlades = null;
+  teacherFigures = []; teacherSprite = null; billyTeacher = null;
+  boardStars = null; boardFace = null; trimMats = []; posterMesh = null;
+  gridHelper = null; selectRing = null; busySeats.clear();
+  return wasRunning;
+}
+/* v0.22.102: free this scene's WebGL context entirely while another
+   3D scene (boss) is on screen. Five live renderers (classroom, boss,
+   school, campus, street) at DPR 2 is what gets contexts killed on
+   weak phones. Module state (layout/building/teachers) survives;
+   start() re-inits on return. */
+function release() {
+  if (!renderer) return;
+  running = false;
+  if (watchdog) { clearInterval(watchdog); watchdog = null; }
+  teardown();
+}
+async function rebuild(opts) {
+  if (opts && opts.force) { // manual retry button: user action resets cap
+    rebuildStreak = 0; nextRebuildAt = 0;
+    if (rebuildTimer) { clearTimeout(rebuildTimer); rebuildTimer = null; }
+  }
+  if (!rebuildPromise && rebuildStreak >= REBUILD_DELAYS.length)
+    return false; // v0.22.111 cap: auto-rebuild stops, no 380-loop
+  if (!rebuildPromise && Date.now() < nextRebuildAt) {
+    scheduleRebuild(0); // backoff: retry when due, not now
+    return false;
+  }
+  /* v0.22.110 single-flight: watchdog (6s) + contextlost handler +
+     retry button could stack rebuilds on a slow phone, each tearing
+     down the previous one's half-built renderer — perpetual
+     ctx=LOST / shell-only room on boss/school return (dih v104-107).
+     Concurrent callers share the one in-flight rebuild. */
+  if (rebuildPromise) return rebuildPromise;
+  rebuildPromise = rebuildOnce().finally(() => { rebuildPromise = null; });
+  return rebuildPromise;
+}
+async function rebuildOnce() {
+  qualityTier = Math.min(2, qualityTier + 1);
+  rebuildCount++; rebuildStreak++;
+  nextRebuildAt = Date.now() +
+    REBUILD_DELAYS[Math.min(rebuildStreak - 1, REBUILD_DELAYS.length - 1)];
+  const wasRunning = teardown();
+  await init();
+  if (dnState) setDayNight(dnState);
+  resize(); frameStep(); verifyPainted();
+  if (wasRunning && !raf) { clock.start(); loop(); }
+  // v0.22.111: index re-applies interior/items + respawns students so
+  // desks/students are back after a rebuild, not just walls/blackboard
+  window.dispatchEvent(new CustomEvent('acme-tycoon-rebuilt'));
+  return ready;
+}
 window.AcmeTycoon = {
   setDayNight,
+  rebuild,
+  release,
+  resize,
   async start(opts) {
+    if (!running) { rebuildStreak = 0; nextRebuildAt = 0; } // fresh entry
     callbacks = Object.assign(callbacks, opts || {});
-    await init();
+    if (rebuildPromise) { try { await rebuildPromise; } catch (e) {} }
+    // v0.22.100: re-entering must heal a dead canvas, not reuse it
+    let glLost = false;
+    try { const gl = renderer && renderer.getContext(); glLost = !!(gl && gl.isContextLost()); } catch (e) {}
+    if (renderer && (contextLost || glLost || !renderer.domElement.isConnected ||
+        !renderer.domElement.width || !renderer.domElement.height)) {
+      running = true;
+      await rebuild();
+    } else {
+      await init();
+    }
     if (dnState) setDayNight(dnState);
     resize();
     requestAnimationFrame(resize);
@@ -1358,7 +1566,17 @@ window.AcmeTycoon = {
     return { ready, running, desks: desks.length, students: students.length,
       canvas: renderer ? [renderer.domElement.width, renderer.domElement.height] : null,
       paintedOk, paintSample, paintedAgoMs: paintedAt ? Math.round(performance.now() - paintedAt) : null,
-      lastFrameAgoMs: lastFrameAt ? Math.round(performance.now() - lastFrameAt) : null };
+      lastFrameAgoMs: lastFrameAt ? Math.round(performance.now() - lastFrameAt) : null,
+      contextLost, qualityTier, rebuildCount, rebuildStreak, step, rebuilding: !!rebuildPromise,
+      glVersion: (() => { try { const gl = renderer && renderer.getContext();
+        return gl ? String(gl.getParameter(gl.VERSION)).slice(0, 28) : null; }
+        catch (e) { return null; } })(),
+      glLost: (() => { try { const gl = renderer && renderer.getContext(); return !!(gl && gl.isContextLost()); } catch (e) { return true; } })(),
+      verifyAgoMs: lastVerifyAt ? Math.round(performance.now() - lastVerifyAt) : null,
+      sceneChildren: scene ? scene.children.length : 0,
+      containerSize: [container.clientWidth, container.clientHeight],
+      canvasInDom: !!(renderer && renderer.domElement.isConnected),
+      clientSize: renderer ? [renderer.domElement.clientWidth, renderer.domElement.clientHeight] : null };
   },
   setDeskCount,
   setBuilding,
